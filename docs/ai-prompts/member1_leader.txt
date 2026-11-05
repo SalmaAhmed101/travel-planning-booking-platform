@@ -9,3 +9,20 @@ Help me set up the NestJS backend scaffold, configure main.ts (CORS, ValidationP
 How the output was used:
 Used the output to bootstrap the NestJS backend directory structure, configure global application pipes and middleware, register all 26 team module shells, and establish the shared common baseline for role-based authorization and pagination.
 ================================================
+================================================
+Date: 2026-11-05
+Student: Salma (Member 1 / Team Leader)
+Tool: Gemini
+Related Requirement: FLT-02, Section 5.1
+Prompt:
+
+Verified `Mock Data.xlsx` against project Section 5.1 and resolved reference data seeding format (CSV files for Countries, Cities, Airports, Attractions). Adjusted Mongoose schemas (`city_id`, `country_code`, `iata_code`, `time_zone`, `attraction_id`) to map 1:1 with CSV headers. Built `ReferenceDataService` using `csv-parser` and `onModuleInit` for automatic, idempotent seeding. Added `ReferenceDataController` exposing `/api/airports`, `/api/cities`, and `/api/countries`. Fixed `UnknownDependenciesException` by registering `MongooseModule.forRootAsync` in `AppModule` and configured `ConfigModule` to load root `.env` (`../.env`). Resolved MongoDB Atlas connection issues (`ECONNREFUSED` DNS and `bad auth` credentials).
+
+How the output was used:
+
+1. Processed `Mock Data.xlsx` into individual CSV files under `backend/src/reference-data/seeds/`.
+2. Updated schemas in `backend/src/reference-data/schemas/reference-data.schema.ts`.
+3. Created `ReferenceDataService` and `ReferenceDataController` for idempotent CSV seeding and search endpoints (FLT-02).
+4. Configured `AppModule` for database connection and environment loading.
+5. Successfully initialized backend server with populated MongoDB Atlas reference collections.
+================================================
