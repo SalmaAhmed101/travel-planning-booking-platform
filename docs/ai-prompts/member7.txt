@@ -1,0 +1,10 @@
+================================================
+Date: YYYY-MM-DD
+Student: Member Name
+Tool: ChatGPT / Gemini / Claude / Deepseek (specify tool name)
+Related Requirement: 
+Prompt:
+
+How the output was used:
+
+================================================

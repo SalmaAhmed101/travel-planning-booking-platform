@@ -1,0 +1,47 @@
+# Global owner (Team Leader) on everything
+* @SalmaAhmed101
+
+# Member 1 - Team Leader: Setup & Platform Services
+/backend/src/main.ts @SalmaAhmed101
+/backend/src/app.module.ts @SalmaAhmed101
+/backend/src/config/ @SalmaAhmed101
+/backend/src/common/ @SalmaAhmed101
+/backend/src/database/ @SalmaAhmed101
+/backend/src/reference-data/ @SalmaAhmed101
+/backend/src/audit/ @SalmaAhmed101
+/backend/src/uploads/ @SalmaAhmed101
+/backend/src/mail/ @SalmaAhmed101
+
+# Member 2 - Accounts & Admin
+/backend/src/auth/ @member2_github_handle
+/backend/src/users/ @member2_github_handle
+/backend/src/admin/ @member2_github_handle
+
+# Member 3 - Flights
+/backend/src/airlines/ @member3_github_handle
+/backend/src/flights/ @member3_github_handle
+/backend/src/flight-holds/ @member3_github_handle
+
+# Member 4 - Hotels
+/backend/src/hotels/ @member4_github_handle
+/backend/src/rooms/ @member4_github_handle
+/backend/src/hotel-holds/ @member4_github_handle
+
+# Member 5 - Bookings, Payments & Policies
+/backend/src/policies/ @member5_github_handle
+/backend/src/bookings/ @member5_github_handle
+/backend/src/payments/ @member5_github_handle
+/backend/src/scheduler/ @member5_github_handle
+/backend/src/analytics/ @member5_github_handle
+
+# Member 6 - Itineraries & Budgets
+/backend/src/itineraries/ @member6_github_handle
+/backend/src/exchange-rates/ @member6_github_handle
+
+# Member 7 - Community, Moderation & Notifications
+/backend/src/posts/ @member7_github_handle
+/backend/src/reviews/ @member7_github_handle
+/backend/src/reports/ @member7_github_handle
+/backend/src/notifications/ @member7_github_handle
+/backend/src/itinerary-export/ @member7_github_handle
+/backend/src/favourites/ @member7_github_handle
