@@ -1,0 +1,29 @@
+import { Controller, Get, Query } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { ReferenceDataService } from './reference-data.service';
+
+@ApiTags('Reference Data')
+@Controller()
+export class ReferenceDataController {
+  constructor(private readonly referenceDataService: ReferenceDataService) {}
+
+  @Get('airports')
+  @ApiOperation({ summary: 'Get list of reference airports (FLT-02)' })
+  @ApiQuery({ name: 'search', required: false, description: 'Filter by airport code, name, or city' })
+  async getAirports(@Query('search') search?: string) {
+    return this.referenceDataService.findAllAirports(search);
+  }
+
+  @Get('cities')
+  @ApiOperation({ summary: 'Get list of reference cities' })
+  @ApiQuery({ name: 'search', required: false, description: 'Filter by city name' })
+  async getCities(@Query('search') search?: string) {
+    return this.referenceDataService.findAllCities(search);
+  }
+
+  @Get('countries')
+  @ApiOperation({ summary: 'Get list of supported countries and currencies (5.1)' })
+  async getCountries() {
+    return this.referenceDataService.findAllCountries();
+  }
+}

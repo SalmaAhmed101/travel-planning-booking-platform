@@ -1,4 +1,8 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { MongooseModule } from '@nestjs/mongoose';
+import * as path from 'path';
+
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { ReferenceDataModule } from './reference-data/reference-data.module';
@@ -29,7 +33,48 @@ import { ItineraryExportModule } from './itinerary-export/itinerary-export.modul
 import { FavouritesModule } from './favourites/favourites.module';
 
 @Module({
-  imports: [ReferenceDataModule, AuditModule, UploadsModule, MailModule, AuthModule, UsersModule, AdminModule, AirlinesModule, FlightsModule, FlightHoldsModule, HotelsModule, RoomsModule, HotelHoldsModule, PoliciesModule, BookingsModule, PaymentsModule, SchedulerModule, AnalyticsModule, ItinerariesModule, ExchangeRatesModule, PostsModule, ReviewsModule, ReportsModule, NotificationsModule, ItineraryExportModule, FavouritesModule],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: [
+        path.resolve(process.cwd(), '.env'),
+        path.resolve(process.cwd(), '../.env'),
+      ],
+    }),
+    MongooseModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        uri: configService.get<string>('MONGODB_URI'),
+      }),
+      inject: [ConfigService],
+    }),
+    ReferenceDataModule,
+    AuditModule,
+    UploadsModule,
+    MailModule,
+    AuthModule,
+    UsersModule,
+    AdminModule,
+    AirlinesModule,
+    FlightsModule,
+    FlightHoldsModule,
+    HotelsModule,
+    RoomsModule,
+    HotelHoldsModule,
+    PoliciesModule,
+    BookingsModule,
+    PaymentsModule,
+    SchedulerModule,
+    AnalyticsModule,
+    ItinerariesModule,
+    ExchangeRatesModule,
+    PostsModule,
+    ReviewsModule,
+    ReportsModule,
+    NotificationsModule,
+    ItineraryExportModule,
+    FavouritesModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
