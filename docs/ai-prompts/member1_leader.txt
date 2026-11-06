@@ -56,3 +56,13 @@ How to structure AuthModule and UsersModule for seeding admin accounts (ACC-18) 
 How the output was used:
 Implemented AdminSeederService to automatically seed system admin credentials on module init. Configured JwtStrategy to extract tokens from req.cookies.jwt, wired up GET /api/auth/me with @CurrentUser() decorator, and fixed TypeScript relative path imports across backend modules.
 ================================================
+================================================
+Date: 2026-11-06
+Student: Salma
+Tool: Gemini
+Related Requirement: ACC-19, ACC-04
+Prompt:
+How to fix 404 routing errors on NestJS Swagger UI at /api/docs with global prefix 'api', verify Swagger interactive endpoint testing, and customize JwtAuthGuard handleRequest method to throw 401 Unauthorized for unauthenticated cookie-based requests.
+How the output was used:
+Used the response to correct the Swagger route setup in main.ts, resolve duplicate code blocks, confirm active endpoints in Swagger UI, and verify the JwtAuthGuard exception structure.
+================================================
