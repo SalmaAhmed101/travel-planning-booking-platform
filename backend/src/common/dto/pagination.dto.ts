@@ -1,7 +1,7 @@
-import { IsOptional, IsInt, Min, Max } from 'class-validator';
+import { IsOptional, IsInt, Min, IsString } from 'class-validator';
 import { Type } from 'class-transformer';
 
-export class PaginationDto {
+export class PaginationQueryDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -12,6 +12,10 @@ export class PaginationDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
-  limit?: number = 10;
+  pageSize?: number = 10;
+
+  @IsOptional()
+  @IsString()
+  sort?: string;
 }
+
