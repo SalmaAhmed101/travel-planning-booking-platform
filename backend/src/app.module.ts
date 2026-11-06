@@ -32,6 +32,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { ItineraryExportModule } from './itinerary-export/itinerary-export.module';
 import { FavouritesModule } from './favourites/favourites.module';
 
+
 @Module({
   imports: [
     ConfigModule.forRoot({

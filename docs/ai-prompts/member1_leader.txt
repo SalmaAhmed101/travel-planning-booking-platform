@@ -45,3 +45,14 @@ How the output was used:
 2. Centralized application-wide operational constants in `src/common/constants/app.constants.ts`.
 3. Validated proper directory layout in `src/common/` (`constants/`, `decorators/`, `dto/`, `enums/`, `pipes/`, `utils/`) prior to initiating feature module development.
 ================================================
+================================================
+Date: 2026-11-06
+Student: Salma
+Tool: Gemini
+Related Requirement: ACC-18, ACC-19
+Prompt:
+How to structure AuthModule and UsersModule for seeding admin accounts (ACC-18) and configuring httpOnly cookie JWT extraction for GET /api/auth/me (ACC-19) while resolving relative import errors across NestJS modules?
+
+How the output was used:
+Implemented AdminSeederService to automatically seed system admin credentials on module init. Configured JwtStrategy to extract tokens from req.cookies.jwt, wired up GET /api/auth/me with @CurrentUser() decorator, and fixed TypeScript relative path imports across backend modules.
+================================================
