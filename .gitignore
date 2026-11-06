@@ -16,6 +16,10 @@ out/
 uploads/
 coverage/
 
+# TypeScript cache
+*.tsbuildinfo
+tsconfig.build.tsbuildinfo
+
 # OS / System files
 .DS_Store
 Thumbs.db

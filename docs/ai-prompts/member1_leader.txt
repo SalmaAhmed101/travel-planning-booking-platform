@@ -66,3 +66,15 @@ How to fix 404 routing errors on NestJS Swagger UI at /api/docs with global pref
 How the output was used:
 Used the response to correct the Swagger route setup in main.ts, resolve duplicate code blocks, confirm active endpoints in Swagger UI, and verify the JwtAuthGuard exception structure.
 ================================================
+================================================
+Date: 2026-11-06
+Student: Salma
+Tool: Gemini
+Related Requirement: ACC-19, ACC-04
+Prompt:
+Configured .gitignore to properly untrack tsconfig.build.tsbuildinfo and prevent local NestJS build artifacts from cluttering git status.
+How the output was used:
+Updated .gitignore and untracked build artifacts to enable clean feature branch commits.
+================================================
+
+# Tracked change for PR creation
