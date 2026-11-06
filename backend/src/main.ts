@@ -1,3 +1,4 @@
+// backend/src/main.ts
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe, BadRequestException } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
@@ -5,7 +6,6 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { join } from 'path';
 import { AppModule } from './app.module';
 
-// Use require to prevent TypeScript module signature errors with cookie-parser
 const cookieParser = require('cookie-parser');
 
 async function bootstrap() {
@@ -13,19 +13,16 @@ async function bootstrap() {
     rawBody: true,
   });
 
-  // Global prefix for REST API endpoints
+  // Global prefix
   app.setGlobalPrefix('api');
 
-  // Enable cookie-parser middleware for secure httpOnly JWT auth
   app.use(cookieParser());
 
-  // Enable CORS with credentials for Next.js frontend
   app.enableCors({
     origin: process.env.FRONTEND_URL || 'http://localhost:3001',
     credentials: true,
   });
 
-  // Global Validation Pipe for strict DTO checking
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -47,22 +44,25 @@ async function bootstrap() {
     }),
   );
 
-  // Serve static assets (uploads)
   const uploadDir = process.env.UPLOAD_DIR || 'uploads';
   app.useStaticAssets(join(process.cwd(), uploadDir), {
     prefix: '/uploads/',
   });
 
-  // Setup Swagger API Documentation at /api/docs
+  // Setup Swagger Document
   const config = new DocumentBuilder()
     .setTitle('Travel Planning and Booking Platform API')
     .setDescription('Backend API for flights, hotels, itineraries, and community')
     .setVersion('1.0')
-    .addCookieAuth('access_token')
+    .addCookieAuth('jwt')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+
+  // KEY FIX: Use 'api/docs' explicitly with useGlobalPrefix option
+  SwaggerModule.setup('docs', app, document, {
+    useGlobalPrefix: true,
+  });
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
