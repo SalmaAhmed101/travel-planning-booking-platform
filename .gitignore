@@ -13,8 +13,11 @@ dist/
 build/
 .next/
 out/
-uploads/
 coverage/
+
+# Runtime Uploads (Ignore generated files, keep src/uploads)
+backend/uploads/*
+!backend/uploads/.gitkeep
 
 # TypeScript cache
 *.tsbuildinfo
