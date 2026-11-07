@@ -15,15 +15,21 @@ export class ReferenceDataController {
   }
 
   @Get('cities')
-  @ApiOperation({ summary: 'Get list of reference cities' })
+  @ApiOperation({ summary: 'Get list of reference cities (GEN-12)' })
   @ApiQuery({ name: 'search', required: false, description: 'Filter by city name' })
   async getCities(@Query('search') search?: string) {
     return this.referenceDataService.findAllCities(search);
   }
 
   @Get('countries')
-  @ApiOperation({ summary: 'Get list of supported countries and currencies (5.1)' })
+  @ApiOperation({ summary: 'Get list of supported countries and currencies (GEN-12)' })
   async getCountries() {
     return this.referenceDataService.findAllCountries();
   }
+
+  @Get('currencies')
+  @ApiOperation({ summary: 'Get list of supported currencies (GEN-12)' })
+  async getCurrencies() {
+    return this.referenceDataService.getCurrencies();
+}
 }

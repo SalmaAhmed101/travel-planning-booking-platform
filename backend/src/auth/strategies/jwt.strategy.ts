@@ -1,3 +1,4 @@
+// src/auth/strategies/jwt.strategy.ts
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, ExtractJwt } from 'passport-jwt';
@@ -10,7 +11,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(private readonly usersService: UsersService) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
-        (req: Request) => req?.cookies?.jwt || null,
+        // 1. Check HttpOnly cookies (ACC-19)
+        (req: Request) => req?.cookies?.access_token || req?.cookies?.jwt || null,
+        // 2. Fallback to Bearer Token in Authorization header (Swagger UI support)
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
       ]),
       ignoreExpiration: false,
       secretOrKey: process.env.JWT_SECRET || 'supersecretkey',
@@ -22,6 +26,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!user || user.accountStatus !== AccountStatus.ACTIVE) {
       throw new UnauthorizedException('Account disabled or session expired');
     }
+    // Object returned here is attached to req.user and feeds @CurrentUser()
     return user;
   }
 }
