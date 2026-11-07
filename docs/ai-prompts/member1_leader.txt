@@ -76,5 +76,26 @@ Configured .gitignore to properly untrack tsconfig.build.tsbuildinfo and prevent
 How the output was used:
 Updated .gitignore and untracked build artifacts to enable clean feature branch commits.
 ================================================
+================================================
+Date: 2026-11-07
+Student: Student Name
+Tool: ChatGPT / Gemini
+Related Requirement: GEN-07, GEN-08, GEN-12, ACC-04, ACC-19
+Prompt:
+How to resolve Multer type issues, implement RolesGuard, enforce strict ISO currency extraction from Countries.csv for GET /api/currencies, and configure JwtAuthGuard with HttpOnly cookie handling in NestJS?
 
-# Tracked change for PR creation
+How the output was used:
+Used the response to set up UploadsService file validation, implement RolesGuard, populate reference currencies from seeded MongoDB data, configure cookie-parser in main.ts, and enable JwtAuthGuard session validation in AuthController.
+================================================
+================================================
+Date: 2026-11-07
+Student: Salma (Team Leader)
+Tool: Gemini
+Related Requirement: GEN-07, GEN-08, GEN-12, ACC-04
+Prompt:
+How do I fix git tracking for src/uploads while keeping dynamic user files ignored, resolve missing Injectable imports on service stubs, and correctly push/commit our team repository changes?
+
+How the output was used:
+Used the response to update root .gitignore rules (backend/uploads/* vs src/uploads/), import Injectable into notifications.service.ts, verify service stubs for parallel team development, and stage/commit backend changes.
+================================================
+
