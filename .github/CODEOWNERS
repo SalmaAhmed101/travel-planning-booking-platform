@@ -13,35 +13,35 @@
 /backend/src/mail/ @SalmaAhmed101
 
 # Member 2 - Accounts & Admin
-/backend/src/auth/ @member2_github_handle
-/backend/src/users/ @member2_github_handle
-/backend/src/admin/ @member2_github_handle
+/backend/src/auth/ @Logienshawky
+/backend/src/users/ @Logienshawky
+/backend/src/admin/ @Logienshawky
 
 # Member 3 - Flights
-/backend/src/airlines/ @member3_github_handle
-/backend/src/flights/ @member3_github_handle
-/backend/src/flight-holds/ @member3_github_handle
+/backend/src/airlines/ @MohamedSameh77
+/backend/src/flights/ @MohamedSameh77
+/backend/src/flight-holds/ @MohamedSameh77
 
 # Member 4 - Hotels
-/backend/src/hotels/ @member4_github_handle
-/backend/src/rooms/ @member4_github_handle
-/backend/src/hotel-holds/ @member4_github_handle
+/backend/src/hotels/ @lailabaher
+/backend/src/rooms/ @lailabaher
+/backend/src/hotel-holds/ @lailabaher
 
 # Member 5 - Bookings, Payments & Policies
-/backend/src/policies/ @member5_github_handle
-/backend/src/bookings/ @member5_github_handle
-/backend/src/payments/ @member5_github_handle
-/backend/src/scheduler/ @member5_github_handle
-/backend/src/analytics/ @member5_github_handle
+/backend/src/policies/ @engymohamedtaher
+/backend/src/bookings/ @engymohamedtaher
+/backend/src/payments/ @engymohamedtaher
+/backend/src/scheduler/ @engymohamedtaher
+/backend/src/analytics/ @engymohamedtaher
 
 # Member 6 - Itineraries & Budgets
-/backend/src/itineraries/ @member6_github_handle
-/backend/src/exchange-rates/ @member6_github_handle
+/backend/src/itineraries/ @nourinerasmy16006612
+/backend/src/exchange-rates/ @nourinerasmy16006612
 
 # Member 7 - Community, Moderation & Notifications
-/backend/src/posts/ @member7_github_handle
-/backend/src/reviews/ @member7_github_handle
-/backend/src/reports/ @member7_github_handle
-/backend/src/notifications/ @member7_github_handle
-/backend/src/itinerary-export/ @member7_github_handle
-/backend/src/favourites/ @member7_github_handle
+/backend/src/posts/ @malakelkomy
+/backend/src/reviews/ @malakelkomy
+/backend/src/reports/ @malakelkomy
+/backend/src/notifications/ @malakelkomy
+/backend/src/itinerary-export/ @malakelkomy
+/backend/src/favourites/ @malakelkomy
