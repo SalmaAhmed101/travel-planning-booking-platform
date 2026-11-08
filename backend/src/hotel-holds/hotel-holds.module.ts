@@ -1,4 +1,16 @@
 import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { Hotel, HotelSchema } from '../hotels/schemas/hotel.schema';
+import { Room, RoomSchema } from '../rooms/schemas/room.schema';
+import { RoomNight, RoomNightSchema } from './schemas/room-night.schema';
 
-@Module({})
+@Module({
+  imports: [
+    MongooseModule.forFeature([
+      { name: Hotel.name, schema: HotelSchema },
+      { name: Room.name, schema: RoomSchema },
+      { name: RoomNight.name, schema: RoomNightSchema },
+    ]),
+  ],
+})
 export class HotelHoldsModule {}
