@@ -1,15 +1,21 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Param, Patch, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
+import { Types } from 'mongoose';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '../common/enums/role.enum';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import { HotelsService } from './hotels.service';
 import { CreateHotelDto } from './dto/create-hotel.dto';
+import { UpdateHotelDto } from './dto/update-hotel.dto';
 
 @ApiTags('Hotels')
 @Controller('hotels')
@@ -24,5 +30,20 @@ export class HotelsController {
   @ApiBadRequestResponse({ description: 'Validation failed or unknown city/country' })
   create(@Body() dto: CreateHotelDto) {
     return this.hotelsService.create(dto);
+  }
+
+  @Patch(':id')
+  @Roles(Role.HOTEL_MODERATOR)
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Edit a hotel profile (assigned hotel moderator) - HTL-01' })
+  @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
+  @ApiOkResponse({ description: 'Hotel updated' })
+  @ApiBadRequestResponse({ description: 'Validation failed, invalid id, or unknown city/country' })
+  @ApiNotFoundResponse({ description: 'Hotel not found' })
+  update(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Body() dto: UpdateHotelDto,
+  ) {
+    return this.hotelsService.update(id, dto);
   }
 }
