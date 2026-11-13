@@ -22,3 +22,14 @@ How the output was used:
 Used the DTO with class-validator, the service lookup of city/country, and the
 controller with Swagger decorators. Tested valid and invalid cases in Swagger.
 ================================================
+Date: 2026-11-13
+Student: <Laila Baher>
+Tool: Claude
+Related Requirement: HTL-03
+Prompt:
+Write the NestJS endpoint for a hotel moderator to add a room to a hotel
+(DTO validation, unique room number per hotel, 404 for unknown hotel).
+How the output was used:
+Used the DTO, the rooms service with the duplicate-key check returning 409,
+and the controller route. Tested eleven valid and invalid cases in Swagger.
+================================================
