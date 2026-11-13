@@ -25,12 +25,11 @@ controller with Swagger decorators. Tested valid and invalid cases in Swagger.
 Date: 2026-11-13
 Student: <Laila Baher>
 Tool: Claude
-Related Requirement: HTL-01
+Related Requirement: HTL-03
 Prompt:
-Write the NestJS update endpoint for editing a hotel profile (partial
-update DTO, city/country consistency check, 404 for missing hotel).
+Write the NestJS endpoint for a hotel moderator to add a room to a hotel
+(DTO validation, unique room number per hotel, 404 for unknown hotel).
 How the output was used:
-Used the PartialType DTO, the update service method and the controller
-route. Fixed the Swagger id parameter type. Tested nine valid and
-invalid cases in Swagger.
+Used the DTO, the rooms service with the duplicate-key check returning 409,
+and the controller route. Tested eleven valid and invalid cases in Swagger.
 ================================================
