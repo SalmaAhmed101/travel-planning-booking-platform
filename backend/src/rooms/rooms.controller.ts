@@ -1,10 +1,11 @@
-import { Body, Controller, Param, Post } from '@nestjs/common';
+import { Body, Controller, Param, Patch, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
   ApiCookieAuth,
   ApiCreatedResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -15,6 +16,7 @@ import { Role } from '../common/enums/role.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import { RoomsService } from './rooms.service';
 import { CreateRoomDto } from './dto/create-room.dto';
+import { UpdateRoomDto } from './dto/update-room.dto';
 
 @ApiTags('Rooms')
 @Controller('hotels')
@@ -35,5 +37,23 @@ export class RoomsController {
     @Body() dto: CreateRoomDto,
   ) {
     return this.roomsService.create(id, dto);
+  }
+
+  @Patch(':id/rooms/:roomId')
+  @Roles(Role.HOTEL_MODERATOR)
+  @ApiCookieAuth()
+  @ApiOperation({ summary: "Edit a room's beds, occupancy and price (assigned hotel moderator) - HTL-05" })
+  @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
+  @ApiParam({ name: 'roomId', type: String, description: 'Room id' })
+  @ApiOkResponse({ description: 'Room updated' })
+  @ApiBadRequestResponse({ description: 'Validation failed or invalid id' })
+  @ApiNotFoundResponse({ description: 'Room not found in this hotel' })
+  @ApiConflictResponse({ description: 'Cannot lower max occupancy while the room has reservations' })
+  update(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Param('roomId', ParseObjectIdPipe) roomId: Types.ObjectId,
+    @Body() dto: UpdateRoomDto,
+  ) {
+    return this.roomsService.update(id, roomId, dto);
   }
 }

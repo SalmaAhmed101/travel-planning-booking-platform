@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -6,14 +7,20 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Hotel } from '../hotels/schemas/hotel.schema';
+import {
+  RoomNight,
+  RoomNightStatus,
+} from '../hotel-holds/schemas/room-night.schema';
 import { Room } from './schemas/room.schema';
 import { CreateRoomDto } from './dto/create-room.dto';
+import { UpdateRoomDto } from './dto/update-room.dto';
 
 @Injectable()
 export class RoomsService {
   constructor(
     @InjectModel(Room.name) private readonly roomModel: Model<Room>,
     @InjectModel(Hotel.name) private readonly hotelModel: Model<Hotel>,
+    @InjectModel(RoomNight.name) private readonly roomNightModel: Model<RoomNight>,
   ) {}
 
   // HTL-03: a hotel moderator adds a room to their hotel
@@ -37,5 +44,49 @@ export class RoomsService {
       }
       throw err;
     }
+  }
+
+  // HTL-05: a hotel moderator edits beds, occupancy and price of a room
+  async update(
+    hotelId: Types.ObjectId,
+    roomId: Types.ObjectId,
+    dto: UpdateRoomDto,
+  ): Promise<Room> {
+    if (Object.keys(dto).length === 0) {
+      throw new BadRequestException('No fields to update');
+    }
+
+    // the room must belong to the hotel in the URL
+    const room = await this.roomModel.findOne({ _id: roomId, hotelId });
+    if (!room) {
+      throw new NotFoundException('Room not found in this hotel');
+    }
+
+    // TODO(ownership): once guards exist and we know how a moderator is linked
+    // to a hotel, reject (404) if this moderator is not assigned to `hotelId`.
+
+    // Lowering occupancy could break existing reservations, so reject it while
+    // the room has booked or actively held nights from today onward.
+    if (dto.maxOccupancy !== undefined && dto.maxOccupancy < room.maxOccupancy) {
+      const today = new Date().toISOString().slice(0, 10);
+      const inUse = await this.roomNightModel.exists({
+        roomId,
+        night: { $gte: today },
+        $or: [
+          { status: RoomNightStatus.BOOKED },
+          { status: RoomNightStatus.HELD, expiresAt: { $gt: new Date() } },
+        ],
+      });
+      if (inUse) {
+        throw new ConflictException(
+          'Cannot lower max occupancy: the room has current or upcoming reservations',
+        );
+      }
+    }
+
+    // Price changes never touch existing reservations: bookings store their own
+    // price snapshot (Phase 5), so nothing else to do here.
+    room.set(dto);
+    return room.save();
   }
 }

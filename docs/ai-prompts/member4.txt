@@ -33,3 +33,15 @@ How the output was used:
 Used the DTO, the rooms service with the duplicate-key check returning 409,
 and the controller route. Tested eleven valid and invalid cases in Swagger.
 ================================================
+Date: 2026-11-13
+Student: <Laila Baher>
+Tool: Claude
+Related Requirement: HTL-05
+Prompt:
+Write the NestJS endpoint for a hotel moderator to edit a room's beds,
+max occupancy and price (partial DTO, room must belong to the hotel,
+reject lowering occupancy while the room has reservations).
+How the output was used:
+Used the PickType/PartialType DTO, the service update method with the
+RoomNight check, and the controller route. Tested fifteen cases in Swagger.
+================================================
