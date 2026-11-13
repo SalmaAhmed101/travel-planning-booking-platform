@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiCookieAuth,
@@ -10,6 +10,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Types } from 'mongoose';
+import { Public } from '../common/decorators/public.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '../common/enums/role.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
@@ -30,6 +31,19 @@ export class HotelsController {
   @ApiBadRequestResponse({ description: 'Validation failed or unknown city/country' })
   create(@Body() dto: CreateHotelDto) {
     return this.hotelsService.create(dto);
+  }
+
+  // NOTE: when you add GET /hotels/search (Phase 4), declare it ABOVE this
+  // method, or "search" would be read as a hotel id.
+  @Get(':id')
+  @Public()
+  @ApiOperation({ summary: 'Hotel details: profile, photos, amenities, rating - HTL-02' })
+  @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
+  @ApiOkResponse({ description: 'Hotel details' })
+  @ApiBadRequestResponse({ description: 'Invalid hotel id' })
+  @ApiNotFoundResponse({ description: 'Hotel not found' })
+  findOne(@Param('id', ParseObjectIdPipe) id: Types.ObjectId) {
+    return this.hotelsService.findOne(id);
   }
 
   @Patch(':id')

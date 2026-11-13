@@ -45,3 +45,14 @@ How the output was used:
 Used the PickType/PartialType DTO, the service update method with the
 RoomNight check, and the controller route. Tested fifteen cases in Swagger.
 ================================================
+Date: 2026-11-13
+Student: <Laila Baher>
+Tool: Claude
+Related Requirement: HTL-02, ACC-15, HTL-23
+Prompt:
+Write the NestJS hotel details endpoint (public, 404 for unknown hotel) and
+the HotelsService methods setActive and updateRating that other members call.
+How the output was used:
+Used the findOne endpoint and the two service methods. Verified them in
+Swagger with temporary routes that were removed before committing.
+================================================
