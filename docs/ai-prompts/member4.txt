@@ -56,3 +56,15 @@ How the output was used:
 Used the findOne endpoint and the two service methods. Verified them in
 Swagger with temporary routes that were removed before committing.
 ================================================
+Date: 2026-11-14
+Student: <Laila Baher>
+Tool: Claude
+Related Requirement: HTL-04
+Prompt:
+Write the NestJS endpoint for a hotel moderator to define non-overlapping
+bookable date ranges for a room (half-open date ranges, validation of real
+calendar dates, overlap check, 404 for room not in hotel).
+How the output was used:
+Used the DTO, the date-range helper functions, the service method and the
+controller route. Tested thirteen valid and invalid cases in Swagger.
+================================================
