@@ -18,6 +18,7 @@ import { RoomsService } from './rooms.service';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { UpdateRoomDto } from './dto/update-room.dto';
 import { AddAvailabilityDto } from './dto/add-availability.dto';
+import { UpdateAvailabilityDto } from './dto/update-availability.dto';
 
 @ApiTags('Rooms')
 @Controller('hotels')
@@ -74,5 +75,28 @@ export class RoomsController {
     @Body() dto: AddAvailabilityDto,
   ) {
     return this.roomsService.addAvailability(id, roomId, dto);
+  }
+
+  @Patch(':id/rooms/:roomId/availability')
+  @Roles(Role.HOTEL_MODERATOR)
+  @ApiCookieAuth()
+  @ApiOperation({
+    summary:
+      'Block dates, unblock dates, or remove a bookable range (assigned hotel moderator) - HTL-05, HTL-06',
+  })
+  @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
+  @ApiParam({ name: 'roomId', type: String, description: 'Room id' })
+  @ApiOkResponse({ description: 'Availability updated; returns the room' })
+  @ApiBadRequestResponse({ description: 'Validation failed, invalid dates or invalid id' })
+  @ApiNotFoundResponse({ description: 'Room, blocked range or bookable range not found' })
+  @ApiConflictResponse({
+    description: 'Overlaps another blocked range, or a Confirmed / Pending Payment reservation',
+  })
+  updateAvailability(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Param('roomId', ParseObjectIdPipe) roomId: Types.ObjectId,
+    @Body() dto: UpdateAvailabilityDto,
+  ) {
+    return this.roomsService.updateAvailability(id, roomId, dto);
   }
 }

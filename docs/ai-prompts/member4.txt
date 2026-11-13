@@ -1,6 +1,6 @@
 ================================================
 Date: 2026-11-08
-Student: <Laila Baher>
+Student: Laila Baher
 Tool: Claude
 Related Requirement: HTL-01, HTL-03, HTL-18
 Prompt:
@@ -12,7 +12,7 @@ match the reference-data keys. The unique (roomId, night) index is the
 basis for the atomic hold implementation.
 ================================================
 Date: 2026-11-08
-Student: <Laila Baher>
+Student: Laila Baher
 Tool: Claude
 Related Requirement: HTL-01
 Prompt:
@@ -23,7 +23,7 @@ Used the DTO with class-validator, the service lookup of city/country, and the
 controller with Swagger decorators. Tested valid and invalid cases in Swagger.
 ================================================
 Date: 2026-11-13
-Student: <Laila Baher>
+Student: Laila Baher
 Tool: Claude
 Related Requirement: HTL-03
 Prompt:
@@ -34,7 +34,7 @@ Used the DTO, the rooms service with the duplicate-key check returning 409,
 and the controller route. Tested eleven valid and invalid cases in Swagger.
 ================================================
 Date: 2026-11-13
-Student: <Laila Baher>
+Student: Laila Baher
 Tool: Claude
 Related Requirement: HTL-05
 Prompt:
@@ -46,7 +46,7 @@ Used the PickType/PartialType DTO, the service update method with the
 RoomNight check, and the controller route. Tested fifteen cases in Swagger.
 ================================================
 Date: 2026-11-13
-Student: <Laila Baher>
+Student: Laila Baher
 Tool: Claude
 Related Requirement: HTL-02, ACC-15, HTL-23
 Prompt:
@@ -57,7 +57,7 @@ Used the findOne endpoint and the two service methods. Verified them in
 Swagger with temporary routes that were removed before committing.
 ================================================
 Date: 2026-11-14
-Student: <Laila Baher>
+Student: Laila Baher
 Tool: Claude
 Related Requirement: HTL-04
 Prompt:
@@ -67,4 +67,24 @@ calendar dates, overlap check, 404 for room not in hotel).
 How the output was used:
 Used the DTO, the date-range helper functions, the service method and the
 controller route. Tested thirteen valid and invalid cases in Swagger.
+================================================
+Date: 2026-11-14
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-05, HTL-06
+Prompt:
+Write the NestJS endpoint PATCH /api/hotels/:id/rooms/:roomId/availability
+for a hotel moderator to block dates, unblock dates, and remove a bookable
+range of a room. The endpoint must use half-open date ranges and reject
+overlapping blocked ranges. It must also reject blocking or removing dates
+that overlap a Confirmed (BOOKED) or Pending Payment (unexpired HELD)
+reservation, with a 409. Unblock and remove must match an existing range
+exactly, otherwise 404. Also refactor the occupancy-lowering check to reuse
+the same reservation helper.
+How the output was used:
+Used the UpdateAvailabilityDto, the updateAvailability, hasActiveNights and
+assertNoReservations methods in the rooms service, and the new PATCH route in
+the controller. Tested sixteen valid and invalid cases in Swagger, plus the
+reservation conflict case with a temporary RoomNight document in Atlas
+(deleted afterwards).
 ================================================
