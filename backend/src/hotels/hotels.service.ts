@@ -68,4 +68,55 @@ export class HotelsService {
     hotel.set(dto);
     return hotel.save();
   }
+
+  // HTL-02: public hotel details (profile, photos, amenities, rating)
+  // TODO(M5): add check-in/out times and cancellation policy via PoliciesService.getFor('hotel', id)
+  // TODO(M7): add reviews via the reviews module (GET /api/hotels/:id/reviews exists separately)
+  // TODO(HTL-15): add available rooms for dates once the availability logic exists
+  async findOne(id: Types.ObjectId): Promise<Hotel> {
+    const hotel = await this.hotelModel.findById(id).lean<Hotel>();
+    if (!hotel) {
+      throw new NotFoundException('Hotel not found');
+    }
+    return hotel;
+  }
+
+  // ACC-15: called by M2 when an admin deactivates or reactivates a hotel
+  async setActive(id: string | Types.ObjectId, isActive: boolean): Promise<Hotel> {
+    const hotel = await this.hotelModel.findByIdAndUpdate(
+      id,
+      { isActive },
+      { new: true },
+    );
+    if (!hotel) {
+      throw new NotFoundException('Hotel not found');
+    }
+    return hotel;
+  }
+
+  // HTL-23: called by M7 after a review is created, edited or deleted
+  async updateRating(
+    hotelId: string | Types.ObjectId,
+    averageRating: number,
+    ratingCount: number,
+  ): Promise<void> {
+    if (
+      !Number.isFinite(averageRating) ||
+      averageRating < 0 ||
+      averageRating > 5 ||
+      !Number.isInteger(ratingCount) ||
+      ratingCount < 0
+    ) {
+      throw new BadRequestException('Invalid rating values');
+    }
+
+    const hotel = await this.hotelModel.findByIdAndUpdate(
+      hotelId,
+      { averageRating, ratingCount },
+      { new: true },
+    );
+    if (!hotel) {
+      throw new NotFoundException('Hotel not found');
+    }
+  }
 }
