@@ -22,3 +22,15 @@ How the output was used:
 Used the DTO with class-validator, the service lookup of city/country, and the
 controller with Swagger decorators. Tested valid and invalid cases in Swagger.
 ================================================
+Date: 2026-11-13
+Student: <Laila Baher>
+Tool: Claude
+Related Requirement: HTL-01
+Prompt:
+Write the NestJS update endpoint for editing a hotel profile (partial
+update DTO, city/country consistency check, 404 for missing hotel).
+How the output was used:
+Used the PartialType DTO, the update service method and the controller
+route. Fixed the Swagger id parameter type. Tested nine valid and
+invalid cases in Swagger.
+================================================
