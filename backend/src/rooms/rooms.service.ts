@@ -20,7 +20,24 @@ import {
   UpdateAvailabilityDto,
 } from './dto/update-availability.dto';
 import { SetRoomStatusDto } from './dto/set-room-status.dto';
+import { AvailabilityQueryDto } from './dto/availability-query.dto';
 import { assertValidRange, rangesOverlap, todayUtc } from './date-range.util';
+
+const MAX_NIGHTS = 366;
+
+// next calendar day of a 'YYYY-MM-DD' string, in UTC
+function nextDay(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function nightsBetween(from: string, to: string): number {
+  return Math.round(
+    (new Date(`${to}T00:00:00Z`).getTime() - new Date(`${from}T00:00:00Z`).getTime()) /
+      86400000,
+  );
+}
 
 @Injectable()
 export class RoomsService {
@@ -250,6 +267,116 @@ export class RoomsService {
     await this.roomNightModel.deleteMany({ roomId });
     await this.roomModel.deleteOne({ _id: roomId });
     return { deleted: true, id: roomId.toString() };
+  }
+
+  // HTL-08: per room, per night status for a date range, merged into segments
+  async getAvailability(hotelId: Types.ObjectId, query: AvailabilityQueryDto) {
+    const { from, to } = query;
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 10;
+
+    assertValidRange(from, to);
+    if (nightsBetween(from, to) > MAX_NIGHTS) {
+      throw new BadRequestException(`The range must not be longer than ${MAX_NIGHTS} nights`);
+    }
+
+    const hotelExists = await this.hotelModel.exists({ _id: hotelId });
+    if (!hotelExists) {
+      throw new NotFoundException('Hotel not found');
+    }
+
+    // TODO(ownership): once guards exist and we know how a moderator is linked
+    // to a hotel, reject (404) if this moderator is not assigned to `hotelId`.
+
+    const total = await this.roomModel.countDocuments({ hotelId });
+    const rooms = await this.roomModel
+      .find({ hotelId })
+      .sort({ roomNumber: 1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean();
+
+    // reserved nights of these rooms in the range: BOOKED or unexpired HELD
+    const nights = await this.roomNightModel
+      .find({
+        roomId: { $in: rooms.map((r) => r._id) },
+        night: { $gte: from, $lt: to },
+        $or: [
+          { status: RoomNightStatus.BOOKED },
+          { status: RoomNightStatus.HELD, expiresAt: { $gt: new Date() } },
+        ],
+      })
+      .lean();
+
+    const nightsByRoom = new Map<string, Map<string, any>>();
+    for (const n of nights) {
+      const key = n.roomId.toString();
+      if (!nightsByRoom.has(key)) nightsByRoom.set(key, new Map());
+      nightsByRoom.get(key)!.set(n.night, n);
+    }
+
+    const data = rooms.map((room) => {
+      const reserved = nightsByRoom.get(room._id.toString());
+      const segments: any[] = [];
+
+      for (let night = from; night < to; night = nextDay(night)) {
+        let status: string;
+        let extra: Record<string, any> = {};
+
+        const booked = reserved?.get(night);
+        const blocked = room.blockedRanges.find((r) => r.from <= night && night < r.to);
+        const bookable = room.bookableRanges.some((r) => r.from <= night && night < r.to);
+
+        if (booked) {
+          status = 'BOOKED';
+          extra = {
+            reference: String(booked.bookingId),
+            reservationStatus:
+              booked.status === RoomNightStatus.BOOKED ? 'Confirmed' : 'Pending Payment',
+          };
+        } else if (blocked) {
+          status = 'BLOCKED';
+          extra = blocked.reason ? { reason: blocked.reason } : {};
+        } else if (bookable) {
+          status = 'AVAILABLE';
+        } else {
+          status = 'NOT_OFFERED';
+        }
+
+        // extend the previous segment when the night continues it
+        const last = segments[segments.length - 1];
+        const sameAsLast =
+          last &&
+          last.status === status &&
+          last.reference === extra.reference &&
+          last.reason === extra.reason &&
+          last.reservationStatus === extra.reservationStatus;
+        if (sameAsLast) {
+          last.to = nextDay(night);
+        } else {
+          segments.push({ from: night, to: nextDay(night), status, ...extra });
+        }
+      }
+
+      return {
+        roomId: room._id,
+        roomNumber: room.roomNumber,
+        type: room.type,
+        isActive: room.isActive,
+        segments,
+      };
+    });
+
+    return {
+      hotelId,
+      from,
+      to,
+      data,
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   // true if the room has BOOKED nights, or unexpired HELD nights (Pending

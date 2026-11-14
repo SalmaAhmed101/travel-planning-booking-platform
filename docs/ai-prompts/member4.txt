@@ -102,3 +102,16 @@ Used the SetRoomStatusDto, the remove and setStatus service methods and the
 two controller routes. Tested nine cases in Swagger, plus the reservation
 conflict with a temporary RoomNight in Atlas (deleted afterwards).
 ================================================
+Date: 2026-11-14
+Student: <your name>
+Tool: Claude
+Related Requirement: HTL-08, GEN-05
+Prompt:
+Write the NestJS endpoint GET /api/hotels/:id/availability that shows, for a
+date range, each room of a hotel as Available, Booked (with the reservation
+reference) or Blocked. Paginate the rooms and validate the date range.
+How the output was used:
+Used the AvailabilityQueryDto, the getAvailability service method (night by
+night status merged into segments) and the controller route. Tested fourteen
+cases in Swagger; the Booked status will be tested once holds exist (Phase 5).
+================================================
