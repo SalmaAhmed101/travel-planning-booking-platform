@@ -10,7 +10,9 @@ import {
   CountrySchema,
 } from '../reference-data/schemas/reference-data.schema';
 import { HotelsController } from './hotels.controller';
+import { HotelSearchController } from './hotel-search.controller';
 import { HotelsService } from './hotels.service';
+import { HotelSearchService } from './hotel-search.service';
 
 @Module({
   imports: [
@@ -22,8 +24,10 @@ import { HotelsService } from './hotels.service';
       { name: Country.name, schema: CountrySchema },
     ]),
   ],
-  controllers: [HotelsController],
-  providers: [HotelsService],
-  exports: [HotelsService],
+  // HotelSearchController must come first so GET /hotels/search is matched
+  // before GET /hotels/:id
+  controllers: [HotelSearchController, HotelsController],
+  providers: [HotelsService, HotelSearchService],
+  exports: [HotelsService, HotelSearchService],
 })
 export class HotelsModule {}

@@ -115,3 +115,21 @@ Used the AvailabilityQueryDto, the getAvailability service method (night by
 night status merged into segments) and the controller route. Tested fourteen
 cases in Swagger; the Booked status will be tested once holds exist (Phase 5).
 ================================================
+Date: 2026-11-14
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-11, HTL-12
+Prompt:
+Write the NestJS endpoint GET /api/hotels/search that finds hotels with free
+rooms for a stay: city or country, check-in and check-out, number of guests
+and rooms, minimum and maximum price, minimum rating, sorting by price or
+rating, 10 results per page. A room is free if the whole stay is inside its
+bookable ranges, no blocked range overlaps, and it has no booked or unexpired
+held nights. Export a HotelSearchService for the itinerary module.
+How the output was used:
+Used the SearchHotelsDto, the HotelSearchService, the HotelSearchController
+and the updated hotels module (search controller registered before the :id
+controller). Tested the search in Swagger with valid and invalid queries,
+including the blocked-dates case. Removed the example values from the
+optional DTO fields after Swagger sent them by default.
+================================================
