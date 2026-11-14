@@ -14,6 +14,8 @@ import {
 import { Room } from './schemas/room.schema';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { UpdateRoomDto } from './dto/update-room.dto';
+import { AddAvailabilityDto } from './dto/add-availability.dto';
+import { assertValidRange, rangesOverlap, todayUtc } from './date-range.util';
 
 @Injectable()
 export class RoomsService {
@@ -87,6 +89,38 @@ export class RoomsService {
     // Price changes never touch existing reservations: bookings store their own
     // price snapshot (Phase 5), so nothing else to do here.
     room.set(dto);
+    return room.save();
+  }
+
+  // HTL-04: a hotel moderator defines a date range when the room is bookable
+  async addAvailability(
+    hotelId: Types.ObjectId,
+    roomId: Types.ObjectId,
+    dto: AddAvailabilityDto,
+  ): Promise<Room> {
+    assertValidRange(dto.from, dto.to);
+
+    if (dto.to <= todayUtc()) {
+      throw new BadRequestException('The range must not be entirely in the past');
+    }
+
+    const room = await this.roomModel.findOne({ _id: roomId, hotelId });
+    if (!room) {
+      throw new NotFoundException('Room not found in this hotel');
+    }
+
+    // TODO(ownership): once guards exist and we know how a moderator is linked
+    // to a hotel, reject (404) if this moderator is not assigned to `hotelId`.
+
+    const clash = room.bookableRanges.find((r) => rangesOverlap(r, dto));
+    if (clash) {
+      throw new ConflictException(
+        `Range overlaps an existing bookable range (${clash.from} to ${clash.to})`,
+      );
+    }
+
+    room.bookableRanges.push({ from: dto.from, to: dto.to } as any);
+    room.bookableRanges.sort((a, b) => (a.from < b.from ? -1 : 1));
     return room.save();
   }
 }

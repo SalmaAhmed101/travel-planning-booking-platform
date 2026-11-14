@@ -17,6 +17,7 @@ import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import { RoomsService } from './rooms.service';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { UpdateRoomDto } from './dto/update-room.dto';
+import { AddAvailabilityDto } from './dto/add-availability.dto';
 
 @ApiTags('Rooms')
 @Controller('hotels')
@@ -55,5 +56,23 @@ export class RoomsController {
     @Body() dto: UpdateRoomDto,
   ) {
     return this.roomsService.update(id, roomId, dto);
+  }
+
+  @Post(':id/rooms/:roomId/availability')
+  @Roles(Role.HOTEL_MODERATOR)
+  @ApiCookieAuth()
+  @ApiOperation({ summary: 'Add a bookable date range to a room (assigned hotel moderator) - HTL-04' })
+  @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
+  @ApiParam({ name: 'roomId', type: String, description: 'Room id' })
+  @ApiCreatedResponse({ description: 'Range added; returns the room with its bookable ranges' })
+  @ApiBadRequestResponse({ description: 'Invalid dates, range in the past, or invalid id' })
+  @ApiNotFoundResponse({ description: 'Room not found in this hotel' })
+  @ApiConflictResponse({ description: 'Range overlaps an existing bookable range' })
+  addAvailability(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Param('roomId', ParseObjectIdPipe) roomId: Types.ObjectId,
+    @Body() dto: AddAvailabilityDto,
+  ) {
+    return this.roomsService.addAvailability(id, roomId, dto);
   }
 }
