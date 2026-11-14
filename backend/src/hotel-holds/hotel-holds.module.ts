@@ -3,6 +3,9 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { Hotel, HotelSchema } from '../hotels/schemas/hotel.schema';
 import { Room, RoomSchema } from '../rooms/schemas/room.schema';
 import { RoomNight, RoomNightSchema } from './schemas/room-night.schema';
+import { HotelBookingsController } from './hotel-bookings.controller';
+import { HotelHoldsService } from './hotel-holds.service';
+import { HotelInventoryService } from './hotel-inventory.service';
 
 @Module({
   imports: [
@@ -12,5 +15,9 @@ import { RoomNight, RoomNightSchema } from './schemas/room-night.schema';
       { name: RoomNight.name, schema: RoomNightSchema },
     ]),
   ],
+  controllers: [HotelBookingsController],
+  providers: [HotelInventoryService, HotelHoldsService],
+  // M5 imports HotelInventoryService (commitHold / release)
+  exports: [HotelInventoryService, HotelHoldsService],
 })
 export class HotelHoldsModule {}
