@@ -19,6 +19,7 @@ import {
   AvailabilityAction,
   UpdateAvailabilityDto,
 } from './dto/update-availability.dto';
+import { SetRoomStatusDto } from './dto/set-room-status.dto';
 import { assertValidRange, rangesOverlap, todayUtc } from './date-range.util';
 
 @Injectable()
@@ -196,6 +197,59 @@ export class RoomsService {
     }
 
     return room.save();
+  }
+
+  // HTL-06: deactivate a room (hidden from search and holds) or reactivate it.
+  // Existing reservations are not touched.
+  async setStatus(
+    hotelId: Types.ObjectId,
+    roomId: Types.ObjectId,
+    dto: SetRoomStatusDto,
+  ): Promise<Room> {
+    const room = await this.roomModel.findOne({ _id: roomId, hotelId });
+    if (!room) {
+      throw new NotFoundException('Room not found in this hotel');
+    }
+
+    // TODO(ownership): once guards exist and we know how a moderator is linked
+    // to a hotel, reject (404) if this moderator is not assigned to `hotelId`.
+
+    room.isActive = dto.isActive;
+    return room.save();
+  }
+
+  // HTL-06: delete a room, only if it was never reserved
+  async remove(
+    hotelId: Types.ObjectId,
+    roomId: Types.ObjectId,
+  ): Promise<{ deleted: true; id: string }> {
+    const room = await this.roomModel.findOne({ _id: roomId, hotelId });
+    if (!room) {
+      throw new NotFoundException('Room not found in this hotel');
+    }
+
+    // TODO(ownership): once guards exist and we know how a moderator is linked
+    // to a hotel, reject (404) if this moderator is not assigned to `hotelId`.
+
+    // "Reserved" = a BOOKED night (even in the past, it is booking history) or
+    // a HELD night that has not expired yet.
+    const reserved = await this.roomNightModel.exists({
+      roomId,
+      $or: [
+        { status: RoomNightStatus.BOOKED },
+        { status: RoomNightStatus.HELD, expiresAt: { $gt: new Date() } },
+      ],
+    });
+    if (reserved) {
+      throw new ConflictException(
+        'This room has reservations and cannot be deleted. Deactivate it instead with PATCH /hotels/:id/rooms/:roomId/status { "isActive": false }',
+      );
+    }
+
+    // only expired holds can remain: remove them together with the room
+    await this.roomNightModel.deleteMany({ roomId });
+    await this.roomModel.deleteOne({ _id: roomId });
+    return { deleted: true, id: roomId.toString() };
   }
 
   // true if the room has BOOKED nights, or unexpired HELD nights (Pending

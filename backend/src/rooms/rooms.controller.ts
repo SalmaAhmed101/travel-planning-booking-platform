@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Param, Patch, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -19,6 +19,7 @@ import { CreateRoomDto } from './dto/create-room.dto';
 import { UpdateRoomDto } from './dto/update-room.dto';
 import { AddAvailabilityDto } from './dto/add-availability.dto';
 import { UpdateAvailabilityDto } from './dto/update-availability.dto';
+import { SetRoomStatusDto } from './dto/set-room-status.dto';
 
 @ApiTags('Rooms')
 @Controller('hotels')
@@ -98,5 +99,45 @@ export class RoomsController {
     @Body() dto: UpdateAvailabilityDto,
   ) {
     return this.roomsService.updateAvailability(id, roomId, dto);
+  }
+
+  @Patch(':id/rooms/:roomId/status')
+  @Roles(Role.HOTEL_MODERATOR)
+  @ApiCookieAuth()
+  @ApiOperation({
+    summary: 'Deactivate or reactivate a room (assigned hotel moderator) - HTL-06',
+  })
+  @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
+  @ApiParam({ name: 'roomId', type: String, description: 'Room id' })
+  @ApiOkResponse({ description: 'Room status updated; returns the room' })
+  @ApiBadRequestResponse({ description: 'Validation failed or invalid id' })
+  @ApiNotFoundResponse({ description: 'Room not found in this hotel' })
+  setStatus(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Param('roomId', ParseObjectIdPipe) roomId: Types.ObjectId,
+    @Body() dto: SetRoomStatusDto,
+  ) {
+    return this.roomsService.setStatus(id, roomId, dto);
+  }
+
+  @Delete(':id/rooms/:roomId')
+  @Roles(Role.HOTEL_MODERATOR)
+  @ApiCookieAuth()
+  @ApiOperation({
+    summary: 'Delete a room that was never reserved (assigned hotel moderator) - HTL-06',
+  })
+  @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
+  @ApiParam({ name: 'roomId', type: String, description: 'Room id' })
+  @ApiOkResponse({ description: 'Room deleted' })
+  @ApiBadRequestResponse({ description: 'Invalid id' })
+  @ApiNotFoundResponse({ description: 'Room not found in this hotel' })
+  @ApiConflictResponse({
+    description: 'The room has reservations; deactivate it instead',
+  })
+  remove(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Param('roomId', ParseObjectIdPipe) roomId: Types.ObjectId,
+  ) {
+    return this.roomsService.remove(id, roomId);
   }
 }
