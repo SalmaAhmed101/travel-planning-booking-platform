@@ -133,3 +133,17 @@ controller). Tested the search in Swagger with valid and invalid queries,
 including the blocked-dates case. Removed the example values from the
 optional DTO fields after Swagger sent them by default.
 ================================================
+Date: 2026-11-14
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-15
+Prompt:
+Write the NestJS endpoint GET /api/hotels/:id/rooms/available that lists the
+free rooms of one hotel for a stay (type, beds, occupancy, price per night and
+total stay price), paginated, cheapest first. Reuse the free-room rules of the
+hotel search by moving them into one shared helper.
+How the output was used:
+Used the AvailableRoomsQueryDto, the availableRooms method and the shared
+findFreeRooms and validateStay helpers in the search service, and the new
+controller route. Tested six cases in Swagger plus the deactivated-room case.
+================================================

@@ -1,6 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Hotel } from './schemas/hotel.schema';
 import { Room } from '../rooms/schemas/room.schema';
 import {
@@ -9,11 +9,12 @@ import {
 } from '../hotel-holds/schemas/room-night.schema';
 import { isValidDateOnly, rangesOverlap, todayUtc } from '../rooms/date-range.util';
 import { HotelSortBy, SearchHotelsDto, SortOrder } from './dto/search-hotels.dto';
+import { AvailableRoomsQueryDto } from './dto/available-rooms-query.dto';
 
 const PAGE_SIZE = 10;
 const MAX_NIGHTS = 366;
 
-// true if the sorted-or-not ranges together cover every night of [from, to).
+// true if the ranges together cover every night of [from, to).
 // Adjacent ranges (one ends where the next starts) count as one.
 function covers(ranges: { from: string; to: string }[], from: string, to: string): boolean {
   const sorted = [...ranges].sort((a, b) => (a.from < b.from ? -1 : 1));
@@ -49,19 +50,7 @@ export class HotelSearchService {
     if (!dto.city && !dto.country) {
       throw new BadRequestException('Provide a city or a country');
     }
-    if (!isValidDateOnly(checkIn) || !isValidDateOnly(checkOut)) {
-      throw new BadRequestException('checkIn and checkOut must be real dates in YYYY-MM-DD format');
-    }
-    if (checkOut <= checkIn) {
-      throw new BadRequestException('checkOut must be after checkIn');
-    }
-    if (checkIn < todayUtc()) {
-      throw new BadRequestException('checkIn must not be in the past');
-    }
-    const nights = nightsBetween(checkIn, checkOut);
-    if (nights > MAX_NIGHTS) {
-      throw new BadRequestException(`The stay must not be longer than ${MAX_NIGHTS} nights`);
-    }
+    const nights = this.validateStay(checkIn, checkOut);
     if (dto.minPrice !== undefined && dto.maxPrice !== undefined && dto.minPrice > dto.maxPrice) {
       throw new BadRequestException('minPrice must not be greater than maxPrice');
     }
@@ -75,34 +64,15 @@ export class HotelSearchService {
     const hotels = await this.hotelModel.find(hotelFilter).lean();
     if (hotels.length === 0) return this.emptyPage(page);
 
-    // 2. active rooms whose bookable ranges cover the stay and are not blocked
-    const rooms = (
-      await this.roomModel
-        .find({ hotelId: { $in: hotels.map((h) => h._id) }, isActive: true })
-        .lean()
-    ).filter(
-      (room) =>
-        covers(room.bookableRanges, checkIn, checkOut) &&
-        !room.blockedRanges.some((b) => rangesOverlap(b, { from: checkIn, to: checkOut })),
+    // 2. rooms that are free for the whole stay
+    const freeRooms = await this.findFreeRooms(
+      hotels.map((h) => h._id),
+      checkIn,
+      checkOut,
     );
-    if (rooms.length === 0) return this.emptyPage(page);
+    if (freeRooms.length === 0) return this.emptyPage(page);
 
-    // 3. drop rooms with a BOOKED or unexpired HELD night in the stay
-    const reservedIds = new Set(
-      (
-        await this.roomNightModel.distinct('roomId', {
-          roomId: { $in: rooms.map((r) => r._id) },
-          night: { $gte: checkIn, $lt: checkOut },
-          $or: [
-            { status: RoomNightStatus.BOOKED },
-            { status: RoomNightStatus.HELD, expiresAt: { $gt: new Date() } },
-          ],
-        })
-      ).map((id) => String(id)),
-    );
-    const freeRooms = rooms.filter((r) => !reservedIds.has(String(r._id)));
-
-    // 4. group free rooms by hotel
+    // 3. group free rooms by hotel
     const byHotel = new Map<string, typeof freeRooms>();
     for (const room of freeRooms) {
       const key = String(room.hotelId);
@@ -110,7 +80,7 @@ export class HotelSearchService {
       byHotel.get(key)!.push(room);
     }
 
-    // 5. a hotel qualifies if it has enough free rooms whose combined
+    // 4. a hotel qualifies if it has enough free rooms whose combined
     //    max occupancy covers the guests
     const results: any[] = [];
     for (const hotel of hotels) {
@@ -144,7 +114,7 @@ export class HotelSearchService {
       });
     }
 
-    // 6. sort (default: name A-Z) and paginate
+    // 5. sort (default: name A-Z) and paginate
     const sign = (order: SortOrder) => (order === SortOrder.DESC ? -1 : 1);
     results.sort((a, b) => {
       let diff = 0;
@@ -164,6 +134,96 @@ export class HotelSearchService {
       total,
       totalPages: Math.ceil(total / PAGE_SIZE),
     };
+  }
+
+  // HTL-15: the free rooms of one hotel for a stay, cheapest first
+  async availableRooms(hotelId: Types.ObjectId, dto: AvailableRoomsQueryDto) {
+    const { checkIn, checkOut } = dto;
+    const page = dto.page ?? 1;
+    const limit = dto.limit ?? 10;
+
+    const nights = this.validateStay(checkIn, checkOut);
+
+    const hotel = await this.hotelModel.findOne({ _id: hotelId, isActive: true }).lean();
+    if (!hotel) {
+      throw new NotFoundException('Hotel not found');
+    }
+
+    const free = (await this.findFreeRooms([hotel._id], checkIn, checkOut)).sort((a, b) =>
+      a.pricePerNight !== b.pricePerNight
+        ? a.pricePerNight - b.pricePerNight
+        : String(a.roomNumber).localeCompare(String(b.roomNumber)),
+    );
+
+    const total = free.length;
+    const data = free.slice((page - 1) * limit, page * limit).map((room) => ({
+      roomId: room._id,
+      roomNumber: room.roomNumber,
+      type: room.type,
+      beds: room.beds,
+      maxOccupancy: room.maxOccupancy,
+      pricePerNight: room.pricePerNight,
+      nights,
+      totalPrice: Math.round(room.pricePerNight * nights * 100) / 100,
+    }));
+
+    return {
+      hotelId,
+      checkIn,
+      checkOut,
+      nights,
+      data,
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    };
+  }
+
+  // checks the stay dates and returns the number of nights
+  private validateStay(checkIn: string, checkOut: string): number {
+    if (!isValidDateOnly(checkIn) || !isValidDateOnly(checkOut)) {
+      throw new BadRequestException('checkIn and checkOut must be real dates in YYYY-MM-DD format');
+    }
+    if (checkOut <= checkIn) {
+      throw new BadRequestException('checkOut must be after checkIn');
+    }
+    if (checkIn < todayUtc()) {
+      throw new BadRequestException('checkIn must not be in the past');
+    }
+    const nights = nightsBetween(checkIn, checkOut);
+    if (nights > MAX_NIGHTS) {
+      throw new BadRequestException(`The stay must not be longer than ${MAX_NIGHTS} nights`);
+    }
+    return nights;
+  }
+
+  // Active rooms of the given hotels that are free for the whole stay:
+  // every night is inside the bookable ranges, no blocked range overlaps, and
+  // no night is BOOKED or HELD (unexpired).
+  private async findFreeRooms(hotelIds: any[], checkIn: string, checkOut: string) {
+    const rooms = (
+      await this.roomModel.find({ hotelId: { $in: hotelIds }, isActive: true }).lean()
+    ).filter(
+      (room) =>
+        covers(room.bookableRanges, checkIn, checkOut) &&
+        !room.blockedRanges.some((b) => rangesOverlap(b, { from: checkIn, to: checkOut })),
+    );
+    if (rooms.length === 0) return [];
+
+    const reservedIds = new Set(
+      (
+        await this.roomNightModel.distinct('roomId', {
+          roomId: { $in: rooms.map((r) => r._id) },
+          night: { $gte: checkIn, $lt: checkOut },
+          $or: [
+            { status: RoomNightStatus.BOOKED },
+            { status: RoomNightStatus.HELD, expiresAt: { $gt: new Date() } },
+          ],
+        })
+      ).map((id) => String(id)),
+    );
+    return rooms.filter((r) => !reservedIds.has(String(r._id)));
   }
 
   private emptyPage(page: number) {
