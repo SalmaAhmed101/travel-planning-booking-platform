@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -20,6 +20,7 @@ import { UpdateRoomDto } from './dto/update-room.dto';
 import { AddAvailabilityDto } from './dto/add-availability.dto';
 import { UpdateAvailabilityDto } from './dto/update-availability.dto';
 import { SetRoomStatusDto } from './dto/set-room-status.dto';
+import { AvailabilityQueryDto } from './dto/availability-query.dto';
 
 @ApiTags('Rooms')
 @Controller('hotels')
@@ -139,5 +140,26 @@ export class RoomsController {
     @Param('roomId', ParseObjectIdPipe) roomId: Types.ObjectId,
   ) {
     return this.roomsService.remove(id, roomId);
+  }
+
+  @Get(':id/availability')
+  @Roles(Role.HOTEL_MODERATOR)
+  @ApiCookieAuth()
+  @ApiOperation({
+    summary:
+      'Per-room availability for a date range: Available / Booked (with reference) / Blocked (assigned hotel moderator) - HTL-08',
+  })
+  @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
+  @ApiOkResponse({
+    description:
+      'Paginated rooms, each with segments { from, to, status: AVAILABLE | BOOKED | BLOCKED | NOT_OFFERED }',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid dates, range longer than 366 nights, or invalid id' })
+  @ApiNotFoundResponse({ description: 'Hotel not found' })
+  getAvailability(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Query() query: AvailabilityQueryDto,
+  ) {
+    return this.roomsService.getAvailability(id, query);
   }
 }
