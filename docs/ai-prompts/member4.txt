@@ -88,3 +88,17 @@ the controller. Tested sixteen valid and invalid cases in Swagger, plus the
 reservation conflict case with a temporary RoomNight document in Atlas
 (deleted afterwards).
 ================================================
+Date: 2026-11-14
+Student: Laila Baher 
+Tool: Claude
+Related Requirement: HTL-06
+Prompt:
+Write the NestJS endpoint for a hotel moderator to delete a room only if it
+was never reserved (BOOKED or unexpired HELD nights), otherwise return 409
+suggesting deactivation. Add a small endpoint to deactivate or reactivate a
+room.
+How the output was used:
+Used the SetRoomStatusDto, the remove and setStatus service methods and the
+two controller routes. Tested nine cases in Swagger, plus the reservation
+conflict with a temporary RoomNight in Atlas (deleted afterwards).
+================================================
