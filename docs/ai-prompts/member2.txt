@@ -1,32 +1,11 @@
 ================================================
-Date: 2026-11-14
-Student: Logien 
-Tool: Claude
-Related Requirement: General (project analysis)
-Prompt:
-I uploaded the project description, the requirements Excel sheet, the labs, the team split PDF and our repo zip and asked: "Go through all these files and make sure the team split covers all the functionalities mentioned in the description. I'm Member 2, so tell me if I can start working, if I have to wait for anyone, and if anyone is waiting for my work."
-
-How the output was used:
-Claude confirmed every requirement ID and endpoint in the description is assigned in the split. It showed me which of my requirements depend on other members (Member 5 bookings, Member 3 airlines, Member 7 notifications) and that everyone is waiting on my login and guards to test their endpoints. It also found problems in the setup (empty AuditModule, missing service stubs, reference routes not public, currency field bug), which I sent to Salma (team leader) to fix.
-================================================
-Date: 2026-11-14
-Student: Logien
-Tool: Claude
-Related Requirement: ACC-01 to ACC-19
-Prompt:
-"Would that be aligned to the pull requests I am required to make? Section my role into pull requests."
-
-How the output was used:
-Claude explained the PR rules from the description (feature/<requirement-id>-<description> branches, small PRs into develop, reviewed by the leader) and split my part into 8 PRs ordered by dependency, starting with the auth core because the other members need it first. I am following this plan.
-================================================
-
 Date: 2026-11-15
-Student: Logien
+Student: Logien Shawky
 Tool: Claude
-Related Requirement: ACC-19, ACC-06, ACC-10, ACC-11, GEN-13
+Related Requirement: ACC-01, ACC-04, ACC-05, ACC-19
 Prompt:
-"Let's start implementing the first PR together. Give me the files and commands step by step and explain them."
+"Let's start with the second PR." (register and login)
 
 How the output was used:
-Claude gave me the code for feature/ACC-19-auth-core in 4 commits: the extended User schema (phone, currency, consent, lockout, refresh token, last activity, moderator provider link), the JWT config read from .env at runtime, the session check with 30-minute inactivity expiry, and the global guards (login, roles, moderator ownership). It explained two bugs in the old auth code that I fixed: the JWT secret was read before .env loaded, and RolesGuard checked a field (isSuspended) that doesn't exist. I pasted the files myself and ran the TypeScript check before every commit.
+Claude gave me the register and login code in 3 commits: the register DTO (password at least 8 characters with a letter and a digit, consent required, email lowercased so duplicates are caught), the login with a 15-minute lockout after 5 wrong passwords, and the access and refresh tokens sent only in httpOnly cookies. I learned why login shows the same error for a wrong email and a wrong password (so attackers can't find which emails exist), and why the account status is only revealed after the correct password. I tested register, duplicate email, weak password, login, /auth/me and the lockout in Swagger.
 ================================================
