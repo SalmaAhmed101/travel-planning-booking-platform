@@ -98,4 +98,14 @@ How do I fix git tracking for src/uploads while keeping dynamic user files ignor
 How the output was used:
 Used the response to update root .gitignore rules (backend/uploads/* vs src/uploads/), import Injectable into notifications.service.ts, verify service stubs for parallel team development, and stage/commit backend changes.
 ================================================
+================================================
+Date: 2026-11-15
+Student: Salma Ahmed
+Tool: Gemini
+Related Requirement: GEN-07, GEN-12, Setup & Cross-Module Contracts
+Prompt:
+Fix the NestJS setup blockers before turning on the global JwtAuthGuard: add @Public() to ReferenceDataController and AppController, fix the duplicate /api/api/admin/audit-logs prefix in AuditController and export AuditService in AuditModule, query 'currency' instead of 'currencyCode' in ReferenceDataService.getCurrencies(), and provide/export the cross-module service stubs (AirlinesService, FlightSearchService, FlightInventoryService, BookingsService, PoliciesService, ItinerariesService, NotificationsService) with owner comments.
+How the output was used:
+Applied @Public() on reference-data and root controllers, updated AuditController route to 'admin/audit-logs' and wired AuditModule, fixed getCurrencies() to query the 'currency' field, and added/exported all cross-module service stubs with owner comments. Verified build passes and tested GET /api/currencies (200) and GET /api/admin/audit-logs (403 guard check) in Swagger UI.
+================================================
 

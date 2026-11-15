@@ -6,7 +6,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '../common/enums/role.enum';
 
 @ApiTags('Administration')
-@Controller('api/admin/audit-logs')
+@Controller('admin/audit-logs')
 @UseGuards(RolesGuard)
 @Roles(Role.ADMIN)
 @ApiBearerAuth()
