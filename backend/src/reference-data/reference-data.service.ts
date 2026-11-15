@@ -92,9 +92,11 @@ export class ReferenceDataService implements OnModuleInit {
 
   async getCurrencies() {
     // Extract unique, non-empty currency codes from seeded Countries dataset
-    const currencies = await this.countryModel.distinct('currency', {
-      currencyCode: { $exists: true, $ne: '' }
-    }).exec();
+    const currencies = await this.countryModel
+      .distinct('currency', {
+        currency: { $exists: true, $ne: '' },
+      })
+      .exec();
 
     // If no database records are found yet, fallback to the strict spec list
     if (!currencies || currencies.length === 0) {
