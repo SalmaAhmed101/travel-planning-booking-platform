@@ -1,4 +1,9 @@
 import { Module } from '@nestjs/common';
+import { FlightInventoryService } from './flight-inventory.service';
 
-@Module({})
+@Module({
+  providers: [FlightInventoryService],
+  exports: [FlightInventoryService],
+})
 export class FlightHoldsModule {}
+

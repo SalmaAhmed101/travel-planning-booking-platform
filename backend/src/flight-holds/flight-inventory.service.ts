@@ -1,4 +1,4 @@
-//stub
+// STUB (M1 setup) — owned and implemented by Member 3 (Flights)
 import { Injectable } from '@nestjs/common';
 
 @Injectable()
