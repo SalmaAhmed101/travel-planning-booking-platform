@@ -40,3 +40,13 @@ Prompt:
 How the output was used:
 Claude gave me the register and login code in 3 commits: the register DTO (password at least 8 characters with a letter and a digit, consent required, email lowercased so duplicates are caught), the login with a 15-minute lockout after 5 wrong passwords, and the access and refresh tokens sent only in httpOnly cookies. I learned why login shows the same error for a wrong email and a wrong password (so attackers can't find which emails exist), and why the account status is only revealed after the correct password. I tested register, duplicate email, weak password, login, /auth/me and the lockout in Swagger.
 ================================================
+Date: 2026-11-15
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-13, ACC-07a, ACC-08, GEN-07
+Prompt:
+"Okay, let's work on PR 3." (admin creates moderators, admin password reset, change password)
+
+How the output was used:
+Claude explained that moderators and reset accounts get a temporary password they must change at next login, so the change-password endpoint (ACC-08) had to be in the same PR, otherwise a new moderator would be stuck. It gave me the code for change password, creating a hotel or airline moderator linked to exactly one provider, and the admin password reset, with both admin actions written to the audit log without the password. Airline moderators return 404 until Member 3 builds airlines, because the airline stub returns null. I tested the full flow in Swagger: created a test hotel and a moderator, logged in with the temporary password, was blocked until I changed it, then had normal access.
+================================================
