@@ -18,6 +18,7 @@ export class AdminSeederService implements OnModuleInit {
   private async seedAdminAccount() {
     const adminEmail = process.env.ADMIN_EMAIL || 'admin@travelplatform.com';
     const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@123456';
+    const adminName = process.env.ADMIN_NAME || 'System Administrator';
 
     const existingAdmin = await this.userModel.findOne({ role: Role.ADMIN });
     if (existingAdmin) {
@@ -29,7 +30,7 @@ export class AdminSeederService implements OnModuleInit {
     await this.userModel.create({
       email: adminEmail.toLowerCase(),
       password: hashedPassword,
-      fullName: 'System Administrator',
+      fullName: adminName,
       role: Role.ADMIN,
       accountStatus: AccountStatus.ACTIVE,
     });
