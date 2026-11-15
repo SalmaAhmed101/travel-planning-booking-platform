@@ -1,0 +1,19 @@
+export const ACCESS_COOKIE = 'access_token';
+export const REFRESH_COOKIE = 'refresh_token';
+// the refresh cookie is only sent to the auth endpoints
+export const REFRESH_COOKIE_PATH = '/api/auth';
+
+// Machine-readable codes in error bodies, so the frontend can react (ACC-10)
+export const AUTH_ERRORS = {
+  AUTH_REQUIRED: 'AUTH_REQUIRED',
+  TOKEN_EXPIRED: 'TOKEN_EXPIRED',
+  SESSION_EXPIRED: 'SESSION_EXPIRED',
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  ACCOUNT_LOCKED: 'ACCOUNT_LOCKED',
+  ACCOUNT_SUSPENDED: 'ACCOUNT_SUSPENDED',
+  ACCOUNT_DEACTIVATED: 'ACCOUNT_DEACTIVATED',
+  ACCOUNT_INACTIVE: 'ACCOUNT_INACTIVE',
+  PASSWORD_CHANGE_REQUIRED: 'PASSWORD_CHANGE_REQUIRED',
+  REFRESH_INVALID: 'REFRESH_INVALID',
+  FORBIDDEN: 'FORBIDDEN',
+} as const;

@@ -9,6 +9,7 @@ import { AdminSeederService } from './admin-seeder.service';
     MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
   ],
   providers: [UsersService, AdminSeederService],
-  exports: [UsersService],
+  // MongooseModule is exported so auth/ and admin/ (same owner) can use the User model
+  exports: [UsersService, MongooseModule],
 })
 export class UsersModule {}
