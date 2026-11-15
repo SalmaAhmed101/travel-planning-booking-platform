@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Res,
 } from '@nestjs/common';
@@ -27,6 +28,7 @@ import type { AuthUser } from './interfaces/auth-user.interface';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -66,6 +68,25 @@ export class AuthController {
     const { tokens, body } = await this.authService.login(dto);
     this.authService.setAuthCookies(res, tokens);
     return body;
+  }
+
+  @Patch('change-password')
+  @AllowPendingPasswordChange()
+  @ApiCookieAuth()
+  @ApiOperation({
+    summary:
+      'Change own password; also replaces a temporary password (ACC-08, ACC-07a)',
+  })
+  @ApiOkResponse({ description: 'Password changed' })
+  @ApiBadRequestResponse({
+    description: 'Current password wrong, or new password breaks the rules',
+  })
+  @ApiUnauthorizedResponse({ description: 'Not logged in' })
+  changePassword(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    return this.authService.changePassword(user.id, dto);
   }
 
   // ACC-19: the frontend reads the current user from here (tokens stay in httpOnly cookies)
