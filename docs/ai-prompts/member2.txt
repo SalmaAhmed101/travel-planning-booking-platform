@@ -1,6 +1,6 @@
 ================================================
 Date: 2026-11-14
-Student: <Logien>
+Student: Logien 
 Tool: Claude
 Related Requirement: General (project analysis)
 Prompt:
@@ -10,7 +10,7 @@ How the output was used:
 Claude confirmed every requirement ID and endpoint in the description is assigned in the split. It showed me which of my requirements depend on other members (Member 5 bookings, Member 3 airlines, Member 7 notifications) and that everyone is waiting on my login and guards to test their endpoints. It also found problems in the setup (empty AuditModule, missing service stubs, reference routes not public, currency field bug), which I sent to Salma (team leader) to fix.
 ================================================
 Date: 2026-11-14
-Student: <Logien>
+Student: Logien
 Tool: Claude
 Related Requirement: ACC-01 to ACC-19
 Prompt:
@@ -21,7 +21,7 @@ Claude explained the PR rules from the description (feature/<requirement-id>-<de
 ================================================
 
 Date: 2026-11-15
-Student: <Logien>g
+Student: Logien
 Tool: Claude
 Related Requirement: ACC-19, ACC-06, ACC-10, ACC-11, GEN-13
 Prompt:
