@@ -1,8 +1,10 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { Public } from '../common/decorators/public.decorator';
 import { ReferenceDataService } from './reference-data.service';
 
 @ApiTags('Reference Data')
+@Public()
 @Controller()
 export class ReferenceDataController {
   constructor(private readonly referenceDataService: ReferenceDataService) {}
