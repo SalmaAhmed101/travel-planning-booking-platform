@@ -60,7 +60,11 @@ export class AdminController {
     summary:
       'Set a temporary password; the account must change it at next login (ACC-07a)',
   })
-  @ApiParam({ name: 'id', description: 'User or moderator account id' })
+    @ApiParam({
+    name: 'id',
+    type: String,
+    description: 'User or moderator account id',
+  })
   @ApiOkResponse({ description: 'Temporary password set' })
   @ApiBadRequestResponse({
     description: 'Temporary password breaks the password rules',
