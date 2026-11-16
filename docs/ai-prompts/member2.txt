@@ -60,3 +60,13 @@ Prompt:
 How the output was used:
 Claude gave me the logout and refresh code. Logout clears both cookies and deletes the stored refresh token hash so the session can't be renewed. Refresh rotates the refresh token, so an old or stolen one stops working after one use, and it refuses to refresh a session with no activity for 30 minutes. Logout is public so a user whose access token already expired can still log out. Because PR 3 had changed the same files, Claude merged the changes into the current versions. I tested login, refresh, logout and refresh-after-logout in Swagger.
 ================================================
+Date: 2026-11-16
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-09, ACC-11, ACC-12
+Prompt:
+"Check that all my tasks till now are done and then build me the next PR." (profile endpoints)
+
+How the output was used:
+Claude checked my repo against everything from PRs 1 to 4 and confirmed it matched, then gave me GET/PATCH/DELETE /users/me. Editing only accepts name, phone and preferred currency (any other field like role or email is rejected), the currency must be one of the supported ones, and nothing is saved if any field is invalid. Self-deactivation is only for registered users, is blocked while BookingsService reports upcoming confirmed bookings (Member 5's method, a stub for now), and logs the user out. Claude noticed this PR doesn't touch PR 4's files, so I could branch from develop without waiting for PR 4. I tested viewing, editing and deactivating a throwaway account in Swagger.
+================================================
