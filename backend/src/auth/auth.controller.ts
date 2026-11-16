@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Patch,
   Post,
+  Req,
   Res,
 } from '@nestjs/common';
 import {
@@ -20,7 +21,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/get-user.decorator';
 import { AllowPendingPasswordChange } from './decorators/allow-pending-password-change.decorator';
@@ -29,6 +30,7 @@ import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { REFRESH_COOKIE } from './auth.constants';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -68,6 +70,53 @@ export class AuthController {
     const { tokens, body } = await this.authService.login(dto);
     this.authService.setAuthCookies(res, tokens);
     return body;
+  }
+
+  @Post('refresh')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Get a new access token using the refresh cookie; rotates both cookies (ACC-06, ACC-19)',
+  })
+  @ApiOkResponse({ description: 'Cookies renewed' })
+  @ApiUnauthorizedResponse({
+    description:
+      'Refresh token missing, invalid, revoked or session idle for 30 minutes',
+  })
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    try {
+      const tokens = await this.authService.refresh(
+        req.cookies?.[REFRESH_COOKIE],
+      );
+      this.authService.setAuthCookies(res, tokens);
+      return { message: 'Session refreshed' };
+    } catch (err) {
+      this.authService.clearAuthCookies(res);
+      throw err;
+    }
+  }
+
+  // Public so a user with an expired access token can still log out cleanly
+  @Post('logout')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Log out: revokes the refresh token and clears the auth cookies (ACC-06)',
+  })
+  @ApiOkResponse({ description: 'Logged out' })
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @CurrentUser() user?: AuthUser,
+  ) {
+    await this.authService.logout(req.cookies?.[REFRESH_COOKIE], user?.id);
+    this.authService.clearAuthCookies(res);
+    return { message: 'Logged out' };
   }
 
   @Patch('change-password')

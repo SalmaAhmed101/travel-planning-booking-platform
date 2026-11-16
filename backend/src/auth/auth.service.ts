@@ -28,7 +28,12 @@ import {
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
-import { hashPassword, sha256, verifyPassword } from './utils/password.util';
+import {
+  hashPassword,
+  safeEqual,
+  sha256,
+  verifyPassword,
+} from './utils/password.util';
 
 export interface AuthTokens {
   accessToken: string;
@@ -208,6 +213,91 @@ export class AuthService {
     return this.sessionBody(user);
   }
 
+  // ---------------------------------------------------------------- ACC-06
+  // Rotates the refresh token: the old one stops working once it is used.
+  async refresh(refreshToken: string | undefined): Promise<AuthTokens> {
+    if (!refreshToken) throw this.refreshInvalid();
+
+    let payload: { sub?: string; typ?: string };
+    try {
+      payload = await this.jwtService.verifyAsync(refreshToken, {
+        secret: this.cfg.refreshSecret,
+      });
+    } catch {
+      throw this.refreshInvalid();
+    }
+    if (
+      payload.typ !== 'refresh' ||
+      !payload.sub ||
+      !Types.ObjectId.isValid(payload.sub)
+    ) {
+      throw this.refreshInvalid();
+    }
+
+    const user = await this.userModel
+      .findById(payload.sub)
+      .select('+refreshTokenHash')
+      .lean<UserRecord>();
+    if (
+      !user ||
+      !user.refreshTokenHash ||
+      !safeEqual(user.refreshTokenHash, sha256(refreshToken))
+    ) {
+      throw this.refreshInvalid();
+    }
+
+    if (user.accountStatus !== AccountStatus.ACTIVE) {
+      await this.revoke(user._id);
+      throw this.refreshInvalid();
+    }
+
+    const idleLimitMs = APP_CONSTANTS.SESSION_IDLE_MINUTES * 60 * 1000;
+    const last = user.lastActivityAt
+      ? new Date(user.lastActivityAt).getTime()
+      : 0;
+    if (Date.now() - last > idleLimitMs) {
+      await this.revoke(user._id);
+      throw new UnauthorizedException({
+        statusCode: 401,
+        error: 'Unauthorized',
+        code: AUTH_ERRORS.SESSION_EXPIRED,
+        message:
+          'Your session expired after 30 minutes of inactivity. Please log in again.',
+      });
+    }
+
+    return this.issueTokens(user._id, user.role, { newSession: false });
+  }
+
+  // ACC-06: revoke the refresh token on the server; the controller clears the cookies
+  async logout(
+    refreshToken: string | undefined,
+    currentUserId?: string,
+  ): Promise<void> {
+    let userId = currentUserId;
+    if (!userId && refreshToken) {
+      try {
+        const payload = await this.jwtService.verifyAsync<{ sub?: string }>(
+          refreshToken,
+          {
+            secret: this.cfg.refreshSecret,
+            ignoreExpiration: true,
+          },
+        );
+        userId = payload.sub;
+      } catch {
+        // invalid token: nothing to revoke
+      }
+    }
+    if (userId && Types.ObjectId.isValid(userId)) {
+      await this.revoke(new Types.ObjectId(userId));
+    }
+  }
+
+  async revoke(userId: Types.ObjectId): Promise<void> {
+    await this.userModel.updateOne({ _id: userId }, { refreshTokenHash: null });
+  }
+
   // ------------------------------------------------------------- tokens
   // Issues a new access + refresh pair and stores the refresh hash (rotation).
   async issueTokens(
@@ -291,6 +381,15 @@ export class AuthService {
       error: 'Unauthorized',
       code: AUTH_ERRORS.INVALID_CREDENTIALS,
       message: 'Invalid email or password',
+    });
+  }
+
+  private refreshInvalid() {
+    return new UnauthorizedException({
+      statusCode: 401,
+      error: 'Unauthorized',
+      code: AUTH_ERRORS.REFRESH_INVALID,
+      message: 'Your session is no longer valid. Please log in again.',
     });
   }
 
