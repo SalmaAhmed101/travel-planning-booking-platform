@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -18,8 +19,10 @@ import { AuditService } from '../audit/audit.service';
 import { HotelsService } from '../hotels/hotels.service';
 import { AirlinesService } from '../airlines/airlines.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { BookingsService } from '../bookings/bookings.service';
 import { CreateModeratorDto } from './dto/create-moderator.dto';
 import { AdminAccountsQueryDto } from './dto/admin-accounts-query.dto';
+import { AdminBookingsQueryDto } from './dto/admin-bookings-query.dto';
 import {
   ADMIN_AUDIT,
   ADMIN_NOTIFICATIONS,
@@ -36,6 +39,7 @@ export class AdminService {
     private readonly hotelsService: HotelsService,
     private readonly airlinesService: AirlinesService,
     private readonly notificationsService: NotificationsService,
+    private readonly bookingsService: BookingsService,
   ) {}
 
   // ---------------------------------------------------------------- ACC-14
@@ -214,13 +218,113 @@ export class AdminService {
     };
   }
 
+  // ---------------------------------------------------------------- ACC-15
+  // Separate from suspending the moderator account: a deactivated provider is hidden from
+  // search and cannot be booked (enforced by Members 3/4); Confirmed bookings stay valid.
+  async setProviderActive(
+    admin: AuthUser,
+    type: ProviderType,
+    providerId: Types.ObjectId,
+    isActive: boolean,
+  ) {
+    const provider = await this.findProvider(type, providerId);
+    const label = type === ProviderType.HOTEL ? 'Hotel' : 'Airline';
+    const currentlyActive = provider.isActive !== false;
+    if (currentlyActive === isActive) {
+      throw new ConflictException(
+        `${label} is already ${isActive ? 'active' : 'deactivated'}`,
+      );
+    }
+
+    if (type === ProviderType.HOTEL) {
+      await this.hotelsService.setActive(providerId, isActive);
+    } else {
+      await this.airlinesService.setActive(String(providerId), isActive);
+    }
+
+    // affected parties: the provider's moderators and users with Confirmed bookings
+    const moderators = await this.userModel
+      .find({ providerType: type, providerId })
+      .select('_id')
+      .lean<{ _id: Types.ObjectId }[]>();
+    const bookers = await this.bookingsService.findUserIdsWithConfirmedBookings(
+      type,
+      String(providerId),
+    );
+    const name = provider.name ?? null;
+    const notified = await this.notify(
+      [...moderators.map((m) => String(m._id)), ...bookers.map(String)],
+      isActive
+        ? ADMIN_NOTIFICATIONS.PROVIDER_REACTIVATED
+        : ADMIN_NOTIFICATIONS.PROVIDER_DEACTIVATED,
+      {
+        providerType: type,
+        providerId: String(providerId),
+        providerName: name,
+        message: isActive
+          ? `${name ?? 'A provider'} is available again.`
+          : `${name ?? 'A provider'} has been deactivated. Existing confirmed bookings remain valid.`,
+      },
+    );
+
+    await this.audit(
+      admin,
+      isActive
+        ? ADMIN_AUDIT.PROVIDER_REACTIVATED
+        : ADMIN_AUDIT.PROVIDER_DEACTIVATED,
+      label,
+      providerId,
+      { providerName: name, notified },
+    );
+
+    return {
+      providerType: type,
+      providerId: String(providerId),
+      name,
+      isActive,
+      notifiedUsers: notified,
+    };
+  }
+
+  // ---------------------------------------------------------------- ACC-17
+  // Read-only: the bookings themselves are owned and returned by Member 5.
+  async listBookings(query: AdminBookingsQueryDto) {
+    const from = query.from ? new Date(query.from) : undefined;
+    const to = query.to ? new Date(query.to) : undefined;
+    if (to && query.to && query.to.length === 10) {
+      to.setUTCHours(23, 59, 59, 999); // a plain date means "until the end of that day"
+    }
+    if (from && to && from > to) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'Validation failed',
+        details: [
+          {
+            property: 'from',
+            constraints: { range: '"from" must not be after "to"' },
+          },
+        ],
+      });
+    }
+
+    return this.bookingsService.findForAdmin({
+      type: query.type,
+      status: query.status,
+      from,
+      to,
+      page: query.page ?? 1,
+      pageSize: APP_CONSTANTS.PAGE_SIZE,
+    });
+  }
+
   // ------------------------------------------------------------- helpers
   // 404 when the hotel/airline does not exist. HotelsService.findOne throws;
   // AirlinesService.findOne returns null until Member 3 implements airlines.
   private async findProvider(
     type: ProviderType,
     id: Types.ObjectId,
-  ): Promise<{ name?: string }> {
+  ): Promise<{ name?: string; isActive?: boolean }> {
     if (type === ProviderType.HOTEL) {
       return this.hotelsService.findOne(id);
     }
