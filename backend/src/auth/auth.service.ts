@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   HttpException,
@@ -26,6 +27,7 @@ import {
 } from './auth.constants';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { hashPassword, sha256, verifyPassword } from './utils/password.util';
 
 export interface AuthTokens {
@@ -144,6 +146,59 @@ export class AuthService {
     });
     const fresh = await this.userModel.findById(user._id).lean<UserRecord>();
     return { tokens, body: this.sessionBody(fresh!) };
+  }
+
+  // ---------------------------------------------------------------- ACC-08
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+  ): Promise<{ message: string }> {
+    const user = await this.userModel
+      .findById(userId)
+      .select('+password')
+      .lean<UserRecord>();
+    if (!user) throw new NotFoundException('User not found');
+
+    const currentOk = await verifyPassword(dto.currentPassword, user.password);
+    if (!currentOk) {
+      // 400 (not 401) so the frontend does not treat it as a logged-out session
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'Current password is incorrect',
+        details: [
+          {
+            property: 'currentPassword',
+            constraints: { incorrect: 'Current password is incorrect' },
+          },
+        ],
+      });
+    }
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'New password must be different from the current password',
+        details: [
+          {
+            property: 'newPassword',
+            constraints: {
+              different:
+                'New password must be different from the current password',
+            },
+          },
+        ],
+      });
+    }
+
+    await this.userModel.updateOne(
+      { _id: user._id },
+      {
+        password: await hashPassword(dto.newPassword),
+        mustChangePassword: false,
+      },
+    );
+    return { message: 'Password changed successfully' };
   }
 
   // ---------------------------------------------------------------- ACC-19
