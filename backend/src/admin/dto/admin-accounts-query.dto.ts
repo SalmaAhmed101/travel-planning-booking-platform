@@ -21,7 +21,7 @@ export class AdminAccountsQueryDto {
 
   @ApiPropertyOptional({
     description: 'Matches name or email (case-insensitive)',
-    example: 'sara',
+
   })
   @IsOptional()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
