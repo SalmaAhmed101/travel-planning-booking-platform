@@ -3,11 +3,18 @@ import { UsersModule } from '../users/users.module';
 import { AuditModule } from '../audit/audit.module';
 import { HotelsModule } from '../hotels/hotels.module';
 import { AirlinesModule } from '../airlines/airlines.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
 
 @Module({
-  imports: [UsersModule, AuditModule, HotelsModule, AirlinesModule],
+  imports: [
+    UsersModule,
+    AuditModule,
+    HotelsModule,
+    AirlinesModule,
+    NotificationsModule,
+  ],
   controllers: [AdminController],
   providers: [AdminService],
 })

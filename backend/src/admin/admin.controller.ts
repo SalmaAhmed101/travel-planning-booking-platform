@@ -1,10 +1,13 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -27,6 +30,8 @@ import type { AuthUser } from '../auth/interfaces/auth-user.interface';
 import { AdminService } from './admin.service';
 import { CreateModeratorDto } from './dto/create-moderator.dto';
 import { AdminResetPasswordDto } from './dto/reset-password.dto';
+import { AdminAccountsQueryDto } from './dto/admin-accounts-query.dto';
+import { SuspendAccountDto } from './dto/suspend-account.dto';
 
 @ApiTags('Administration')
 @ApiCookieAuth()
@@ -35,6 +40,51 @@ import { AdminResetPasswordDto } from './dto/reset-password.dto';
 @Controller('admin')
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
+
+  @Get('accounts')
+  @ApiOperation({
+    summary:
+      'List all accounts: search by name/email, filter by role and status, 10 per page (ACC-14)',
+  })
+  @ApiOkResponse({
+    description: '{ items, page, pageSize, total, totalPages }',
+  })
+  listAccounts(@Query() query: AdminAccountsQueryDto) {
+    return this.adminService.listAccounts(query);
+  }
+
+  @Patch('accounts/:id/suspend')
+  @ApiOperation({
+    summary:
+      'Suspend a user or moderator account; it can no longer log in (ACC-15, ACC-16)',
+  })
+  @ApiParam({ name: 'id', type: String, description: 'Account id' })
+  @ApiOkResponse({ description: 'Updated account' })
+  @ApiNotFoundResponse({ description: 'Account not found' })
+  @ApiConflictResponse({ description: 'Already suspended or deactivated' })
+  suspend(
+    @CurrentUser() admin: AuthUser,
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Body() dto: SuspendAccountDto,
+  ) {
+    return this.adminService.suspendAccount(admin, id, dto.reason);
+  }
+
+  @Patch('accounts/:id/reactivate')
+  @ApiOperation({
+    summary:
+      'Reactivate a suspended user or moderator account (ACC-15, ACC-16)',
+  })
+  @ApiParam({ name: 'id', type: String, description: 'Account id' })
+  @ApiOkResponse({ description: 'Updated account' })
+  @ApiNotFoundResponse({ description: 'Account not found' })
+  @ApiConflictResponse({ description: 'Account is not suspended' })
+  reactivate(
+    @CurrentUser() admin: AuthUser,
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+  ) {
+    return this.adminService.reactivateAccount(admin, id);
+  }
 
   @Post('moderators')
   @ApiOperation({

@@ -70,3 +70,39 @@ Prompt:
 How the output was used:
 Claude checked my repo against everything from PRs 1 to 4 and confirmed it matched, then gave me GET/PATCH/DELETE /users/me. Editing only accepts name, phone and preferred currency (any other field like role or email is rejected), the currency must be one of the supported ones, and nothing is saved if any field is invalid. Self-deactivation is only for registered users, is blocked while BookingsService reports upcoming confirmed bookings (Member 5's method, a stub for now), and logs the user out. Claude noticed this PR doesn't touch PR 4's files, so I could branch from develop without waiting for PR 4. I tested viewing, editing and deactivating a throwaway account in Swagger.
 ================================================
+Date: 2026-11-16
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-14, GEN-05
+Prompt:
+Write the NestJS endpoint GET /api/admin/accounts for an admin to list all
+accounts (name, email, role, status, registration date), 10 per page, newest
+first, with a case-insensitive search by name or email and filters by role
+and status. The search text must be escaped so special characters can't break
+the query, and passwords and tokens must never be returned.
+How the output was used:
+Used the AdminAccountsQueryDto, the listAccounts service method with the
+shared paginate helper, the escapeRegex helper and the controller route.
+Tested the list, page 2, search by name and email, role and status filters
+and invalid values (400) in Swagger.
+================================================
+Date: 2026-11-16
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, ACC-16, GEN-07, GEN-01
+Prompt:
+Write the NestJS endpoints PATCH /api/admin/accounts/:id/suspend and
+PATCH /api/admin/accounts/:id/reactivate for an admin to suspend and
+reactivate users and moderators. A suspended account must be logged out
+immediately and unable to log in. Admin accounts can't be suspended (403),
+suspending twice or reactivating an active or self-deactivated account
+returns 409. Save the action and optional reason in the audit log and send
+the account an in-app notification without failing the request if the
+notification fails.
+How the output was used:
+Used the SuspendAccountDto, the suspendAccount and reactivateAccount service
+methods (conditional updates so two admins can't suspend at the same time),
+the audit and notify helpers, NotificationsModule in the admin module and the
+two controller routes. Tested suspending a user (403 ACCOUNT_SUSPENDED on
+login), suspending twice (409), and reactivating (login works again) in Swagger.
+================================================
