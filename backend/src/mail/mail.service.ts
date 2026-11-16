@@ -75,48 +75,49 @@ export class MailService {
       case 'VERIFY_EMAIL':
         return {
           subject: 'Verify your Travel Platform email',
-          html: `<p>Hello ${data.name ?? 'Traveler'},</p>
+          html: `<p>Hello ${this.escapeHtml(data.name ?? 'Traveler')},</p>
                  <p>Click the link below to verify your email address:</p>
-                 <p><a href="${data.verifyUrl}">${data.verifyUrl}</a></p>`,
+                 <p><a href="${this.escapeHtml(data.verifyUrl)}">${this.escapeHtml(data.verifyUrl)}</a></p>`,
         };
       case 'RESET_PASSWORD':
         return {
           subject: 'Reset your Travel Platform password',
-          html: `<p>Hello ${data.name ?? 'Traveler'},</p>
+          html: `<p>Hello ${this.escapeHtml(data.name ?? 'Traveler')},</p>
                  <p>Use the link below to reset your password (expires soon):</p>
-                 <p><a href="${data.resetUrl}">${data.resetUrl}</a></p>`,
+                 <p><a href="${this.escapeHtml(data.resetUrl)}">${this.escapeHtml(data.resetUrl)}</a></p>`,
         };
       case 'BOOKING_CONFIRMED':
         return {
           subject: `Booking Confirmed (${data.reference ?? ''})`,
-          html: `<p>Your booking <strong>${data.reference ?? ''}</strong> is confirmed!</p>
-                 <p>${data.summary ?? ''}</p>`,
+          html: `<p>Your booking <strong>${this.escapeHtml(data.reference ?? '')}</strong> is confirmed!</p>
+                 <p>${this.escapeHtml(data.summary ?? '')}</p>`,
         };
       case 'BOOKING_CANCELLED':
         return {
           subject: `Booking Cancelled (${data.reference ?? ''})`,
-          html: `<p>Your booking <strong>${data.reference ?? ''}</strong> has been cancelled.</p>
-                 <p>Refund amount: ${data.refundAmount ?? '0'}</p>`,
+          html: `<p>Your booking <strong>${this.escapeHtml(data.reference ?? '')}</strong> has been cancelled.</p>
+                 <p>Refund amount: ${this.escapeHtml(data.refundAmount ?? '0')}</p>`,
         };
       case 'PROVIDER_STATUS_CHANGED':
         return {
           subject: data.subject ?? 'Important Update Regarding Your Reservation',
-          html: `<p>Hello ${data.name ?? 'Traveler'},</p>
-                 <p>${data.message ?? 'There has been a status update to a provider associated with your booking.'}</p>`,
+          html: `<p>Hello ${this.escapeHtml(data.name ?? 'Traveler')},</p>
+                 <p>${this.escapeHtml(data.message ?? 'There has been a status update to a provider associated with your booking.')}</p>`,
         };
       default:
         return {
           subject: data.subject ?? 'Travel Platform Notification',
-          html: `<p>${data.message ?? 'You have a new notification on Travel Platform.'}</p>`,
+          html: `<p>${this.escapeHtml(data.message ?? 'You have a new notification on Travel Platform.')}</p>`,
         };
     }
   }
-    private escapeHtml(value: unknown): string {
+
+  private escapeHtml(value: unknown): string {
     return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 }
