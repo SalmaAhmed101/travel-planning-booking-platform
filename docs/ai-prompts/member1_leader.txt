@@ -108,4 +108,14 @@ Fix the NestJS setup blockers before turning on the global JwtAuthGuard: add @Pu
 How the output was used:
 Applied @Public() on reference-data and root controllers, updated AuditController route to 'admin/audit-logs' and wired AuditModule, fixed getCurrencies() to query the 'currency' field, and added/exported all cross-module service stubs with owner comments. Verified build passes and tested GET /api/currencies (200) and GET /api/admin/audit-logs (403 guard check) in Swagger UI.
 ================================================
+================================================
+Date: 2026-11-16
+Student: Salma Ahmed
+Tool: Gemini
+Related Requirement: GEN-01-B (Bonus)
+Prompt:
+Implement the optional SMTP Mailer bonus (GEN-01-B) inside backend/src/mail/ with MailService.send(to, template, data) using nodemailer and ConfigService, graceful console fallback when SMTP credentials are omitted, and @Global() MailModule exported for Member 2 and Member 7.
+How the output was used:
+Created MailService and @Global() MailModule in backend/src/mail/, installed nodemailer and @types/nodemailer, wired MailModule into AppModule, and documented SMTP placeholder variables in .env.example. Verified clean build and startup.
+================================================
 
