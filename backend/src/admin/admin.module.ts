@@ -4,6 +4,7 @@ import { AuditModule } from '../audit/audit.module';
 import { HotelsModule } from '../hotels/hotels.module';
 import { AirlinesModule } from '../airlines/airlines.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { BookingsModule } from '../bookings/bookings.module';
 import { AdminController } from './admin.controller';
 import { AdminService } from './admin.service';
 
@@ -14,6 +15,7 @@ import { AdminService } from './admin.service';
     HotelsModule,
     AirlinesModule,
     NotificationsModule,
+    BookingsModule,
   ],
   controllers: [AdminController],
   providers: [AdminService],
