@@ -1,10 +1,26 @@
 ================================================
-Date: YYYY-MM-DD
-Student: Member Name
-Tool: ChatGPT / Gemini / Claude / Deepseek (specify tool name)
-Related Requirement: 
-Prompt:
+Date: 2026-11-18
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-01 to ITN-27 (setup)
 
-How the output was used:
+Prompt: Act as a mentor and help me build the Itineraries & Budgets
+module (Member 6) from the project description and team split.
 
+How the output was used: Used the setup plan and module roadmap to
+start my slice of the backend.
+================================================
+================================================
+Date: 2026-11-18
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-01, ITN-03, ITN-05, ITN-07, ITN-08, ITN-20
+
+Prompt: Asked for the itinerary and day schemas, DTOs, service and
+controller, and for step-by-step explanations and debugging help
+(Swagger path-parameter type error).
+
+How the output was used: Used and tested the code in Swagger, then
+reviewed it so I can explain the schema design (embedded days,
+derived dates) and the ownership check.
 ================================================
