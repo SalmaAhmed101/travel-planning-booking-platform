@@ -106,3 +106,39 @@ the audit and notify helpers, NotificationsModule in the admin module and the
 two controller routes. Tested suspending a user (403 ACCOUNT_SUSPENDED on
 login), suspending twice (409), and reactivating (login works again) in Swagger.
 ================================================
+================================================
+Date: 2026-11-16
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, GEN-01, GEN-07
+Prompt:
+Write the NestJS endpoints PATCH /api/admin/providers/:type/:id/deactivate and
+/reactivate for admins, where type is hotel or airline. Deactivation must be
+separate from suspending the moderator account and must keep Confirmed bookings
+valid. Return 409 if the provider is already in that state and 404 if it does
+not exist. Use HotelsService.setActive and the AirlinesService.setActive stub,
+notify the provider's moderators and the users with Confirmed bookings through
+NotificationsService, and write an audit log entry with the provider name.
+How the output was used:
+Used the setProviderActive method in the admin service, the two controller
+routes with ParseEnumPipe for the type, and the new audit and notification
+types in the admin constants. Tested deactivate, deactivate again (409),
+reactivate, the hotel disappearing from search, airline (404 until Member 3),
+bad id (400) and normal user (403) in Swagger.
+================================================
+Date: 2026-11-16
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-17, GEN-05
+Prompt:
+Write the NestJS endpoint GET /api/admin/bookings for admins: a read-only list
+of all flight and hotel bookings with optional filters type, status, from and
+to dates, paginated 10 per page. Validate the filters with class-validator
+using the shared BookingType and BookingStatus enums, treat a date-only "to"
+as the end of that day, return 400 if from is after to, and pass the filters
+to the BookingsService.findForAdmin contract.
+How the output was used:
+Used the AdminBookingsQueryDto, the listBookings method in the admin service
+and the controller route. Tested the list with no filters, with all filters,
+from after to (400), invalid status and date (400) and normal user (403) in
+Swagger. The list is empty until Member 5 implements findForAdmin.
