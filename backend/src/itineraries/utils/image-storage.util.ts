@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { promises as fs } from 'fs';
-import { basename, join } from 'path';
+import { basename, extname, join } from 'path';
 
 // Sub-folder inside UPLOAD_DIR where activity images live
 export const ACTIVITY_IMAGE_DIR = 'activities';
@@ -73,4 +73,27 @@ export async function removeImageFile(
   } catch {
     // file already gone: nothing to do
   }
+}
+
+// Duplicates an existing image file under a new random name (used when cloning an itinerary,
+// so the copy never depends on the original's files). Returns null if the source is missing.
+export async function copyImage(
+  subfolder: string,
+  filename?: string,
+): Promise<{ filename: string; url: string } | null> {
+  if (!filename || filename !== basename(filename)) return null;
+
+  const ext = extname(filename).toLowerCase();
+  if (ext !== '.jpg' && ext !== '.png') return null;
+
+  const newName = `${randomUUID()}${ext}`;
+  try {
+    await fs.copyFile(
+      join(uploadRoot(), subfolder, filename),
+      join(uploadRoot(), subfolder, newName),
+    );
+  } catch {
+    return null; // source file missing: the clone simply gets no copy of this image
+  }
+  return { filename: newName, url: publicUrlFor(subfolder, newName) };
 }

@@ -2,8 +2,14 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { UploadsModule } from '../uploads/uploads.module';
 import { ExchangeRatesModule } from '../exchange-rates/exchange-rates.module';
+import { HotelsModule } from '../hotels/hotels.module';
+import { FlightsModule } from '../flights/flights.module';
 import { ItinerariesController } from './itineraries.controller';
 import { ItinerariesService } from './itineraries.service';
+import { PublicItinerariesController } from './public-itineraries.controller';
+import { PublicItinerariesService } from './public-itineraries.service';
+import { ItineraryLookupsController } from './itinerary-lookups.controller';
+import { ItineraryLookupsService } from './itinerary-lookups.service';
 import { ActivitiesController } from './activities.controller';
 import { ActivitiesService } from './activities.service';
 import { BudgetsController } from './budgets.controller';
@@ -24,6 +30,8 @@ import {
   imports: [
     UploadsModule, // M1: validateImage for activity images
     ExchangeRatesModule, // exchange rates for the budget summary
+    HotelsModule, // M4: HotelSearchService (ITN-25)
+    FlightsModule, // M3: FlightSearchService (ITN-26)
     MongooseModule.forFeature([
       { name: Itinerary.name, schema: ItinerarySchema },
       { name: Activity.name, schema: ActivitySchema },
@@ -32,7 +40,9 @@ import {
     ]),
   ],
   controllers: [
+    PublicItinerariesController, // public/search and public/:id before the :id routes
     ItinerariesController,
+    ItineraryLookupsController,
     ActivitiesController,
     BudgetsController,
     BudgetSummaryController,
@@ -40,6 +50,8 @@ import {
   ],
   providers: [
     ItinerariesService,
+    PublicItinerariesService,
+    ItineraryLookupsService,
     ActivitiesService,
     BudgetsService,
     BudgetSummaryService,
