@@ -54,7 +54,7 @@ async function bootstrap() {
     .setTitle('Travel Planning and Booking Platform API')
     .setDescription('Backend API for flights, hotels, itineraries, and community')
     .setVersion('1.0')
-    .addCookieAuth('jwt')
+    .addCookieAuth('access_token')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
