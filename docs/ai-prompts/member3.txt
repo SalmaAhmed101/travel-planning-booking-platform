@@ -1289,3 +1289,44 @@ Used the installed Luxon dependency inside the Flights module to reject
 nonexistent and ambiguous local times. Active assigned moderators can
 create flights for a deactivated airline.
 ================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-04
+Prompt:
+Implement **FLT-04 — Flight cabin categories and inventory** for Member 3 of the Travel Planning and Booking Platform.
+
+### 1. Confirm the cabin contract
+
+Start from the FLT-03 implementation. Read the FLT-04 workbook entry and inspect the existing Flight schema, cabin-class enum, and inventory conventions. Reuse the project’s established auth, validation, Swagger, and test setup.
+
+Support **Economy, Premium Economy, Business, and First** using the existing enum values. Each flight can have **one cabin per class**. Each cabin needs a stable ID, a positive whole-number seat count, a positive fare, an included bag count, and a maximum weight per bag in kilograms. Use the established fare representation, currency convention, and baggage validation rules. If the workbook and code leave a material decision open, identify it before locking in the API or schema.
+
+### 2. Implement the two endpoints
+
+- **`POST /api/flights/:id/cabins`** — add a cabin to the flight and return `201` with its ID and saved fields.
+- **`PATCH /api/flights/:id/cabins/:cabinId`** — update only the supplied editable fields and return `200` with the updated cabin. Verify that the cabin belongs to the flight in the URL. Follow the agreed rules on whether the class itself can change.
+
+For both routes, require an authenticated airline moderator assigned to the flight’s airline. Use the trusted server-side assignment and follow the project’s existing authorization and error conventions. Validate both route IDs and use explicit DTOs so clients can’t set ownership, IDs, or inventory counters.
+
+Enforce one cabin per class **in the database write**. If cabins are embedded in the Flight document, use a conditional atomic update that adds the cabin only when that class is absent. If a class change is allowed, enforce the same rule on PATCH. Two simultaneous requests for the same class must leave exactly one cabin, with the rejected request receiving the documented conflict response.
+
+Preserve existing booked and held seat counts. If those counters already exist, enforce `new capacity >= booked + held` in the same database write, scoped to the cabin being updated. Keep seat holds, bookings, and general flight editing outside this task.
+
+### 3. Verify and hand off
+
+- Add focused tests for successful creation and patching, invalid seat count/fare/baggage input, duplicate classes, cross-airline denial, a cabin ID from another flight, and attempts to modify protected fields. Test capacity reductions below booked plus held seats if the counters exist.
+- Use an isolated MongoDB test database to send two simultaneous create requests for the same class. Verify that exactly one succeeds and exactly one cabin is stored. Run the relevant FLT-04 tests, FLT-03 regression tests, backend build, lint, and `git diff --check`. If clean-checkout testing still depends on the shared Jest fix, report the dependency and which checkout you actually tested.
+- Document both routes in Swagger. Give me exact request bodies and steps to **create a cabin on a flight I already created in FLT-03, copy the returned cabin ID, and update that same cabin**. I need screenshots of the actual `201` and `200` **Server response** sections for my team leader.
+
+Keep feature edits in `backend/src/flights/`. Follow the repository’s prompt-log requirement if it applies, and preserve existing working-tree changes. Finish with the files changed, the final cabin fields and rules, the test results, and any remaining dependencies.
+
+
+How the output was used:
+Used to confirm cabin fields and implement the FLT-04 create and update routes,
+including moderator assignment checks, atomic class uniqueness, and capacity
+validation against booked and held inventory. Added HTTP tests and Swagger
+operations for both endpoints. Ran 131 targeted tests and verified concurrent
+creation and capacity updates against isolated MongoDB. Captured the actual
+Swagger 201 and 200 responses for the same cabin.
+================================================
