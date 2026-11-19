@@ -1,10 +1,9 @@
 ================================================
-Date: YYYY-MM-DD
-Student: Member Name
-Tool: ChatGPT / Gemini / Claude / Deepseek (specify tool name)
-Related Requirement: 
-Prompt:
-
-How the output was used:
+Date: 2026-11-19
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-01
+Prompt: Help me implement the in-app notifications module (service, schema, endpoints) for my Member 7 part.
+How the output was used: Used the generated schema, service, DTO and controller, then tested the endpoints in Swagger and fixed the Swagger ID parameter.
 
 ================================================
