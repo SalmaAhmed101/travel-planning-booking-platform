@@ -45,3 +45,23 @@ uploads; deleting a day or an itinerary also deletes its activities,
 budget entries and image files. Fixed my local PUBLIC_BASE_URL setting
 after the debugging help.
 ================================================
+================================================
+Date: 2026-11-19
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-18, ITN-09, ITN-14
+
+Prompt: Asked for Batch 3 of the Itineraries & Budgets module: the
+exchange-rates module (FXRatesAPI integration with daily cache and
+fallback) and the budget-summary endpoint with totals per category, day
+and city group, converted into one display currency.
+
+How the output was used: Used the generated code and tested it in
+Swagger, including the fallback with a deliberately wrong API key. I can
+explain the design: all rates are stored against USD in one MongoDB
+document (one API call per day, shared by the team); if the API fails we
+use the last saved rates and mark them stale; if there are no saved
+rates we return 503; the API key is read from .env on the server and is
+never logged or sent to the frontend; items in a currency with no rate
+are reported as unconvertible instead of silently giving a wrong total.
+================================================
