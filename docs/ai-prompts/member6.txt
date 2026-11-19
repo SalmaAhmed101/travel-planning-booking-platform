@@ -65,3 +65,25 @@ rates we return 503; the API key is read from .env on the server and is
 never logged or sent to the frontend; items in a currency with no rate
 are reported as unconvertible instead of silently giving a wrong total.
 ================================================
+================================================
+Date: 2026-11-19
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-20, ITN-21, ITN-25, ITN-26
+
+Prompt: Asked for Batch 4 of the Itineraries & Budgets module: public
+itinerary search and view (guests allowed), cloning a public itinerary
+into a private copy with attribution, and hotel/flight lookups from an
+itinerary that reuse Member 4's HotelSearchService and Member 3's
+FlightSearchService.
+
+How the output was used: Used the generated code and tested it in
+Swagger with two accounts. I can explain the design: one function defines
+"publicly visible" (public, not hidden, owner account active); clone
+creates new ids for everything, copies image files so the copy is
+independent, stores the author's name as a snapshot in clonedFrom, and
+rolls back (deletes the half-built clone and copied files) if a step
+fails; hotel search uses the city group's dates with check-out the day
+after the last day; flight search goes through one adapter function so
+Member 3's final DTO only needs a change in one place.
+================================================
