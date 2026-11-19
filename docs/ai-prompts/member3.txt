@@ -546,3 +546,746 @@ The live Atlas and Swagger checks verified moderation, persisted status,
 logo serving, failed-write cleanup, and overlapping replacements.
 All 55 tests, the build, TypeScript, Oxlint, and Prettier passed.
 ================================================
+Date: 2026-11-19
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-03
+Prompt:
+\# FLT-03 — Create Flights\
+\## Senior Backend Engineering Implementation Specification\
+\
+Act as a Senior Backend Engineer, NestJS Architect, MongoDB/Mongoose Specialist, Time-Zone Engineering Expert, Application Security Engineer, and Software Quality Engineer.\
+\
+You are implementing a university software engineering project:\
+\
+\*\*Travel Planning and Booking Platform — Software Project I, Winter 2026.\*\*\
+\
+I am Member 3 (Flights), responsible exclusively for the Flights vertical slice.\
+\
+Your task is to implement:\
+\
+\*\*FLT-03: Create Flight\*\*\
+\
+The objective is to allow an authenticated airline moderator to create a flight belonging to their assigned airline, validate all flight information, correctly convert departure and arrival times into UTC using the respective airport time zones, and persist the flight safely in MongoDB.\
+\
+This is not simply a CRUD operation. Flight scheduling and time-zone correctness are critical because other features depend on this data.\
+\
+Your implementation must follow professional software engineering standards: correctness, security, maintainability, testability, performance, and compatibility with the other team members' modules.\
+\
+Do not rush into coding. First inspect the existing codebase, understand the architecture, and establish the integration contracts.\
+\
+\---\
+\
+\# PHASE 1 — REQUIREMENTS AND CODEBASE AUDIT\
+\
+Before modifying anything:\
+\
+1\. Inspect the complete backend directory structure.\
+2\. Inspect the existing \`flights/\` module and all its files.\
+3\. Inspect the existing \`airlines/\` module and its schema and service.\
+4\. Inspect the existing flight schema, if one already exists.\
+5\. Inspect \`FlightsModule\` and determine whether it is already registered.\
+6\. Inspect the Airline schema and understand how airline ownership is represented.\
+7\. Inspect the existing authentication guards, role guards, decorators, and authenticated request structure.\
+8\. Inspect how airline moderator assignments are stored and retrieved.\
+9\. Inspect the existing airport reference-data schema/model.\
+10\. Inspect the FLT-02 airport reference data and identify how airport IDs and IANA time zones are represented.\
+11\. Inspect Member 1's existing \`TimeUtil.localToUtc()\` implementation and its exact method signature.\
+12\. Inspect existing DTO validation conventions.\
+13\. Inspect existing MongoDB indexing conventions.\
+14\. Inspect existing error handling and exception conventions.\
+15\. Inspect Swagger configuration and documentation conventions.\
+16\. Inspect existing testing architecture and test scripts.\
+17\. Inspect the package.json scripts and installed dependencies.\
+18\. Inspect any existing flight creation placeholders or stubs.\
+\
+Check whether the official requirements workbook is available. If it is, inspect FLT-03 and its acceptance criteria.\
+\
+\### Important architectural constraints\
+\
+My ownership:\
+\
+\- \`backend/src/airlines/\`\
+\- \`backend/src/flights/\`\
+\- \`backend/src/flight-holds/\`\
+\
+Do not modify:\
+\
+\- \`auth/\`\
+\- \`users/\`\
+\- \`admin/\`\
+\- \`common/\`\
+\- \`config/\`\
+\- \`reference-data/\`\
+\- \`database/\`\
+\- \`app.module.ts\`\
+\- \`main.ts\`\
+\- \`package.json\`\
+\- \`package-lock.json\`\
+\- any other member's folders.\
+\
+Member 1 owns shared infrastructure, airport reference data, TimeUtil, and module registration.\
+\
+You may consume shared services and reference data using the existing architecture, but must not independently modify their implementations.\
+\
+Do not install additional dependencies without Member 1's approval.\
+\
+Do not introduce circular module dependencies.\
+\
+\### First action\
+\
+Before coding, provide:\
+\
+\- Existing architecture findings.\
+\- Existing flight schema findings.\
+\- Airport model and timezone findings.\
+\- Authentication and ownership findings.\
+\- TimeUtil method signature and behavior.\
+\- Proposed request DTO.\
+\- Proposed flight schema changes.\
+\- Proposed indexes.\
+\- Testing strategy.\
+\- Any missing requirements or decisions requiring clarification.\
+\
+Do not silently invent missing business rules.\
+\
+\---\
+\
+\# PHASE 2 — FLIGHT DATA MODEL\
+\
+Implement or extend the Flight Mongoose schema following the project's existing conventions.\
+\
+The flight must be associated with:\
+\
+1\. An airline.\
+2\. A departure airport.\
+3\. An arrival airport.\
+\
+\### Required FLT-03 information\
+\
+The creation request must support:\
+\
+\- Flight number.\
+\- Departure airport.\
+\- Arrival airport.\
+\- Departure date-time.\
+\- Arrival date-time.\
+\
+The database must store:\
+\
+\- Flight number.\
+\- Airline reference.\
+\- Departure airport reference.\
+\- Arrival airport reference.\
+\- Departure date-time in UTC.\
+\- Arrival date-time in UTC.\
+\- Appropriate timestamps.\
+\
+Use the actual field naming conventions already established in the project.\
+\
+\### Schema requirements\
+\
+1\. Use proper Mongoose schema decorators.\
+2\. Use ObjectId references where appropriate.\
+3\. Apply required-field validation.\
+4\. Use appropriate indexes.\
+5\. Use timestamps consistently.\
+6\. Avoid unnecessary duplication of airport and airline data.\
+7\. Do not store client-supplied airline ownership.\
+8\. Do not store local date-times as though they were UTC.\
+9\. Ensure departure and arrival UTC values are actual Date objects in MongoDB.\
+10\. Keep the schema compatible with the future FLT-04, FLT-05, FLT-06, and FLT-30 requirements.\
+\
+\### Important: Future schema compatibility\
+\
+The team's schema-freeze agreement means future-required fields should be considered now.\
+\
+Inspect the official requirements and existing design to determine which additional flight fields must be established upfront for:\
+\
+\- Cabin inventory.\
+\- Flight status.\
+\- Seat availability.\
+\- Booked and held inventory.\
+\- Flight search.\
+\
+Do not implement those future features in FLT-03.\
+\
+Do not invent fields without justification. Report any schema decisions that require agreement with the team.\
+\
+\---\
+\
+\# PHASE 3 — CREATE FLIGHT DTO AND VALIDATION\
+\
+Create:\
+\
+\`CreateFlightDto\`\
+\
+Follow the existing project DTO architecture.\
+\
+\### Required fields\
+\
+\- \`flightNumber\`\
+\- \`departureAirportId\`\
+\- \`arrivalAirportId\`\
+\- \`departureDateTime\`\
+\- \`arrivalDateTime\`\
+\
+\### Validation requirements\
+\
+1\. Flight number must be a non-empty string.\
+2\. Apply reasonable length and normalization rules based on the requirements and existing conventions.\
+3\. Airport IDs must be valid MongoDB ObjectId strings.\
+4\. Departure date-time must be valid.\
+5\. Arrival date-time must be valid.\
+6\. Reject missing required fields.\
+7\. Reject incorrect data types.\
+8\. Reject unexpected properties using the existing validation architecture.\
+9\. Never accept \`airlineId\` as a trusted ownership field.\
+10\. Never accept MongoDB internal fields from the client.\
+\
+\### Important date-time input contract\
+\
+Inspect the existing project date-time conventions first.\
+\
+The airport's IANA timezone must determine the meaning of the submitted local date-time.\
+\
+The API must not silently interpret a local airport time as UTC or as the server's local timezone.\
+\
+If the existing conventions permit it, document an unambiguous local date-time format such as:\
+\
+\`YYYY-MM-DDTHH:mm:ss\`\
+\
+The client must not be allowed to override the airport's timezone by supplying an arbitrary timezone.\
+\
+If the existing TimeUtil cannot correctly handle ambiguous or nonexistent local times caused by daylight-saving transitions, identify the limitation before implementing a workaround.\
+\
+Do not invent timezone behavior that conflicts with Member 1's shared utility.\
+\
+\---\
+\
+\# PHASE 4 — AIRLINE OWNERSHIP AND AUTHORIZATION\
+\
+This is a critical security requirement.\
+\
+Only an authenticated, active airline moderator assigned to the airline may create flights for that airline.\
+\
+Use the existing authentication and authorization architecture.\
+\
+\### Ownership rules\
+\
+1\. Retrieve the authenticated moderator from the trusted server-side request identity.\
+2\. Retrieve their airline assignment from the existing trusted user/account data.\
+3\. Verify the moderator is assigned to an airline.\
+4\. Retrieve and validate the assigned airline using the existing AirlinesService.\
+5\. Associate the new flight with that airline.\
+6\. Never accept airline ownership from the request body.\
+\
+\### Critical security restrictions\
+\
+Never trust:\
+\
+\- \`airlineId\` provided by the client.\
+\- \`moderatorId\` provided by the client.\
+\- Role information provided by the client.\
+\- Ownership information provided by the client.\
+\
+The server must establish ownership independently.\
+\
+\### Authorization test cases\
+\
+\- Unauthenticated user attempts to create a flight.\
+\- Regular registered user attempts to create a flight.\
+\- Administrator attempts to create a flight if the requirement permits moderators only.\
+\- Assigned airline moderator successfully creates a flight.\
+\- Moderator without an airline assignment is denied.\
+\- Suspended moderator is denied.\
+\- Moderator assigned to Airline A cannot create flights for Airline B by manipulating request data.\
+\
+\### Airline status\
+\
+Inspect the existing \`isActive\` behavior.\
+\
+A deactivated airline must not have its flights made available for search, holds, or booking.\
+\
+Determine whether flight creation itself should also be blocked for a deactivated airline. If the official requirements do not settle this, identify it as a decision requiring confirmation rather than silently inventing behavior.\
+\
+\---\
+\
+\# PHASE 5 — AIRPORT VALIDATION\
+\
+Both airports must be verified against the existing FLT-02 airport reference data.\
+\
+Do not create a new airport collection.\
+\
+Do not duplicate the airport dataset.\
+\
+Do not accept arbitrary airport names or timezone values supplied by the client.\
+\
+\### Departure airport\
+\
+\- Must exist in the reference dataset.\
+\- Must have a valid IANA timezone available.\
+\- Must be used to interpret the submitted departure date-time.\
+\
+\### Arrival airport\
+\
+\- Must exist in the reference dataset.\
+\- Must have a valid IANA timezone available.\
+\- Must be used to interpret the submitted arrival date-time.\
+\
+\### Validation cases\
+\
+\- Nonexistent departure airport.\
+\- Nonexistent arrival airport.\
+\- Malformed departure airport ID.\
+\- Malformed arrival airport ID.\
+\- Missing airport timezone.\
+\- Invalid airport timezone.\
+\
+Return meaningful errors following the existing project conventions.\
+\
+Do not modify reference airport records.\
+\
+\---\
+\
+\# PHASE 6 — TIMEZONE CONVERSION AND FLIGHT SCHEDULING\
+\
+This is one of the most important parts of FLT-03.\
+\
+The departure and arrival airports can belong to different time zones.\
+\
+Therefore, departure and arrival must be converted independently.\
+\
+\### Required conversion process\
+\
+1\. Retrieve the departure airport.\
+2\. Obtain its IANA timezone.\
+3\. Interpret the submitted departure date-time in that timezone.\
+4\. Convert it to UTC using Member 1's existing \`TimeUtil.localToUtc()\`.\
+\
+Then:\
+\
+5\. Retrieve the arrival airport.\
+6\. Obtain its IANA timezone.\
+7\. Interpret the submitted arrival date-time in that timezone.\
+8\. Convert it to UTC using the same shared TimeUtil.\
+\
+Do not use:\
+\
+\- The backend server's local timezone.\
+\- A hardcoded timezone.\
+\- A fixed UTC offset.\
+\- Manual hour addition or subtraction.\
+\- Arbitrary timezone values supplied by the client.\
+\
+\### Example\
+\
+Suppose:\
+\
+Departure airport: CAI (Africa/Cairo)\
+\
+Arrival airport: LHR (Europe/London)\
+\
+The submitted departure and arrival values represent the local time at their respective airports.\
+\
+The backend must independently convert both values to UTC.\
+\
+It must then perform chronological validation using the converted UTC values.\
+\
+The conversion must correctly account for daylight-saving rules through the shared timezone utility.\
+\
+\### Chronological validation\
+\
+Reject a flight if:\
+\
+1\. Departure UTC is in the past.\
+2\. Arrival UTC is equal to departure UTC.\
+3\. Arrival UTC is earlier than departure UTC.\
+\
+The chronological comparison must use the actual UTC Date values, not the original local date-time strings.\
+\
+\### Important\
+\
+Do not compare local departure and arrival strings directly to determine whether a flight is chronologically valid.\
+\
+For example, an arrival time may appear earlier on the clock than departure because the airports are in different time zones. The actual UTC instants determine validity.\
+\
+\### Testing timezone correctness\
+\
+Include tests for:\
+\
+\- Two airports in different time zones.\
+\- Airports with different UTC offsets.\
+\- A flight crossing midnight in either local timezone.\
+\- A flight whose local arrival clock time is earlier than its local departure clock time but whose actual UTC arrival is later.\
+\- Invalid chronological ordering.\
+\- Departure in the past.\
+\- Arrival equal to departure.\
+\- Arrival before departure.\
+\- Daylight-saving transitions where supported by TimeUtil.\
+\
+Use deterministic test dates and mock the clock where appropriate.\
+\
+Do not make tests depend on the actual current time.\
+\
+\---\
+\
+\# PHASE 7 — DUPLICATE FLIGHT PREVENTION\
+\
+Prevent duplicate flight numbers for the same airline on the same departure date.\
+\
+The uniqueness scope is:\
+\
+\- Airline.\
+\- Flight number.\
+\- Departure date.\
+\
+\### Important timezone consideration\
+\
+The departure date must be derived from the departure airport's local calendar date.\
+\
+Do not use the UTC calendar date as a substitute for the local departure date.\
+\
+For example, a flight departing shortly after midnight at its origin may have a different UTC calendar date.\
+\
+\### Database protection\
+\
+Use an appropriate compound unique index so duplicate flights cannot be created by simultaneous requests.\
+\
+The uniqueness contract should be based on:\
+\
+\`airlineId + flightNumber + departureLocalDate\`\
+\
+Use the project's actual naming conventions.\
+\
+Normalize flight numbers consistently before checking duplicates.\
+\
+\### Concurrency protection\
+\
+Do not rely exclusively on:\
+\
+1\. Querying for an existing flight.\
+2\. Finding nothing.\
+3\. Inserting a flight.\
+\
+Two concurrent requests could both pass the initial query.\
+\
+The database unique index must enforce the invariant.\
+\
+Catch MongoDB duplicate-key errors and translate them into a meaningful application exception, preferably HTTP 409 Conflict, consistent with the project's error conventions.\
+\
+\### Test cases\
+\
+\- Same airline, same flight number, same local departure date: reject.\
+\- Same airline, same flight number, different departure date: allow.\
+\- Different airlines, same flight number and date: allow.\
+\- Concurrent duplicate creation attempts: only one succeeds.\
+\- Same UTC date but different origin-local departure dates: evaluate correctly using the local date.\
+\
+\---\
+\
+\# PHASE 8 — FLIGHTS SERVICE\
+\
+Implement or extend \`FlightsService\`.\
+\
+Keep business logic in the service rather than the controller.\
+\
+It must handle:\
+\
+1\. Retrieving the trusted airline assignment.\
+2\. Retrieving departure and arrival airports.\
+3\. Validating airport references.\
+4\. Retrieving IANA timezones.\
+5\. Converting both local date-times to UTC.\
+6\. Validating chronological rules.\
+7\. Deriving the departure-local date key.\
+8\. Enforcing duplicate prevention.\
+9\. Persisting the new flight.\
+10\. Returning the created flight.\
+\
+\### Service design requirements\
+\
+\- Use dependency injection correctly.\
+\- Reuse AirlinesService.\
+\- Reuse Member 1's TimeUtil.\
+\- Reuse the existing airport reference-data architecture.\
+\- Use explicit schema fields.\
+\- Avoid arbitrary MongoDB updates.\
+\- Handle database duplicate-key errors.\
+\- Avoid unnecessary queries.\
+\- Keep the service testable.\
+\- Do not duplicate authentication logic already provided by guards.\
+\
+Do not access another member's collections for writes.\
+\
+Do not implement cabin inventory here. That belongs to FLT-04.\
+\
+\---\
+\
+\# PHASE 9 — FLIGHTS CONTROLLER AND SWAGGER\
+\
+Implement:\
+\
+\`POST /api/flights\`\
+\
+\### Authorization\
+\
+Authenticated airline moderator only, following the established project role conventions.\
+\
+\### Behavior\
+\
+1\. Validate the request DTO.\
+2\. Verify moderator status and airline assignment.\
+3\. Validate both airport references.\
+4\. Convert departure and arrival local date-times independently.\
+5\. Apply chronological validation.\
+6\. Apply duplicate-flight protection.\
+7\. Persist the flight.\
+8\. Return the created flight.\
+\
+\### HTTP responses\
+\
+\- \`201 Created\`: successful flight creation.\
+\- \`400 Bad Request\`: invalid DTO, malformed airport ID, invalid airport or invalid date-time.\
+\- \`401 Unauthorized\`: unauthenticated or suspended account, according to the existing auth conventions.\
+\- \`403 Forbidden\`: authenticated user lacks the required role or airline assignment.\
+\- \`404 Not Found\`: referenced airport or airline does not exist, following existing conventions.\
+\- \`409 Conflict\`: duplicate flight number for the same airline and departure date.\
+\
+Follow the existing project's exception and response conventions where they are already established.\
+\
+\### Swagger documentation\
+\
+Include:\
+\
+\- Operation summary.\
+\- Requirement ID FLT-03.\
+\- Authentication requirements.\
+\- Required moderator role.\
+\- Request DTO.\
+\- Field descriptions.\
+\- Date-time format and timezone interpretation.\
+\- Example request.\
+\- Example successful response.\
+\- Relevant error responses.\
+\
+Swagger documentation must describe actual behavior.\
+\
+Do not document functionality that has not been implemented.\
+\
+\---\
+\
+\# PHASE 10 — AUTOMATED TESTING\
+\
+Do not consider FLT-03 complete simply because the backend starts.\
+\
+Write meaningful automated tests using the existing Jest and NestJS testing architecture.\
+\
+\### Service unit tests\
+\
+Test:\
+\
+1\. Successful flight creation.\
+2\. Correct airline association.\
+3\. Correct departure UTC conversion.\
+4\. Correct arrival UTC conversion.\
+5\. Correct handling of different airport timezones.\
+6\. Departure in the past.\
+7\. Arrival before departure.\
+8\. Arrival equal to departure.\
+9\. Identical departure and arrival airports.\
+10\. Missing departure airport.\
+11\. Missing arrival airport.\
+12\. Missing or invalid airport timezone.\
+13\. Duplicate flight prevention.\
+14\. Different airlines using the same flight number.\
+15\. Same airline using the same flight number on another departure date.\
+16\. MongoDB duplicate-key handling.\
+17\. Missing moderator assignment.\
+18\. Deactivated airline behavior according to the agreed requirement.\
+\
+\### Controller and HTTP integration tests\
+\
+Test:\
+\
+\- Successful creation as an assigned airline moderator.\
+\- Unauthenticated request.\
+\- Regular user request.\
+\- Unauthorized moderator request.\
+\- Suspended moderator request.\
+\- Malformed request body.\
+\- Missing required fields.\
+\- Invalid airport IDs.\
+\- Nonexistent airports.\
+\- Invalid date-times.\
+\- Duplicate flight.\
+\- Correct HTTP status codes.\
+\- Correct response body.\
+\
+\### Concurrency testing\
+\
+Where the integration-testing infrastructure supports it, issue simultaneous requests for the same airline, flight number, and departure date.\
+\
+Verify that only one creation succeeds.\
+\
+The database unique index, not a mocked pre-insert check, must enforce this behavior.\
+\
+\---\
+\
+\# PHASE 11 — ENGINEERING QUALITY\
+\
+Apply these standards:\
+\
+1\. Follow NestJS best practices.\
+2\. Use TypeScript strict typing.\
+3\. Avoid \`any\` unless genuinely necessary and justified.\
+4\. Keep controllers thin.\
+5\. Keep services focused.\
+6\. Use DTOs and server-side validation.\
+7\. Avoid duplicated logic.\
+8\. Use meaningful names.\
+9\. Follow the existing project architecture.\
+10\. Follow existing Prettier and Oxlint configuration.\
+11\. Avoid modifying unrelated files.\
+12\. Do not suppress TypeScript errors.\
+13\. Do not use \`@ts-ignore\` to hide errors.\
+14\. Do not leave fake implementations.\
+15\. Do not return hardcoded production data.\
+16\. Do not silently swallow exceptions.\
+17\. Do not add unnecessary dependencies.\
+18\. Do not break existing FLT-01 functionality.\
+19\. Preserve compatibility with other members' modules.\
+20\. Do not introduce unnecessary abstractions.\
+\
+Prefer explicit, understandable, maintainable code over unnecessary complexity.\
+\
+\---\
+\
+\# PHASE 12 — VERIFICATION AND FINAL REPORT\
+\
+After implementation:\
+\
+1\. Run all relevant FLT-03 tests.\
+2\. Run the existing FLT-01 tests to ensure no regression.\
+3\. Run integration tests where available.\
+4\. Run the backend build.\
+5\. Run TypeScript checks.\
+6\. Run Oxlint on owned files.\
+7\. Run Prettier checks on owned files.\
+8\. Run \`git diff --check\`.\
+9\. Inspect the complete Git diff.\
+10\. Confirm no files outside Member 3's ownership were modified.\
+11\. Verify the POST endpoint is registered in Swagger.\
+12\. Verify the database unique index exists and behaves correctly.\
+13\. Verify UTC conversion using real airport reference data.\
+14\. Verify the response contains the persisted UTC dates.\
+15\. Verify the created flight references the correct airline.\
+\
+Do not claim a test passed unless it was actually executed and its result inspected.\
+\
+If MongoDB Atlas, reference data, or another dependency prevents a test from running, report the exact limitation.\
+\
+\### Final report format\
+\
+\*\*1. Implementation summary\*\*\
+\- Files created.\
+\- Files modified.\
+\- Main functionality.\
+\
+\*\*2. API summary\*\*\
+\- HTTP method.\
+\- Endpoint.\
+\- Authorization.\
+\- Request format.\
+\- Response format.\
+\- HTTP status codes.\
+\
+\*\*3. Database design\*\*\
+\- Flight fields.\
+\- Airline relationship.\
+\- Airport relationships.\
+\- UTC storage.\
+\- Departure-local date key.\
+\- Unique indexes.\
+\
+\*\*4. Timezone correctness\*\*\
+\- How departure time is converted.\
+\- How arrival time is converted.\
+\- Which shared TimeUtil methods are used.\
+\- How chronological validation works.\
+\- Daylight-saving handling.\
+\
+\*\*5. Security\*\*\
+\- How moderator identity is established.\
+\- How airline ownership is verified.\
+\- How client-supplied ownership is prevented.\
+\
+\*\*6. Duplicate protection\*\*\
+\- Database index.\
+\- Duplicate-key handling.\
+\- Concurrent creation results.\
+\
+\*\*7. Testing\*\*\
+\- Unit tests.\
+\- HTTP tests.\
+\- Concurrency tests.\
+\- FLT-01 regression tests.\
+\- Build, TypeScript, lint, and formatting results.\
+\
+\*\*8. Integration\*\*\
+\- Compatibility with AirlinesService.\
+\- Compatibility with airport reference data.\
+\- Compatibility with TimeUtil.\
+\- Any integration decisions required from other members.\
+\
+\*\*9. Outstanding issues\*\*\
+\- Unresolved business rules.\
+\- Missing dependencies.\
+\- Any team handoffs.\
+\
+\### FINAL INSTRUCTIONS\
+\
+Work exclusively on FLT-03.\
+\
+Do not start FLT-04.\
+\
+Do not implement cabin categories, prices, baggage allowances, flight search, booking, or seat holds.\
+\
+Do not modify another member's files.\
+\
+Do not modify shared infrastructure.\
+\
+Do not guess missing business requirements.\
+\
+Do not skip testing.\
+\
+Do not break FLT-01.\
+\
+Do not claim completion until implementation and verification are actually finished.\
+\
+Your priority is correctness, timezone accuracy, security, database consistency, and compatibility with the entire Travel Planning and Booking Platform.\
+\
+\*\*Begin with PHASE 1. Report your findings and proposed implementation plan before making any changes. Do not start coding until the existing architecture and integration contracts have been established.\*\*
+
+
+How the output was used:
+Used to audit the workbook and the backend, implement the Flight schema,
+create DTO, controller and Swagger operation, and verify moderator ownership
+and UTC scheduling. Ran 99 FLT-03 and FLT-01 tests, the backend build,
+TypeScript, Oxlint, and Prettier. In isolated MongoDB Atlas, concurrent
+duplicate requests returned 201 and 409 and left one record with the
+expected UTC dates, origin-local date, and airline reference.
+================================================
+Date: 2026-11-19
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-03
+Prompt:
+Use the Flights-only Luxon adapter (Recommended)
+Allow creation while deactivated (Recommended)
+
+How the output was used:
+Used the installed Luxon dependency inside the Flights module to reject
+nonexistent and ambiguous local times. Active assigned moderators can
+create flights for a deactivated airline.
+================================================
