@@ -1,10 +1,548 @@
 ================================================
-Date: YYYY-MM-DD
-Student: Member Name
-Tool: ChatGPT / Gemini / Claude / Deepseek (specify tool name)
-Related Requirement: 
+Date: 2026-11-19
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-01, GEN-08, ACC-15
 Prompt:
+\# FLT-01 — Airline Profiles\
+\## Senior Backend Engineering Implementation Specification\
+\
+Act as a Senior Backend Engineer, NestJS Architect, MongoDB/Mongoose Specialist, Application Security Engineer, and Software Quality Engineer.\
+\
+You are implementing a university software engineering project: \*\*Travel Planning and Booking Platform\*\*.\
+\
+I am Member 3 (Flights). I am responsible exclusively for the Flights vertical slice.\
+\
+Your task is to implement \*\*FLT-01: Airline Profiles\*\* with production-quality engineering standards, following the existing repository architecture and the team's ownership agreements.\
+\
+Do not rush into writing code. First understand the existing codebase, identify the established conventions, inspect the dependencies, and determine how the other modules integrate with yours.\
+\
+The goal is not merely to make the endpoints work. The implementation must be secure, maintainable, testable, consistent with the project architecture, and integration-ready for the other six team members.\
+\
+\---\
+\
+\# PHASE 1 — REQUIREMENTS AND CODEBASE AUDIT\
+\
+Before changing anything:\
+\
+1\. Inspect the complete backend directory structure.\
+2\. Inspect the existing \`airlines/\` module and all its files.\
+3\. Inspect the existing \`flights/\` and \`flight-holds/\` modules only where needed to understand integration conventions.\
+4\. Inspect \`app.module.ts\` and determine whether AirlinesModule is already registered.\
+5\. Inspect existing MongoDB/Mongoose schema conventions.\
+6\. Inspect existing DTO conventions and validation decorators.\
+7\. Inspect existing authentication guards, role guards, decorators, and the authenticated user's request structure.\
+8\. Inspect how administrators and moderators are represented in the User model.\
+9\. Inspect how Member 2 implements or plans to implement moderator-provider assignments.\
+10\. Inspect Swagger configuration and existing API documentation conventions.\
+11\. Inspect existing exception handling and response conventions.\
+12\. Inspect existing test configuration and testing patterns.\
+13\. Inspect the package.json scripts and installed dependencies.\
+\
+Check for an existing official requirements workbook in the repository. If available, inspect the FLT-01 requirement and its acceptance criteria.\
+\
+\*\*Important:\*\* The official requirements workbook is authoritative for detailed business requirements.\
+\
+Do not invent airline profile fields, required fields, validation limits, or public-read permissions.\
+\
+If the repository and available requirements do not establish an important business decision, identify it explicitly before implementation rather than silently guessing.\
+\
+\## Architectural constraints\
+\
+Follow these ownership rules strictly:\
+\
+My ownership:\
+\- backend/src/airlines/\
+\- backend/src/flights/\
+\- backend/src/flight-holds/\
+\
+Do not modify:\
+\- auth/\
+\- users/\
+\- admin/\
+\- common/\
+\- config/\
+\- app.module.ts\
+\- main.ts\
+\- package.json\
+\- package-lock.json\
+\- any other member's folders\
+\
+Shared infrastructure and module registration are owned by Member 1.\
+\
+If an integration requires changes outside my ownership, identify the required change and request the responsible member to implement it. Do not independently modify their files.\
+\
+Do not install additional dependencies without approval from Member 1.\
+\
+Do not introduce circular module dependencies.\
+\
+\---\
+\
+\# PHASE 2 — DESIGN THE AIRLINE DATA MODEL\
+\
+Implement the Airline Mongoose schema following the existing project conventions.\
+\
+Requirements:\
+\
+1\. Use a clearly defined schema class and appropriate Mongoose decorators.\
+2\. Use timestamps consistently with the existing project.\
+3\. Apply appropriate schema validation.\
+4\. Define appropriate field types.\
+5\. Define required fields and optional fields according to the authoritative requirements.\
+6\. Apply sensible normalization where justified by the requirements.\
+7\. Avoid storing unnecessary duplicated data.\
+8\. Use appropriate indexes only where they provide a real benefit.\
+9\. Ensure the schema supports future integration with flights, airline moderators, and provider management.\
+\
+\### Critical integration requirement: isActive\
+\
+The Airline schema MUST contain:\
+\
+\`isActive: boolean\`\
+\
+\- Default value: \`true\`.\
+\- Must be available immediately in the initial schema.\
+\- Must not require a future migration for Member 2's ACC-15 functionality.\
+\- Must not be confused with moderator account status.\
+\
+A deactivated airline must remain stored in the database.\
+\
+Deactivation must not delete flights, bookings, or historical records.\
+\
+Existing confirmed bookings must remain valid when an airline is deactivated.\
+\
+\### Schema design rules\
+\
+\- Do not embed unrelated entities unnecessarily.\
+\- Use references where entities have independent lifecycles.\
+\- Avoid accepting MongoDB internal fields from API clients.\
+\- Do not expose internal implementation details in API responses.\
+\- Prevent accidental modification of protected fields.\
+\
+Before coding, briefly explain the proposed schema and the reasoning behind its important design decisions.\
+\
+\---\
+\
+\# PHASE 3 — REQUEST DTOs AND VALIDATION\
+\
+Create:\
+\
+\- CreateAirlineDto\
+\- UpdateAirlineDto\
+\
+Follow the existing validation architecture.\
+\
+\### CreateAirlineDto\
+\
+Implement validation for every required creation field according to the official requirements.\
+\
+Use appropriate validation decorators, such as:\
+\
+\- IsString\
+\- IsNotEmpty\
+\- IsOptional\
+\- IsBoolean, where appropriate\
+\- MaxLength, where the requirements define or justify a limit\
+\- IsUrl, only if a URL field is required\
+\- other appropriate validators\
+\
+Do not introduce arbitrary restrictions unsupported by the requirements.\
+\
+\### UpdateAirlineDto\
+\
+Use partial update semantics.\
+\
+Requirements:\
+\
+1\. Only explicitly editable profile fields may be updated.\
+2\. Never allow clients to modify MongoDB internal fields.\
+3\. Never allow arbitrary mass assignment.\
+4\. Do not allow moderators to modify \`isActive\`.\
+5\. Do not allow changes to moderator assignments through this endpoint.\
+6\. Do not allow modification of protected ownership or system fields.\
+7\. Reject malformed data and invalid types.\
+\
+Follow the application's existing validation pipe configuration.\
+\
+If the application uses whitelist and forbidNonWhitelisted, make sure the DTOs work correctly with it.\
+\
+Do not modify global validation configuration.\
+\
+\---\
+\
+\# PHASE 4 — AIRLINES SERVICE\
+\
+Implement a clean, maintainable AirlinesService.\
+\
+It must contain the database operations required by FLT-01 and the existing integration contracts.\
+\
+At minimum, support:\
+\
+1\. Create an airline.\
+2\. Find an airline by its MongoDB ObjectId.\
+3\. Update an airline's editable profile fields.\
+4\. Change airline active status.\
+5\. Provide any existing service methods that other modules already depend on.\
+\
+\### findOne()\
+\
+If the existing codebase contains a findOne placeholder, replace it with a real implementation.\
+\
+\- Validate the identifier through the existing request validation mechanism.\
+\- Return the airline when found.\
+\- Throw an appropriate NotFoundException when it does not exist.\
+\- Never return null silently when the caller expects a valid airline.\
+\
+\### setActive()\
+\
+Implement:\
+\
+\`AirlinesService.setActive(id, isActive)\`\
+\
+This is a cross-module contract required by Member 2.\
+\
+Requirements:\
+\
+\- Update only the airline's active status.\
+\- Return a meaningful result.\
+\- Handle missing airline IDs properly.\
+\- Never delete the airline.\
+\- Never delete or modify confirmed bookings.\
+\- Never modify moderator account status.\
+\- Keep the method compatible with Member 2's provider deactivation/reactivation implementation.\
+\
+Check the existing stub signature before implementing it. Preserve the established contract whenever possible.\
+\
+Export AirlinesService from AirlinesModule.\
+\
+\### Service design\
+\
+\- Controllers must not contain database logic.\
+\- Keep business logic inside the service.\
+\- Use dependency injection correctly.\
+\- Avoid unnecessary database queries.\
+\- Use lean queries for read-only operations when appropriate.\
+\- Use explicit update fields instead of passing arbitrary request objects to MongoDB.\
+\- Handle Mongoose errors consistently with the existing application architecture.\
+\
+\---\
+\
+\# PHASE 5 — AIRLINES CONTROLLER\
+\
+Implement the following endpoints exactly:\
+\
+\### 1. Create airline\
+\
+POST /api/airlines\
+\
+Authorization:\
+\- Administrator only.\
+\
+Behavior:\
+\- Validate the request body.\
+\- Create the airline.\
+\- Set isActive to true by default.\
+\- Return the created airline using the project's response conventions.\
+\- Return HTTP 201.\
+\
+\### 2. Retrieve airline profile\
+\
+GET /api/airlines/:id\
+\
+Authorization:\
+\- Determine the appropriate read permissions from the official requirements and existing application access model.\
+\- Do not assume that profile visibility is public or administrator-only without evidence.\
+\- Ensure sensitive internal information is never exposed.\
+\
+Behavior:\
+\- Validate the ObjectId using ParseObjectIdPipe.\
+\- Retrieve the airline.\
+\- Return HTTP 200.\
+\- Return HTTP 404 when it does not exist.\
+\
+\### 3. Update airline profile\
+\
+PATCH /api/airlines/:id\
+\
+Authorization:\
+\- Airline moderator assigned to the requested airline.\
+\- Enforce administrator/moderator rules according to the exact FLT-01 requirements.\
+\- Do not grant every moderator access to every airline.\
+\
+CRITICAL SECURITY REQUIREMENT:\
+\
+The moderator's airline assignment must be verified on the backend using the authenticated user's trusted server-side identity and assignment information.\
+\
+Never trust:\
+\- airlineId supplied in the request body;\
+\- moderatorId supplied by the client;\
+\- role information supplied by the client;\
+\- any client-controlled ownership information.\
+\
+The backend must verify that the authenticated moderator is assigned to the exact airline identified by the route parameter.\
+\
+If Moderator A belongs to Airline A, Moderator A must not be able to update Airline B by changing the URL.\
+\
+Return:\
+\- HTTP 200 on success.\
+\- HTTP 400 for invalid request data.\
+\- HTTP 401 for unauthenticated requests.\
+\- HTTP 403 for authenticated users without the necessary permissions.\
+\- HTTP 404 for nonexistent airline IDs.\
+\
+Follow the existing application's exception conventions.\
+\
+\---\
+\
+\# PHASE 6 — AUTHORIZATION AND SECURITY REVIEW\
+\
+Treat authorization as a critical part of this feature.\
+\
+Implement authorization using the existing authentication and role-based authorization architecture.\
+\
+Do not introduce a second authentication system.\
+\
+Do not duplicate guards or invent new user identity structures.\
+\
+Inspect how Member 2's moderator assignment is represented and reuse that established structure.\
+\
+The following security cases must be addressed:\
+\
+1\. Unauthenticated user attempts to create an airline.\
+2\. Regular user attempts to create an airline.\
+3\. Airline moderator attempts to create an airline.\
+4\. Airline moderator attempts to update their assigned airline.\
+5\. Airline moderator attempts to update another airline.\
+6\. Suspended moderator attempts to update an airline.\
+7\. Deactivated airline remains in the database.\
+8\. Moderator attempts to change isActive through PATCH.\
+9\. Moderator attempts to change the airline assignment.\
+10\. Client attempts mass assignment of protected database fields.\
+\
+Never rely on frontend restrictions.\
+\
+All security checks must be enforced server-side.\
+\
+Avoid leaking internal database errors, stack traces, or sensitive information through API responses.\
+\
+\---\
+\
+\# PHASE 7 — SWAGGER DOCUMENTATION\
+\
+Document every endpoint using the existing Swagger conventions.\
+\
+Include:\
+\
+\- Operation summaries.\
+\- Requirement identifier FLT-01.\
+\- Request body DTOs.\
+\- Response DTO/schema where the project uses them.\
+\- Authentication requirements.\
+\- Required roles.\
+\- Relevant HTTP response codes.\
+\- Useful examples.\
+\
+Make the documentation accurately reflect the implemented behavior.\
+\
+Do not document functionality that has not been implemented.\
+\
+\---\
+\
+\# PHASE 8 — TESTING\
+\
+Do not consider the feature complete merely because the server starts.\
+\
+Write meaningful automated tests following the existing testing architecture.\
+\
+\### Unit tests\
+\
+AirlinesService:\
+\
+\- Successfully creates an airline.\
+\- Retrieves an existing airline.\
+\- Throws NotFoundException for a missing airline.\
+\- Successfully updates permitted fields.\
+\- Rejects attempts to update protected fields.\
+\- Successfully deactivates an airline.\
+\- Successfully reactivates an airline.\
+\- Does not modify unrelated airline fields during setActive.\
+\
+\### Controller / integration tests\
+\
+Test:\
+\
+\- Admin can create an airline.\
+\- Unauthorized users cannot create an airline.\
+\- Valid GET request retrieves an airline.\
+\- Invalid ObjectId returns a clear validation error.\
+\- Missing airline returns 404.\
+\- Assigned moderator can update their airline.\
+\- Moderator from another airline receives 403.\
+\- Suspended moderator is denied.\
+\- Attempts to modify isActive through PATCH are rejected.\
+\- Attempts to modify ownership information are rejected.\
+\- Invalid DTO input is rejected.\
+\
+Use mocks for unit tests and the project's established integration-testing strategy for HTTP tests.\
+\
+Do not make tests pass by weakening authorization or validation.\
+\
+\---\
+\
+\# PHASE 9 — CODE QUALITY AND ENGINEERING STANDARDS\
+\
+Apply the following standards:\
+\
+1\. Follow NestJS best practices.\
+2\. Use dependency injection correctly.\
+3\. Use TypeScript strict typing.\
+4\. Avoid \`any\` unless genuinely necessary and justified.\
+5\. Avoid duplicated logic.\
+6\. Keep controllers thin.\
+7\. Keep services focused.\
+8\. Use DTOs instead of accepting arbitrary objects.\
+9\. Use meaningful names.\
+10\. Keep responsibilities separated.\
+11\. Avoid unnecessary abstractions.\
+12\. Follow the existing Prettier and ESLint configuration.\
+13\. Avoid changing unrelated files.\
+14\. Do not suppress TypeScript errors.\
+15\. Do not use \`@ts-ignore\` to hide problems.\
+16\. Do not leave TODOs or fake implementations.\
+17\. Do not return hardcoded or mocked production data.\
+18\. Do not silently swallow exceptions.\
+19\. Do not introduce breaking changes to existing module contracts.\
+20\. Preserve compatibility with the other members' services.\
+\
+Prefer simple, explicit, maintainable code over unnecessary architectural complexity.\
+\
+Do not introduce patterns, libraries, or abstractions just to make the implementation appear more sophisticated.\
+\
+\---\
+\
+\# PHASE 10 — VERIFICATION AND FINAL REPORT\
+\
+After implementation:\
+\
+1\. Run the relevant unit tests.\
+2\. Run integration tests where available.\
+3\. Run the project's build command.\
+4\. Run TypeScript checks where configured.\
+5\. Run ESLint on your owned files.\
+6\. Run Prettier checks on your owned files.\
+7\. Fix all errors introduced by your changes.\
+8\. Inspect the Git diff.\
+9\. Confirm no files belonging to other members were modified.\
+10\. Confirm all three endpoints are registered and visible in Swagger.\
+11\. Verify that AirlinesService is exported for cross-module integration.\
+12\. Verify that \`isActive\` is present and defaults to true.\
+13\. Verify that moderator ownership checks cannot be bypassed.\
+\
+Do not claim a test passed unless you actually executed it and inspected the result.\
+\
+If a test cannot run because of missing infrastructure, report that honestly and explain what is needed.\
+\
+\### Final report format\
+\
+When finished, provide:\
+\
+\*\*1. Implementation summary\*\*\
+\- What was implemented.\
+\- Files created.\
+\- Files modified.\
+\
+\*\*2. API summary\*\*\
+\- HTTP method.\
+\- Endpoint.\
+\- Authorization.\
+\- Request and response behavior.\
+\
+\*\*3. Database design\*\*\
+\- Airline fields.\
+\- Indexes.\
+\- Relationships.\
+\- Active status behavior.\
+\
+\*\*4. Security\*\*\
+\- How moderator ownership is verified.\
+\- How protected fields are handled.\
+\- How unauthorized access is prevented.\
+\
+\*\*5. Testing\*\*\
+\- Tests executed.\
+\- Results.\
+\- Build and lint results.\
+\- Any outstanding failures.\
+\
+\*\*6. Integration\*\*\
+\- How Member 2 can use AirlinesService.setActive().\
+\- How the airline data model supports moderator assignments.\
+\- Any integration contracts that need confirmation from other members.\
+\
+\*\*7. Outstanding issues\*\*\
+\- Missing requirements.\
+\- Unavailable dependencies.\
+\- Any decisions requiring team confirmation.\
+\
+\### Final instructions\
+\
+Work exclusively on FLT-01.\
+\
+Do not start FLT-03 or any other flight requirement.\
+\
+Do not modify another member's files.\
+\
+Do not modify shared infrastructure.\
+\
+Do not guess missing business requirements.\
+\
+Do not skip testing.\
+\
+Do not claim completion until implementation and verification are actually finished.\
+\
+Your priority is correctness, security, maintainability, and compatibility with the complete Travel Planning and Booking Platform.\
+\
+Begin with PHASE 1. Report your findings and proposed implementation plan before making any changes. Then proceed with implementation once all necessary requirements and integration contracts are established.
 
 How the output was used:
+Used to audit the backend and the official workbook, establish the FLT-01
+contract, and implement the Airline schema, DTOs, service, and Swagger
+endpoints. The implementation included moderator ownership checks, logo
+uploads, and the setActive integration for Member 2. Service and HTTP
+tests and the backend build were run.
+================================================
+Date: 2026-11-19
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-01
+Prompt:
+Admin and assigned airline moderator (Recommended)
+Require name and code, logo optional (Recommended)
 
+How the output was used:
+Used to restrict profile retrieval to admins and the assigned airline
+moderator and to require name and code at creation while allowing an
+airline to be created without a logo.
+================================================
+Date: 2026-11-19
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-01, GEN-08, ACC-15
+Prompt:
+Review your FLT-01 implementation against the decisions we made. Fix confirmed issues, run the pending verification, and keep feature edits inside `backend/src/airlines/`.
+
+1. **Check GET authorization.** `GET /api/airlines/:id` is available to admins and the assigned airline moderator. For a well-formed ID outside the moderator’s assignment, return `403` before querying MongoDB for the airline. For an authorized lookup with no matching airline, return `404`. Preserve `400` for malformed IDs and `401` for unauthenticated requests. If the repo documents a shared convention requiring `404` for out-of-scope reads, cite the relevant file and explain the conflict. Otherwise, align the controller, HTTP tests, and Swagger with the `403` decision.
+2. **Run the real MongoDB workflow.** Start the backend using the repo’s existing local or test setup. Verify that an admin can create an airline with `name` and `code` and no logo, that the assigned moderator can retrieve and edit it, and that another moderator is denied. Confirm the edits persist and that `setActive()` changes the stored status. Use test data and report any infrastructure blocker precisely.
+3. **Verify logo serving and replacement.** Upload a valid logo and open the returned `logoUrl`. Replace the logo and verify the new URL works. Check failure handling so a failed database update preserves the current logo and cleans up the newly uploaded file. Review overlapping replacements for cleanup that could delete the current logo. Fix any issue you confirm and add a focused regression test where needed.
+4. **Check Swagger authentication and the Jest dependency.** Try one authenticated Swagger request using the normal login flow. Report whether the `jwt` versus `access_token` mismatch affects that request and identify the shared file Member 1 would need to update. Check whether the earlier Jest setup is tracked and explain what must land for the tests to run on a clean checkout. Preserve existing working-tree changes.
+5. **Verify the airline code contract.** Check the workbook and existing repo conventions for uniqueness or format requirements. Enforce them if established and report the evidence either way.
+
+Rerun the relevant tests, build, and lint after any edits. Finish with a short report listing what changed, what passed, which checks used real MongoDB, and any remaining blockers or team handoffs.
+
+How the output was used:
+Used to change out-of-scope GET requests to 403 and align Swagger and
+the HTTP tests. Confirmed write rejections now clean up the staged logo.
+The live Atlas and Swagger checks verified moderation, persisted status,
+logo serving, failed-write cleanup, and overlapping replacements.
+All 55 tests, the build, TypeScript, Oxlint, and Prettier passed.
 ================================================
