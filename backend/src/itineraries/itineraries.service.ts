@@ -18,11 +18,18 @@ import { UpdateItineraryDto } from './dto/update-itinerary.dto';
 import { AddDayDto, ReorderDaysDto, UpdateDayDto } from './dto/day.dto';
 import { ListItinerariesQueryDto } from './dto/list-itineraries-query.dto';
 import {
+  ActivityLean,
+  BudgetLean,
   ItineraryLean,
+  TransportCostLean,
   toItineraryResponse,
   toItinerarySummary,
 } from './itinerary.mapper';
 import { isValidDateOnly } from './utils/date.util';
+import {
+  ACTIVITY_IMAGE_DIR,
+  removeImageFile,
+} from './utils/image-storage.util';
 
 // Allowed values for ?sort= (anything else is rejected with a 400)
 const SORT_OPTIONS: Record<string, Record<string, 1 | -1>> = {
@@ -93,6 +100,43 @@ export class ItinerariesService {
     }
   }
 
+  // Loads the children (activities, budgets, transport costs) and builds the full detail
+  private async buildDetail(it: ItineraryLean) {
+    const [activities, budgetEntries, transportCosts] = await Promise.all([
+      this.activityModel.find({ itineraryId: it._id }).lean(),
+      this.budgetModel
+        .find({ itineraryId: it._id })
+        .sort({ createdAt: 1, _id: 1 })
+        .lean(),
+      this.transportModel
+        .find({ itineraryId: it._id })
+        .sort({ createdAt: 1, _id: 1 })
+        .lean(),
+    ]);
+
+    return toItineraryResponse(it, {
+      activities: activities as unknown as ActivityLean[],
+      budgetEntries: budgetEntries as unknown as BudgetLean[],
+      transportCosts: transportCosts as unknown as TransportCostLean[],
+    });
+  }
+
+  // Deletes matching activities AND their image files from disk
+  private async deleteActivitiesWithFiles(
+    filter: Record<string, any>,
+  ): Promise<void> {
+    const activities = await this.activityModel
+      .find(filter)
+      .select('images')
+      .lean();
+    await this.activityModel.deleteMany(filter);
+    for (const activity of activities) {
+      for (const image of activity.images ?? []) {
+        await removeImageFile(ACTIVITY_IMAGE_DIR, image.filename);
+      }
+    }
+  }
+
   // ───────────────────── ITN-01 / ITN-03 / ITN-20 ─────────────────────
 
   async create(userId: string, dto: CreateItineraryDto) {
@@ -150,8 +194,10 @@ export class ItinerariesService {
     );
   }
 
+  // Full detail: days (with activities + budget entries), city groups, transport costs
   async getMine(id: Types.ObjectId, userId: string) {
-    return toItineraryResponse(await this.loadOwned(id, userId));
+    const it = await this.loadOwned(id, userId);
+    return this.buildDetail(it);
   }
 
   // ITN-01 edit + ITN-20 visibility switch (visibility is just one of the fields)
@@ -253,9 +299,9 @@ export class ItinerariesService {
       { $pull: { days: { _id: dayId } } },
     );
 
-    // Cascade: this day's activities and budget entries go with it
+    // Cascade: this day's activities (and their image files) and budget entries go with it
     await Promise.all([
-      this.activityModel.deleteMany({ itineraryId: it._id, dayId }),
+      this.deleteActivitiesWithFiles({ itineraryId: it._id, dayId }),
       this.budgetModel.deleteMany({ itineraryId: it._id, dayId }),
     ]);
 
@@ -288,8 +334,9 @@ export class ItinerariesService {
     return this.getMine(it._id, userId);
   }
 
-  // ───────────────────── Contract methods (Member 7) ─────────────────────
+  // ───────────────────── Contract methods ─────────────────────
   // These return RAW database objects (with _id and ownerId).
+  // Member 7 uses all four; my own Batch 2 services use getOwned.
 
   // Public + not hidden, otherwise null
   async getPublic(id: string): Promise<any> {
@@ -322,8 +369,8 @@ export class ItinerariesService {
   // Cascade delete (no ownership check: used by users via deleteMine AND by admins)
   async remove(id: Types.ObjectId | string): Promise<void> {
     const _id = this.toObjectId(id);
+    await this.deleteActivitiesWithFiles({ itineraryId: _id });
     await Promise.all([
-      this.activityModel.deleteMany({ itineraryId: _id }),
       this.budgetModel.deleteMany({ itineraryId: _id }),
       this.transportModel.deleteMany({ itineraryId: _id }),
     ]);

@@ -1,7 +1,14 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { UploadsModule } from '../uploads/uploads.module';
 import { ItinerariesController } from './itineraries.controller';
 import { ItinerariesService } from './itineraries.service';
+import { ActivitiesController } from './activities.controller';
+import { ActivitiesService } from './activities.service';
+import { BudgetsController } from './budgets.controller';
+import { BudgetsService } from './budgets.service';
+import { TransportCostsController } from './transport-costs.controller';
+import { TransportCostsService } from './transport-costs.service';
 import { Itinerary, ItinerarySchema } from './schemas/itinerary.schema';
 import { Activity, ActivitySchema } from './schemas/activity.schema';
 import { BudgetEntry, BudgetEntrySchema } from './schemas/budget-entry.schema';
@@ -12,6 +19,7 @@ import {
 
 @Module({
   imports: [
+    UploadsModule, // M1: validateImage for activity images
     MongooseModule.forFeature([
       { name: Itinerary.name, schema: ItinerarySchema },
       { name: Activity.name, schema: ActivitySchema },
@@ -19,8 +27,18 @@ import {
       { name: TransportCost.name, schema: TransportCostSchema },
     ]),
   ],
-  controllers: [ItinerariesController],
-  providers: [ItinerariesService],
+  controllers: [
+    ItinerariesController,
+    ActivitiesController,
+    BudgetsController,
+    TransportCostsController,
+  ],
+  providers: [
+    ItinerariesService,
+    ActivitiesService,
+    BudgetsService,
+    TransportCostsService,
+  ],
   exports: [ItinerariesService], // Member 7 uses getPublic / getOwned / setHidden / remove
 })
 export class ItinerariesModule {}

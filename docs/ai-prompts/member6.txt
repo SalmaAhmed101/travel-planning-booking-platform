@@ -24,3 +24,24 @@ How the output was used: Used and tested the code in Swagger, then
 reviewed it so I can explain the schema design (embedded days,
 derived dates) and the ownership check.
 ================================================
+================================================
+Date: 2026-11-19
+Student:Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-10, ITN-12, ITN-14, ITN-16 (and GEN-08 for image upload)
+
+Prompt: Asked for Batch 2 of the Itineraries & Budgets module: activities
+CRUD, activity image upload, budget entries, and intercity transport
+costs, with step-by-step explanations of every file. Also asked for help
+debugging why an uploaded image URL would not open in the browser.
+
+How the output was used: Used the generated schemas, DTOs, services and
+controllers, then tested every endpoint in Swagger. Reviewed the design
+so I can explain it: ownership is checked in one place (ItinerariesService
+.getOwned) and returns 404 for other users; image uploads check the real
+file content (magic bytes) as well as size and type; a guard condition on
+the database update enforces the 5-image limit even with concurrent
+uploads; deleting a day or an itinerary also deletes its activities,
+budget entries and image files. Fixed my local PUBLIC_BASE_URL setting
+after the debugging help.
+================================================
