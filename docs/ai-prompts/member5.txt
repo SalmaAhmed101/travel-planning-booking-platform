@@ -1,10 +1,29 @@
 ================================================
-Date: YYYY-MM-DD
-Student: Member Name
-Tool: ChatGPT / Gemini / Claude / Deepseek (specify tool name)
-Related Requirement: 
+Date: 2026-11-19
+Student: <Your Full Name>
+Tool: Gemini
+Related Requirement: FLT-08, FLT-09, HTL-09, HTL-10, PAY-01, PAY-02, PAY-03, PAY-04, GEN-11, FLT-23, HTL-17, FLT-25, HTL-20, FLT-26, HTL-21
 Prompt:
+Provided the Software Project I description, Milestone 1 team split PDF (Member 5), and backend project structure, and asked for a complete breakdown and TypeScript implementation of Member 5's modules (policies, bookings, payments, scheduler) plus end-to-end testing steps without modifying other members' folders.
 
 How the output was used:
+Reviewed the generated architecture, schemas, DTOs, services, and controllers
+ against the existing NestJS setup 
+ (global auth/moderator guards, Mongoose schemas, and Member 2/3/4/7 service stubs). 
+ Integrated the policies, bookings, payments, and scheduler modules into my assigned folders, 
+ tested all endpoints with Swagger UI and Stripe CLI, and verified compilation with npm run build 
+ and npm run lint.
+================================================
+Date: 2026-11-19
+Student: <Your Full Name>
+Tool: Gemini
+Related Requirement: FLT-08, FLT-09, HTL-09, HTL-10
+Prompt:
+Asked why NestJS/Mongoose package imports and the providerType field in PoliciesService.getFor 
+caused TypeScript errors, and how to resolve them cleanly without breaking cross-module contracts.
 
+How the output was used:
+Installed dependencies inside the backend/ directory, restarted the VS Code TypeScript server, 
+and mapped the 'airline' | 'hotel' parameter to the ProviderType enum inside PoliciesService.getFor 
+while keeping the shared method signature unchanged for Members 3 and 4.
 ================================================
