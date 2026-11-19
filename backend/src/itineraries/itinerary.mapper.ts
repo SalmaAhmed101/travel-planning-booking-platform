@@ -1,8 +1,8 @@
 import { Types } from 'mongoose';
-import { Visibility } from '../common/enums';
+import { BudgetCategory, Visibility } from '../common/enums';
 import { addDays } from './utils/date.util';
 
-// Shape of an itinerary after `.lean()` (a plain object from MongoDB)
+// Shapes of documents after `.lean()` (plain objects from MongoDB)
 export interface ItineraryLean {
   _id: Types.ObjectId;
   ownerId: Types.ObjectId;
@@ -22,8 +22,110 @@ export interface ItineraryLean {
   updatedAt?: Date;
 }
 
+export interface ActivityLean {
+  _id: Types.ObjectId;
+  itineraryId: Types.ObjectId;
+  dayId: Types.ObjectId;
+  title: string;
+  description?: string;
+  startTime?: string;
+  endTime?: string;
+  location?: string;
+  order: number;
+  images?: { _id: Types.ObjectId; url: string; filename?: string }[];
+  createdAt?: Date;
+}
+
+export interface BudgetLean {
+  _id: Types.ObjectId;
+  itineraryId: Types.ObjectId;
+  dayId: Types.ObjectId;
+  category: BudgetCategory;
+  amount: number;
+  currency: string;
+  description?: string;
+  createdAt?: Date;
+}
+
+export interface TransportCostLean {
+  _id: Types.ObjectId;
+  itineraryId: Types.ObjectId;
+  fromCity: string;
+  toCity: string;
+  mode?: string;
+  amount: number;
+  currency: string;
+  description?: string;
+  createdAt?: Date;
+}
+
+export interface ItineraryExtras {
+  activities?: ActivityLean[];
+  budgetEntries?: BudgetLean[];
+  transportCosts?: TransportCostLean[];
+}
+
+// ───────────── children ─────────────
+
+export function toActivityResponse(a: ActivityLean) {
+  return {
+    id: String(a._id),
+    itineraryId: String(a.itineraryId),
+    dayId: String(a.dayId),
+    title: a.title,
+    description: a.description ?? null,
+    startTime: a.startTime ?? null,
+    endTime: a.endTime ?? null,
+    location: a.location ?? null,
+    order: a.order,
+    images: (a.images ?? []).map((img) => ({
+      id: String(img._id),
+      url: img.url,
+    })),
+    createdAt: a.createdAt,
+  };
+}
+
+export function toBudgetResponse(b: BudgetLean) {
+  return {
+    id: String(b._id),
+    itineraryId: String(b.itineraryId),
+    dayId: String(b.dayId),
+    category: b.category,
+    amount: b.amount,
+    currency: b.currency,
+    description: b.description ?? null,
+    createdAt: b.createdAt,
+  };
+}
+
+export function toTransportCostResponse(t: TransportCostLean) {
+  return {
+    id: String(t._id),
+    itineraryId: String(t.itineraryId),
+    fromCity: t.fromCity,
+    toCity: t.toCity,
+    mode: t.mode ?? null,
+    amount: t.amount,
+    currency: t.currency,
+    description: t.description ?? null,
+    createdAt: t.createdAt,
+  };
+}
+
+// Activities with a start time come first (earliest first), then the rest by their order
+function byTimeThenOrder(a: ActivityLean, b: ActivityLean): number {
+  if (a.startTime && b.startTime && a.startTime !== b.startTime) {
+    return a.startTime < b.startTime ? -1 : 1;
+  }
+  if (a.startTime && !b.startTime) return -1;
+  if (!a.startTime && b.startTime) return 1;
+  return a.order - b.order;
+}
+
+// ───────────── itinerary ─────────────
+
 // Day number and date are DERIVED from position + startDate, never stored.
-// This is why reordering or deleting a day can never leave wrong numbers behind.
 export function buildDays(it: ItineraryLean) {
   return (it.days ?? []).map((day, index) => ({
     id: String(day._id),
@@ -65,9 +167,27 @@ export function buildCityGroups(days: ReturnType<typeof buildDays>) {
   return groups;
 }
 
-// Full detail response
-export function toItineraryResponse(it: ItineraryLean) {
-  const days = buildDays(it);
+// Full detail response. `extras` are the children loaded by the service.
+export function toItineraryResponse(
+  it: ItineraryLean,
+  extras: ItineraryExtras = {},
+) {
+  const baseDays = buildDays(it);
+  const activities = extras.activities ?? [];
+  const budgetEntries = extras.budgetEntries ?? [];
+  const transportCosts = extras.transportCosts ?? [];
+
+  const days = baseDays.map((day) => ({
+    ...day,
+    activities: activities
+      .filter((a) => String(a.dayId) === day.id)
+      .sort(byTimeThenOrder)
+      .map(toActivityResponse),
+    budgetEntries: budgetEntries
+      .filter((b) => String(b.dayId) === day.id)
+      .map(toBudgetResponse),
+  }));
+
   return {
     id: String(it._id),
     ownerId: String(it.ownerId),
@@ -79,7 +199,8 @@ export function toItineraryResponse(it: ItineraryLean) {
     isHidden: it.isHidden,
     totalDays: days.length,
     days,
-    cityGroups: buildCityGroups(days),
+    cityGroups: buildCityGroups(baseDays),
+    transportCosts: transportCosts.map(toTransportCostResponse),
     clonedFrom: it.clonedFrom ?? null,
     createdAt: it.createdAt,
     updatedAt: it.updatedAt,
