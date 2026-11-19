@@ -5,5 +5,13 @@ Tool: Claude
 Related Requirement: GEN-01
 Prompt: Help me implement the in-app notifications module (service, schema, endpoints) for my Member 7 part.
 How the output was used: Used the generated schema, service, DTO and controller, then tested the endpoints in Swagger and fixed the Swagger ID parameter.
-
 ================================================
+================================================
+Date: 2026-11-19
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-01, BLG-02, BLG-03, BLG-04, BLG-08
+Prompt: Help me implement the posts core for my Member 7 part (post schema, DTOs, service, controller, module): create a post as draft or published, browse published posts with a tag filter, view a single post, list my own posts including drafts, edit and delete my own posts, and limit tags to 5.
+How the output was used: Used the generated schema, DTOs, service, controller and module, then checked there were 0 TypeScript errors and tested all 9 endpoint cases in Swagger (create draft, my posts, public list hides drafts, publish, tag filter, 6-tag validation error, post page with author name, delete, 404 after delete).
+================================================
+
