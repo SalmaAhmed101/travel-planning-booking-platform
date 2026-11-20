@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Param, Patch, Post } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -6,16 +6,21 @@ import {
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { Types } from 'mongoose';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
 import { CurrentUser } from '../common/decorators/get-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '../common/enums';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import { CreateFlightDto } from './dto/create-flight.dto';
 import { FlightResponseDto } from './dto/flight-response.dto';
+import { UpdateFlightDto } from './dto/update-flight.dto';
 import { FlightsService } from './flights.service';
 
 @ApiTags('Flights')
@@ -56,5 +61,42 @@ export class FlightsController {
     @CurrentUser() user: AuthUser,
   ): Promise<FlightResponseDto> {
     return this.flightsService.create(dto, user);
+  }
+
+  @Patch(':id')
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiParam({ name: 'id', description: 'Flight ObjectId' })
+  @ApiOperation({
+    summary: 'Edit a scheduled flight (FLT-05)',
+    description:
+      'Edit airport-local times. An airport change requires its new local time and a flight with no bookings or active holds. Confirmed booking customers are notified when a UTC time changes. Use the cabin PATCH route to edit fare or capacity.',
+  })
+  @ApiOkResponse({
+    type: FlightResponseDto,
+    description: 'Flight with the saved UTC date-times.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid ID, body, airport time zone, or resulting schedule.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Login is required or the account is inactive.',
+  })
+  @ApiForbiddenResponse({
+    description: 'An airline moderator account is required.',
+  })
+  @ApiNotFoundResponse({
+    description:
+      'Flight outside the moderator assignment, flight missing, or airport missing.',
+  })
+  @ApiConflictResponse({
+    description:
+      'The flight is no longer editable, its schedule changed concurrently, a booking or active hold restricts the airport change, or the flight number conflicts on the departure-local date.',
+  })
+  update(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Body() dto: UpdateFlightDto,
+    @CurrentUser() user: AuthUser,
+  ): Promise<FlightResponseDto> {
+    return this.flightsService.update(id, dto, user);
   }
 }

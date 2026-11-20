@@ -7,12 +7,14 @@ import {
 import { model, Model, mongo, Types } from 'mongoose';
 import type { AirlinesService } from '../airlines/airlines.service';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
+import type { FlightBooking } from '../bookings/schemas/flight-booking.schema';
 import {
   AccountStatus,
   FlightStatus,
   ProviderType,
   Role,
 } from '../common/enums';
+import type { NotificationsService } from '../notifications/notifications.service';
 import type { Airport } from '../reference-data/schemas/reference-data.schema';
 import { FlightsService } from './flights.service';
 import { Flight, FlightSchema } from './schemas/flight.schema';
@@ -56,6 +58,8 @@ describe('FlightsService', () => {
     { create, createIndexes } as unknown as Model<Flight>,
     { find: airportFind } as unknown as Model<Airport>,
     { findOne: findAirline } as unknown as AirlinesService,
+    {} as Model<FlightBooking>,
+    {} as NotificationsService,
   );
 
   beforeEach(() => {
