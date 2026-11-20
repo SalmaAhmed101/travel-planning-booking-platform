@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { Comment, CommentDocument } from './schemas/comment.schema';
 import { PostLike, PostLikeDocument } from './schemas/post-like.schema';
 import { InjectModel } from '@nestjs/mongoose';
@@ -39,7 +40,8 @@ export class PostsService {
     return this.output(created._id);
   }
 
-  // BLG-02: published, not hidden, public
+    // BLG-02 + BLG-09: published, not hidden, public. With ?q= the results
+  // are ranked by interactions (likes + comments), most popular first.
   async listPublished(query: ListPostsQueryDto) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
@@ -48,7 +50,13 @@ export class PostsService {
       isHidden: false,
     };
     if (query.tag) filter.tags = query.tag.trim().toLowerCase();
-    return this.runList(filter, { publishedAt: -1 }, page, pageSize);
+
+    const q = query.q?.trim();
+    if (!q) return this.runList(filter, { publishedAt: -1 }, page, pageSize);
+
+    const regex = new RegExp(this.escapeRegex(q), 'i');
+    filter.$or = [{ title: regex }, { content: regex }, { tags: regex }];
+    return this.runRankedList(filter, page, pageSize);
   }
 
   // BLG-03: my posts including drafts
@@ -104,6 +112,72 @@ export class PostsService {
     await this.commentModel.deleteMany({ postId: id });
     await this.likeModel.deleteMany({ postId: id });
     return { message: 'Post deleted' };
+  }
+
+    // GET /tags/:tag/posts
+  async listByTag(tag: string, query: PaginationQueryDto) {
+    return this.listPublished({ ...query, tag } as ListPostsQueryDto);
+  }
+
+  // BLG-12: public author page = author name + their published posts
+  async getAuthorPage(authorId: Types.ObjectId, query: PaginationQueryDto) {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 10;
+
+    const stub: any = await this.postModel.populate({ authorId } as any, {
+      path: 'authorId',
+      select: 'fullName',
+    });
+    const author = stub?.authorId;
+    if (!author?._id) throw new NotFoundException('Author not found');
+
+    const filter: Record<string, any> = {
+      authorId,
+      status: PostStatus.PUBLISHED,
+      isHidden: false,
+    };
+    const posts = await this.runList(filter, { publishedAt: -1 }, page, pageSize);
+    return {
+      author: { id: author._id, fullName: author.fullName ?? null },
+      posts,
+    };
+  }
+
+  // BLG-09: ranked by likes + comments, then newest
+  private async runRankedList(
+    filter: Record<string, any>,
+    page: number,
+    pageSize: number,
+  ) {
+    const [items, total] = await Promise.all([
+      this.postModel.aggregate([
+        { $match: filter },
+        {
+          $addFields: {
+            interactions: { $add: ['$likeCount', '$commentCount'] },
+          },
+        },
+        { $sort: { interactions: -1, publishedAt: -1 } },
+        { $skip: (page - 1) * pageSize },
+        { $limit: pageSize },
+      ]),
+      this.postModel.countDocuments(filter),
+    ]);
+    const populated: any[] = await this.postModel.populate(items, {
+      path: 'authorId',
+      select: 'fullName',
+    });
+    return paginate(
+      populated.map((p) => this.toDto(p)),
+      total,
+      page,
+      pageSize,
+    );
+  }
+
+  // so a search like "(" or "*" can't break the regex
+  private escapeRegex(text: string): string {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
   // ---- helpers ----
