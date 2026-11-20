@@ -25,7 +25,7 @@ import { BookingsService } from './bookings.service';
 import { CancelBookingDto, UserBookingsQueryDto } from './dto/booking.dto';
 
 @ApiTags('Hotel Bookings')
-@Controller('hotel-Bookings')
+@Controller('hotel-bookings')
 export class HotelBookingsLifecycleController {
   constructor(private readonly bookingsService: BookingsService) {}
 
