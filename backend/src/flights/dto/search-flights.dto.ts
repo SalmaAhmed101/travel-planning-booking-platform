@@ -5,14 +5,34 @@ import {
   PickType,
 } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
+import {
+  IsEnum,
+  IsInt,
+  IsOptional,
+  Matches,
+  Max,
+  Min,
+  ValidateBy,
+} from 'class-validator';
 import { CabinClass } from '../../common/enums';
+import { isFlightSearchPrice } from '../flight-search-price.util';
 import { FlightResponseDto } from './flight-response.dto';
 
 const normalizeIata = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toUpperCase() : value;
 const parseCount = ({ value }: { value: unknown }) =>
   typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
+
+export enum FlightSearchSortBy {
+  PRICE = 'price',
+  DURATION = 'duration',
+  DEPARTURE_TIME = 'departureTime',
+}
+
+export enum FlightSearchSortOrder {
+  ASC = 'asc',
+  DESC = 'desc',
+}
 
 export class SearchFlightsDto {
   @ApiProperty({ example: 'DXB', description: 'Departure airport IATA code.' })
@@ -103,6 +123,61 @@ export class SearchFlightsDto {
   cabinClass?: CabinClass;
 
   @ApiPropertyOptional({
+    example: 100,
+    minimum: 0,
+    description:
+      'Inclusive minimum per seated passenger in platform currency. For a round trip, applies to both fares combined.',
+  })
+  @IsOptional()
+  @Transform(parseCount)
+  @ValidateBy({
+    name: 'isFlightSearchPrice',
+    validator: {
+      validate: isFlightSearchPrice,
+      defaultMessage: () =>
+        'minPrice must be a nonnegative amount with up to two decimal places',
+    },
+  })
+  minPrice?: number;
+
+  @ApiPropertyOptional({
+    example: 250,
+    minimum: 0,
+    description:
+      'Inclusive maximum per seated passenger in platform currency. For a round trip, applies to both fares combined.',
+  })
+  @IsOptional()
+  @Transform(parseCount)
+  @ValidateBy({
+    name: 'isFlightSearchPrice',
+    validator: {
+      validate: isFlightSearchPrice,
+      defaultMessage: () =>
+        'maxPrice must be a nonnegative amount with up to two decimal places',
+    },
+  })
+  maxPrice?: number;
+
+  @ApiPropertyOptional({
+    enum: FlightSearchSortBy,
+    default: FlightSearchSortBy.DEPARTURE_TIME,
+    description:
+      'Primary sort key. Departure sorting uses the outbound departure for round trips.',
+  })
+  @IsOptional()
+  @IsEnum(FlightSearchSortBy)
+  sortBy?: FlightSearchSortBy;
+
+  @ApiPropertyOptional({
+    enum: FlightSearchSortOrder,
+    default: FlightSearchSortOrder.ASC,
+    description: 'Direction for the primary sort key.',
+  })
+  @IsOptional()
+  @IsEnum(FlightSearchSortOrder)
+  order?: FlightSearchSortOrder;
+
+  @ApiPropertyOptional({
     default: 1,
     minimum: 1,
     description: 'Page number. Results are returned 10 at a time.',
@@ -156,6 +231,30 @@ class FlightSearchCabinDto {
   currency: string;
 }
 
+class FlightSearchFareDto {
+  @ApiProperty({
+    example: 225.5,
+    description: 'Fare per seated passenger in platform currency major units.',
+  })
+  amount: number;
+
+  @ApiProperty({ example: 'USD' })
+  currency: string;
+}
+
+class FlightSearchOneWayFareDto extends FlightSearchFareDto {
+  @ApiProperty({ example: '507f1f77bcf86cd799439015' })
+  cabinId: string;
+}
+
+class FlightSearchPairFareDto extends FlightSearchFareDto {
+  @ApiProperty({ example: '507f1f77bcf86cd799439015' })
+  outboundCabinId: string;
+
+  @ApiProperty({ example: '507f1f77bcf86cd799439016' })
+  returnCabinId: string;
+}
+
 export class FlightSearchResultDto extends PickType(FlightResponseDto, [
   'id',
   'flightNumber',
@@ -191,6 +290,19 @@ export class FlightSearchResultDto extends PickType(FlightResponseDto, [
     description: 'Selectable cabins with enough seats.',
   })
   cabins: FlightSearchCabinDto[];
+
+  @ApiPropertyOptional({
+    type: FlightSearchOneWayFareDto,
+    description:
+      'The fare and cabin used for a price-filtered or price-sorted result.',
+  })
+  searchFare?: FlightSearchOneWayFareDto;
+
+  @ApiPropertyOptional({
+    example: 315,
+    description: 'Elapsed flight time in minutes when sorting by duration.',
+  })
+  durationMinutes?: number;
 }
 
 export class FlightSearchPageDto {
@@ -216,6 +328,20 @@ class FlightSearchPairDto {
 
   @ApiProperty({ type: FlightSearchResultDto })
   return: FlightSearchResultDto;
+
+  @ApiPropertyOptional({
+    type: FlightSearchPairFareDto,
+    description:
+      'The combined fare and cabin IDs used for a price-filtered or price-sorted pair.',
+  })
+  searchFare?: FlightSearchPairFareDto;
+
+  @ApiPropertyOptional({
+    example: 615,
+    description:
+      'Combined flight time in minutes, excluding the stay, when sorting by duration.',
+  })
+  durationMinutes?: number;
 }
 
 export class RoundTripFlightSearchPageDto extends OmitType(

@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { DateTime } from 'luxon';
 import { Model, Types } from 'mongoose';
@@ -11,12 +12,22 @@ import { Airline } from '../airlines/schemas/airline.schema';
 import { APP_CONSTANTS } from '../common/constants/app.constants';
 import { CabinClass, FlightStatus } from '../common/enums';
 import { Airport } from '../reference-data/schemas/reference-data.schema';
+import {
+  FlightSearchSortBy,
+  FlightSearchSortOrder,
+} from './dto/search-flights.dto';
 import type {
   FlightSearchPageDto,
   FlightSearchResultDto,
   RoundTripFlightSearchPageDto,
   SearchFlightsDto,
 } from './dto/search-flights.dto';
+import {
+  FLIGHT_PRICE_MINOR_UNITS,
+  flightSearchFareStages,
+  isFlightSearchPrice,
+} from './flight-search-price.util';
+import type { FlightSearchPriceCriteria } from './flight-search-price.util';
 import { Flight } from './schemas/flight.schema';
 
 // ITN-26 already calls search with a destination airport or first-city key.
@@ -54,13 +65,20 @@ type FlightRow = Pick<
   cabins: FlightSearchResultDto['cabins'];
 };
 
-type FlightPairRow = FlightRow & { returnLeg: FlightRow };
+type SelectedFare = { amountMinor: number; cabinId: string };
+type SearchMetrics<TFare> = { searchFare?: TFare; searchDurationMs?: number };
+type RankedFlightRow = FlightRow & SearchMetrics<SelectedFare>;
+type FlightPairRow = FlightRow &
+  SearchMetrics<SelectedFare & { returnCabinId: string }> & {
+    returnLeg: FlightRow;
+  };
 type SearchFacet<T> = { data: T[]; count: { total: number }[] };
 type LegStage = Exclude<PipelineStage, PipelineStage.Merge | PipelineStage.Out>;
 
 interface SeatFilter {
   seats: number;
   cabinClass?: string;
+  priceCurrency?: string;
   now: Date;
 }
 
@@ -70,6 +88,7 @@ export class FlightSearchService {
     @InjectModel(Flight.name) private readonly flights: Model<Flight>,
     @InjectModel(Airport.name) private readonly airports: Model<Airport>,
     @InjectModel(Airline.name) private readonly airlines: Model<Airline>,
+    private readonly config: ConfigService,
   ) {}
 
   async search(query: ItineraryFlightSearch): Promise<FlightSearchPageDto>;
@@ -105,12 +124,22 @@ export class FlightSearchService {
     ) {
       throw new BadRequestException('Unknown cabin class');
     }
+    const options = 'destinationCity' in query ? undefined : query;
+    const sortBy = options?.sortBy ?? FlightSearchSortBy.DEPARTURE_TIME;
+    const order = options?.order ?? FlightSearchSortOrder.ASC;
+    const direction = order === FlightSearchSortOrder.DESC ? -1 : 1;
+    const price = this.priceCriteria(options);
 
     const { origin, destinations } = await this.resolveAirports(query);
     if (destinations.length === 0) {
       return { data: [], page, limit, total: 0, totalPages: 0 };
     }
-    const filter = { seats, cabinClass, now: new Date(Date.now()) };
+    const filter = {
+      seats,
+      cabinClass,
+      priceCurrency: price?.currency,
+      now: new Date(Date.now()),
+    };
     const outbound = this.eligibleLeg(
       origin._id,
       destinations.map((airport) => airport._id),
@@ -140,13 +169,9 @@ export class FlightSearchService {
             },
           },
           { $unwind: '$returnLeg' },
+          ...this.rankingStages(sortBy, price, true),
         ],
-        {
-          departureTime: 1,
-          _id: 1,
-          'returnLeg.departureTime': 1,
-          'returnLeg._id': 1,
-        },
+        this.sortKeys(sortBy, direction, true),
         page,
       );
       return {
@@ -154,6 +179,19 @@ export class FlightSearchService {
         data: result.data.map((flight) => ({
           outbound: this.toResult(flight, origin, destination),
           return: this.toResult(flight.returnLeg, destination, origin),
+          ...(price &&
+            flight.searchFare && {
+              searchFare: {
+                amount:
+                  flight.searchFare.amountMinor / FLIGHT_PRICE_MINOR_UNITS,
+                currency: price.currency,
+                outboundCabinId: flight.searchFare.cabinId,
+                returnCabinId: flight.searchFare.returnCabinId,
+              },
+            }),
+          ...(flight.searchDurationMs !== undefined && {
+            durationMinutes: flight.searchDurationMs / 60_000,
+          }),
         })),
       };
     }
@@ -161,18 +199,125 @@ export class FlightSearchService {
     const airportsById = new Map(
       destinations.map((airport) => [String(airport._id), airport]),
     );
-    const result = await this.paginate<FlightRow>(
-      outbound,
-      { departureTime: 1, _id: 1 },
+    const result = await this.paginate<RankedFlightRow>(
+      [...outbound, ...this.rankingStages(sortBy, price, false)],
+      this.sortKeys(sortBy, direction, false),
       page,
     );
     const data = result.data.map((flight) => {
       const destination = airportsById.get(String(flight.arrivalAirportId));
       if (!destination)
         throw new Error('Flight search result has no matching arrival airport');
-      return this.toResult(flight, origin, destination);
+      return {
+        ...this.toResult(flight, origin, destination),
+        ...(price &&
+          flight.searchFare && {
+            searchFare: {
+              amount: flight.searchFare.amountMinor / FLIGHT_PRICE_MINOR_UNITS,
+              currency: price.currency,
+              cabinId: flight.searchFare.cabinId,
+            },
+          }),
+        ...(flight.searchDurationMs !== undefined && {
+          durationMinutes: flight.searchDurationMs / 60_000,
+        }),
+      };
     });
     return { ...result, data };
+  }
+
+  private priceCriteria(
+    query?: SearchFlightsDto,
+  ): FlightSearchPriceCriteria | undefined {
+    const { minPrice, maxPrice, sortBy } = query ?? {};
+    if (
+      (minPrice !== undefined && !isFlightSearchPrice(minPrice)) ||
+      (maxPrice !== undefined && !isFlightSearchPrice(maxPrice))
+    ) {
+      throw new BadRequestException(
+        'Price bounds must be nonnegative amounts with up to two decimal places',
+      );
+    }
+    if (
+      minPrice !== undefined &&
+      maxPrice !== undefined &&
+      minPrice > maxPrice
+    ) {
+      throw new BadRequestException(
+        'minPrice must not be greater than maxPrice',
+      );
+    }
+    if (
+      minPrice === undefined &&
+      maxPrice === undefined &&
+      sortBy !== FlightSearchSortBy.PRICE
+    ) {
+      return undefined;
+    }
+    const currency =
+      this.config.get<string>('PLATFORM_CURRENCY')?.trim().toUpperCase() ||
+      APP_CONSTANTS.PLATFORM_CURRENCY.trim().toUpperCase();
+    return {
+      currency,
+      minMinor:
+        minPrice === undefined
+          ? undefined
+          : Math.round(minPrice * FLIGHT_PRICE_MINOR_UNITS),
+      maxMinor:
+        maxPrice === undefined
+          ? undefined
+          : Math.round(maxPrice * FLIGHT_PRICE_MINOR_UNITS),
+    };
+  }
+
+  private rankingStages(
+    sortBy: FlightSearchSortBy,
+    price: FlightSearchPriceCriteria | undefined,
+    roundTrip: boolean,
+  ): PipelineStage[] {
+    const stages = price ? flightSearchFareStages(price, roundTrip) : [];
+    if (sortBy === FlightSearchSortBy.DURATION) {
+      const outboundDuration = {
+        $subtract: ['$arrivalTime', '$departureTime'],
+      };
+      stages.push({
+        $set: {
+          searchDurationMs: roundTrip
+            ? {
+                $add: [
+                  outboundDuration,
+                  {
+                    $subtract: [
+                      '$returnLeg.arrivalTime',
+                      '$returnLeg.departureTime',
+                    ],
+                  },
+                ],
+              }
+            : outboundDuration,
+        },
+      });
+    }
+    return stages;
+  }
+
+  private sortKeys(
+    sortBy: FlightSearchSortBy,
+    direction: 1 | -1,
+    roundTrip: boolean,
+  ): PipelineStage.Sort['$sort'] {
+    return {
+      ...(sortBy === FlightSearchSortBy.PRICE && {
+        'searchFare.amountMinor': direction,
+      }),
+      ...(sortBy === FlightSearchSortBy.DURATION && {
+        searchDurationMs: direction,
+      }),
+      departureTime:
+        sortBy === FlightSearchSortBy.DEPARTURE_TIME ? direction : 1,
+      _id: 1,
+      ...(roundTrip && { 'returnLeg.departureTime': 1, 'returnLeg._id': 1 }),
+    };
   }
 
   private validateDate(
@@ -237,7 +382,7 @@ export class FlightSearchService {
     origin: Types.ObjectId,
     destinations: Types.ObjectId[],
     localDate: string,
-    { seats, cabinClass, now }: SeatFilter,
+    { seats, cabinClass, priceCurrency, now }: SeatFilter,
     pairWithOutbound = false,
   ): LegStage[] {
     return [
@@ -297,6 +442,9 @@ export class FlightSearchService {
                   ...(cabinClass === undefined
                     ? []
                     : [{ $eq: ['$$cabin.cabinClass', cabinClass] }]),
+                  ...(priceCurrency === undefined
+                    ? []
+                    : [{ $eq: ['$$cabin.currency', priceCurrency] }]),
                 ],
               },
             },

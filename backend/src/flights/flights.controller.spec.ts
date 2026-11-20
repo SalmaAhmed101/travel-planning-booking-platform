@@ -972,7 +972,7 @@ describe('Flights HTTP endpoints', () => {
       { passengers: undefined },
       { page: 0 },
       { cabinClass: 'UNKNOWN' },
-      { minPrice: 20 },
+      { maxDuration: 20 },
     ])('rejects invalid or out-of-scope public filters %j', async (invalid) => {
       await search({ ...query, ...invalid }).expect(400);
       expect(aggregateSearch).not.toHaveBeenCalled();
@@ -1038,8 +1038,9 @@ describe('Flights HTTP endpoints', () => {
       const operation = spec.paths[searchPath]?.get;
       expect(operation?.summary).toContain('FLT-11');
       expect(operation?.summary).toContain('FLT-12');
+      expect(operation?.summary).toContain('FLT-15');
       expect(operation?.security).toBeUndefined();
-      expect(operation?.parameters).toHaveLength(10);
+      expect(operation?.parameters).toHaveLength(14);
       expect(operation?.parameters).toEqual(
         expect.arrayContaining(
           [
@@ -1052,6 +1053,10 @@ describe('Flights HTTP endpoints', () => {
             'children',
             'infants',
             'cabinClass',
+            'minPrice',
+            'maxPrice',
+            'sortBy',
+            'order',
             'page',
           ].map((name) => expect.objectContaining({ name, in: 'query' })),
         ),
@@ -1067,6 +1072,205 @@ describe('Flights HTTP endpoints', () => {
             },
           },
         },
+      });
+    });
+
+    describe('FLT-15 search fare and sorting', () => {
+      const resultFare = { amountMinor: 24950, cabinId: cabin.id };
+
+      function stages() {
+        return aggregateSearch.mock.calls[0][0] as PipelineStage[];
+      }
+
+      it('selects an eligible cabin inside both inclusive bounds before pagination', async () => {
+        aggregateSearch.mockResolvedValue([
+          {
+            data: [{ ...flightRow, searchFare: resultFare }],
+            count: [{ total: 1 }],
+          },
+        ]);
+        const { body } = await search({
+          ...query,
+          minPrice: 249.5,
+          maxPrice: 249.5,
+          sortBy: 'price',
+        }).expect(200);
+
+        expect(body.data[0].searchFare).toEqual({
+          amount: 249.5,
+          currency: 'USD',
+          cabinId: cabin.id,
+        });
+        const pipeline = stages();
+        const availableCabins = pipeline.findIndex(
+          (stage) => '$match' in stage && 'cabins.0' in stage.$match,
+        );
+        const priceStage = pipeline.findIndex(
+          (stage) => '$set' in stage && 'searchFare' in stage.$set,
+        );
+        expect(availableCabins).toBeGreaterThan(0);
+        expect(priceStage).toBeGreaterThan(availableCabins);
+        expect(pipeline[availableCabins - 1]).toMatchObject({
+          $set: {
+            cabins: {
+              $filter: {
+                cond: {
+                  $and: [
+                    { $gte: ['$$cabin.availableSeats', 2] },
+                    { $eq: ['$$cabin.currency', 'USD'] },
+                  ],
+                },
+              },
+            },
+          },
+        });
+        expect(pipeline[priceStage]).toMatchObject({
+          $set: {
+            searchFare: {
+              $reduce: {
+                input: {
+                  $filter: {
+                    input: { $map: { input: '$cabins' } },
+                    cond: {
+                      $and: [
+                        { $gte: ['$$fare.amountMinor', 24950] },
+                        { $lte: ['$$fare.amountMinor', 24950] },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+        });
+        expect(pipeline[priceStage + 1]).toEqual({
+          $match: { 'searchFare.amountMinor': { $exists: true } },
+        });
+      });
+
+      it.each([
+        [
+          'price',
+          'desc',
+          { 'searchFare.amountMinor': -1, departureTime: 1, _id: 1 },
+        ],
+        ['duration', 'asc', { searchDurationMs: 1, departureTime: 1, _id: 1 }],
+        ['departureTime', 'desc', { departureTime: -1, _id: 1 }],
+      ])(
+        'applies %s %s sorting before skipping a page with stable ties',
+        async (sortBy, order, sort) => {
+          await search({ ...query, sortBy, order, page: 2 }).expect(200);
+          const pipeline = stages();
+          expect(pipeline.at(-1)).toEqual({
+            $facet: {
+              data: [{ $sort: sort }, { $skip: 10 }, { $limit: 10 }],
+              count: [{ $count: 'total' }],
+            },
+          });
+          if (sortBy === 'duration') {
+            expect(pipeline).toContainEqual({
+              $set: {
+                searchDurationMs: {
+                  $subtract: ['$arrivalTime', '$departureTime'],
+                },
+              },
+            });
+          }
+        },
+      );
+
+      it('filters a combined fare and sorts by the elapsed time of both flights', async () => {
+        const returnCabinId = new Types.ObjectId().toHexString();
+        aggregateSearch.mockResolvedValue([
+          {
+            data: [
+              {
+                ...flightRow,
+                returnLeg: { ...flightRow, _id: new Types.ObjectId() },
+                searchFare: {
+                  amountMinor: 50000,
+                  cabinId: cabin.id,
+                  returnCabinId,
+                },
+                searchDurationMs: 35_400_000,
+              },
+            ],
+            count: [{ total: 1 }],
+          },
+        ]);
+        const { body } = await search({
+          ...query,
+          returnDate: '2027-07-04',
+          minPrice: 500,
+          maxPrice: 500,
+          sortBy: 'duration',
+        }).expect(200);
+
+        expect(body.data[0]).toMatchObject({
+          searchFare: {
+            amount: 500,
+            currency: 'USD',
+            outboundCabinId: cabin.id,
+            returnCabinId,
+          },
+          durationMinutes: 590,
+        });
+        expect(body.data[0].outbound).not.toHaveProperty('searchFare');
+        expect(body.data[0].return).not.toHaveProperty('durationMinutes');
+        const pipeline = stages();
+        const pairStage = pipeline.findIndex(
+          (stage) => '$unwind' in stage && stage.$unwind === '$returnLeg',
+        );
+        expect(pairStage).toBeGreaterThan(0);
+        expect(pipeline[pairStage + 1]).toMatchObject({
+          $set: {
+            searchFare: {
+              $reduce: {
+                input: {
+                  $filter: {
+                    input: { $reduce: { input: '$cabins' } },
+                    cond: {
+                      $and: [
+                        { $gte: ['$$fare.amountMinor', 50000] },
+                        { $lte: ['$$fare.amountMinor', 50000] },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+        });
+        expect(pipeline).toContainEqual({
+          $set: {
+            searchDurationMs: {
+              $add: [
+                { $subtract: ['$arrivalTime', '$departureTime'] },
+                {
+                  $subtract: [
+                    '$returnLeg.arrivalTime',
+                    '$returnLeg.departureTime',
+                  ],
+                },
+              ],
+            },
+          },
+        });
+      });
+
+      it.each([
+        { minPrice: 200, maxPrice: 100 },
+        { minPrice: -1 },
+        { minPrice: '' },
+        { maxPrice: 249.501 },
+        { maxPrice: 1e-7 },
+        { maxPrice: 1e15 },
+        { maxPrice: 'Infinity' },
+        { sortBy: 'arrivalTime' },
+        { order: 'up' },
+      ])('rejects invalid price bounds or sort options %j', async (invalid) => {
+        await search({ ...query, ...invalid }).expect(400);
+        expect(aggregateSearch).not.toHaveBeenCalled();
       });
     });
 
