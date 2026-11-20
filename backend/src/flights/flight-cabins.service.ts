@@ -16,6 +16,10 @@ import type {
   FlightCabinResponseDto,
   UpdateFlightCabinDto,
 } from './dto/flight-cabin.dto';
+import {
+  effectiveFlightStatus,
+  upcomingScheduledFlight,
+} from './flight-read.util';
 import type { FlightCabin } from './schemas/flight-cabin.schema';
 import { Flight } from './schemas/flight.schema';
 
@@ -52,7 +56,7 @@ export class FlightCabinsService {
         {
           _id: flightId,
           airlineId,
-          status: FlightStatus.SCHEDULED,
+          ...upcomingScheduledFlight(new Date(Date.now())),
           'cabins.cabinClass': { $ne: cabin.cabinClass },
         },
         { $push: { cabins: cabin } },
@@ -133,7 +137,7 @@ export class FlightCabinsService {
         {
           _id: flightId,
           airlineId,
-          status: FlightStatus.SCHEDULED,
+          ...upcomingScheduledFlight(new Date(Date.now())),
           'cabins._id': cabinId,
           ...capacityFilter,
         },
@@ -168,13 +172,16 @@ export class FlightCabinsService {
   ): Promise<Types.ObjectId> {
     const flight = await this.flights
       .findById(flightId)
-      .select('airlineId status')
-      .lean<Pick<Flight, 'airlineId' | 'status'>>()
+      .select('airlineId status departureTime')
+      .lean<Pick<Flight, 'airlineId' | 'status' | 'departureTime'>>()
       .exec();
     if (!flight) throw new NotFoundException('Flight not found');
 
     assertModeratorOf(user, ProviderType.AIRLINE, flight.airlineId);
-    if (flight.status !== FlightStatus.SCHEDULED) {
+    if (
+      effectiveFlightStatus(flight, new Date(Date.now())) !==
+      FlightStatus.SCHEDULED
+    ) {
       throw new ConflictException(
         'Cabins can only be configured on scheduled flights',
       );

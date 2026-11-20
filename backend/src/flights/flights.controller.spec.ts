@@ -46,6 +46,7 @@ import { Airport } from '../reference-data/schemas/reference-data.schema';
 import { User } from '../users/schemas/user.schema';
 import { FlightSearchService } from './flight-search.service';
 import { FlightsModule } from './flights.module';
+import { FlightsService } from './flights.service';
 import { Flight, FlightSchema } from './schemas/flight.schema';
 
 jest.setTimeout(30_000);
@@ -171,6 +172,7 @@ function cookie(user: ReturnType<typeof account>) {
 describe('Flights HTTP endpoints', () => {
   let app: INestApplication<App>;
   let flightSearch: FlightSearchService;
+  let flights: FlightsService;
   const create = jest.fn();
   const createIndexes = jest.fn();
   const airportRows = jest.fn();
@@ -314,6 +316,7 @@ describe('Flights HTTP endpoints', () => {
 
     emitCancellation = jest.spyOn(module.get(EventEmitter2), 'emitAsync');
     flightSearch = module.get(FlightSearchService);
+    flights = module.get(FlightsService);
     app = module.createNestApplication();
     app.setGlobalPrefix('api');
     app.use(cookieParser());
@@ -534,7 +537,7 @@ describe('Flights HTTP endpoints', () => {
           arrivalAirportId: arrId,
           departureTime: {
             $eq: existingFlight.departureTime,
-            $gte: new Date(Date.now()),
+            $gt: new Date(Date.now()),
           },
           arrivalTime: existingFlight.arrivalTime,
           departureLocalDate: existingFlight.departureLocalDate,
@@ -764,7 +767,7 @@ describe('Flights HTTP endpoints', () => {
           _id: flightId,
           airlineId,
           status: FlightStatus.SCHEDULED,
-          departureTime: { $gte: new Date(Date.now()) },
+          departureTime: { $gt: new Date(Date.now()) },
         },
         { $set: { status: FlightStatus.CANCELLED } },
         { returnDocument: 'after', runValidators: true },
@@ -1713,6 +1716,106 @@ describe('Flights HTTP endpoints', () => {
     });
   });
 
+  describe('FLT-30 departure cutoff', () => {
+    const moderator = {
+      ...assigned,
+      id: assigned._id.toHexString(),
+      providerId: airlineId.toHexString(),
+    };
+    const departureAt = existingFlight.departureTime.getTime();
+    const originalActivity = assigned.lastActivityAt;
+
+    beforeEach(() => {
+      assigned.lastActivityAt = new Date(departureAt - 1);
+    });
+
+    afterEach(() => {
+      assigned.lastActivityAt = originalActivity;
+      jest.mocked(Date.now).mockReturnValue(Date.parse('2026-12-01T00:00:00Z'));
+    });
+
+    it.each([
+      [-1, FlightStatus.SCHEDULED],
+      [0, FlightStatus.DEPARTED],
+      [1, FlightStatus.DEPARTED],
+    ])('derives effective status at offset %i ms', async (offset, status) => {
+      jest.mocked(Date.now).mockReturnValue(departureAt + offset);
+      await expect(
+        flights.findAssignedFlight(flightId, moderator),
+      ).resolves.toMatchObject({ status });
+      expect(existingFlight.status).toBe(FlightStatus.SCHEDULED);
+    });
+
+    it('preserves a cancellation after departure', async () => {
+      jest.mocked(Date.now).mockReturnValue(departureAt + 1);
+      findFlight.mockResolvedValue({
+        ...existingFlight,
+        status: FlightStatus.CANCELLED,
+      });
+      await expect(
+        flights.findAssignedFlight(flightId, moderator),
+      ).resolves.toMatchObject({
+        status: FlightStatus.CANCELLED,
+      });
+    });
+
+    it.each([0, 1])(
+      'rejects all moderator writes at offset %i ms',
+      async (offset) => {
+        jest.mocked(Date.now).mockReturnValue(departureAt + offset);
+        const auth = cookie(assigned);
+        await request(app.getHttpServer())
+          .patch(flightPath)
+          .set('Cookie', auth)
+          .send({ arrivalDateTime: '2027-07-01T18:00:00' })
+          .expect(409);
+        await request(app.getHttpServer())
+          .post(cancelPath)
+          .set('Cookie', auth)
+          .send({ confirm: true })
+          .expect(409);
+        await request(app.getHttpServer())
+          .post(cabinsPath)
+          .set('Cookie', auth)
+          .send(cabinPayload)
+          .expect(409);
+        await request(app.getHttpServer())
+          .patch(cabinPath)
+          .set('Cookie', auth)
+          .send({ price: 300 })
+          .expect(409);
+        expect(writeSchedule).not.toHaveBeenCalled();
+        expect(writeCancellation).not.toHaveBeenCalled();
+        expect(writeCabins).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rechecks the old departure at write time after an earlier lookup', async () => {
+      jest.mocked(Date.now).mockReturnValue(departureAt - 1);
+      const auth = cookie(assigned);
+      airportRows.mockImplementation(async () => {
+        jest.mocked(Date.now).mockReturnValue(departureAt);
+        return rowFixtures;
+      });
+      writeSchedule.mockResolvedValue(null);
+      await request(app.getHttpServer())
+        .patch(flightPath)
+        .set('Cookie', auth)
+        .send({ departureDateTime: '2027-07-01T15:00:00' })
+        .expect(409);
+      expect(writeSchedule).toHaveBeenCalledWith(
+        expect.objectContaining({
+          departureTime: {
+            $eq: existingFlight.departureTime,
+            $gt: existingFlight.departureTime,
+          },
+        }),
+        expect.anything(),
+        expect.anything(),
+      );
+    });
+  });
+
   describe('FLT-29 flight bookings and passenger export', () => {
     const listPath = flightPath + '/bookings';
     const exportPath = flightPath + '/passengers/export';
@@ -2298,6 +2401,7 @@ describe('Flights HTTP endpoints', () => {
           _id: flightId,
           airlineId,
           status: FlightStatus.SCHEDULED,
+          departureTime: { $gt: new Date(Date.now()) },
           'cabins.cabinClass': { $ne: CabinClass.ECONOMY },
         },
         {
@@ -2343,6 +2447,7 @@ describe('Flights HTTP endpoints', () => {
           _id: flightId,
           airlineId,
           status: FlightStatus.SCHEDULED,
+          departureTime: { $gt: new Date(Date.now()) },
           'cabins._id': cabinId,
         },
         { $set: { 'cabins.$.price': 279.99 } },
