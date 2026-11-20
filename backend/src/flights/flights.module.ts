@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AirlinesModule } from '../airlines/airlines.module';
+import { Airline, AirlineSchema } from '../airlines/schemas/airline.schema';
 import {
   FlightBooking,
   FlightBookingSchema,
@@ -10,9 +11,10 @@ import {
   Airport,
   AirportSchema,
 } from '../reference-data/schemas/reference-data.schema';
-import { FlightSearchService } from './flight-search.service';
 import { FlightCabinsController } from './flight-cabins.controller';
 import { FlightCabinsService } from './flight-cabins.service';
+import { FlightSearchController } from './flight-search.controller';
+import { FlightSearchService } from './flight-search.service';
 import { FlightsController } from './flights.controller';
 import { FlightsService } from './flights.service';
 import { Flight, FlightSchema } from './schemas/flight.schema';
@@ -24,10 +26,15 @@ import { Flight, FlightSchema } from './schemas/flight.schema';
     MongooseModule.forFeature([
       { name: Flight.name, schema: FlightSchema },
       { name: Airport.name, schema: AirportSchema },
+      { name: Airline.name, schema: AirlineSchema },
       { name: FlightBooking.name, schema: FlightBookingSchema },
     ]),
   ],
-  controllers: [FlightsController, FlightCabinsController],
+  controllers: [
+    FlightsController,
+    FlightCabinsController,
+    FlightSearchController,
+  ],
   providers: [FlightSearchService, FlightsService, FlightCabinsService],
   exports: [FlightSearchService],
 })

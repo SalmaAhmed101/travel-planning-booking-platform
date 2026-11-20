@@ -1401,3 +1401,39 @@ and booking notifications on isolated MongoDB Atlas, observed one hold
 release call and one mocked full-refund call, and captured the Swagger 200
 response with the persisted CANCELLED status.
 ================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-11
+Prompt:
+Implement **FLT-11 — Flight search** for Member 3 of the Travel Planning and Booking Platform. Add **`GET /api/flights/search`** and reuse the existing `FlightSearchService` if present.
+
+### 1. Confirm the search contract
+
+Read the FLT-11 workbook entry and inspect the existing flight, cabin, airport, and airline models. Confirm the required query parameters, response fields, access rules, and any pagination or default ordering the project specifies. Inspect the flight-search interface already used by Member 6’s itineraries and preserve compatibility. If a material business rule is missing, flag it before fixing the API contract.
+
+### 2. Implement the search
+
+- **Match the route and departure date.** Validate airport references and date input using the existing conventions. Apply the workbook’s date semantics. If it specifies the origin airport’s local departure day, reuse FLT-03’s `departureLocalDate` field where appropriate. A flight can depart on one date locally and the previous date in UTC.
+- **Return eligible flights only.** Apply the required status and departure-time rules. Exclude flights belonging to deactivated airlines, even when those flights were created successfully while the airline was inactive.
+- **Calculate availability by cabin.** Use **total seats − booked seats − held seats** from the authoritative inventory fields. If the request specifies a seat quantity, a matching cabin must have enough seats on its own. Keep search read-only. If FLT-22’s hold lifecycle isn’t integrated yet, report how the current calculation behaves and what still needs verification with real holds.
+- **Keep the scope to FLT-11.** Use the existing response conventions and document the actual query parameters and results in Swagger. Round-trip logic, additional cabin/passenger filters, and price filtering or sorting belong to FLT-12 and FLT-15 unless the workbook explicitly includes a rule in FLT-11.
+
+### 3. Verify and hand off
+
+Test matching flights, no matches, invalid filters, inactive airlines, cancelled flights, and cabin availability with booked and held seats. Include a date-boundary case where the origin-local date differs from the UTC date. If the endpoint accepts seat quantity, test both exact capacity and one seat short. Verify that the existing itineraries consumer still works.
+
+Run the relevant tests, build, lint, and `git diff --check`. Give me exact Swagger steps and query values to search for a flight I created in FLT-03 and configured in FLT-04. I need a screenshot of the actual **`200` Server response** showing the matching flight and its cabin availability.
+
+Keep changes within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the implemented search rules, the tests actually run, and any remaining integration dependencies.
+
+
+How the output was used:
+Used to implement public one-way IATA flight search, origin-local dates,
+read-only cabin availability, and paginated results. Preserved the existing
+ITN-26 search adapter and documented the public request and response in Swagger.
+Ran 194 targeted tests, the backend build, lint, formatting, and Git diff
+checks. Verified the origin-local date boundary, cabin seat thresholds,
+eligibility filtering, pagination, and the real ITN-26 endpoint on isolated
+MongoDB Atlas. Captured the actual guest Swagger 200 response.
+================================================

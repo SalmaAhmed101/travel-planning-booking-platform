@@ -31,11 +31,16 @@ import {
   FlightStatus,
   ProviderType,
   Role,
+  Visibility,
 } from '../common/enums';
+import type { HotelSearchService } from '../hotels/hotel-search.service';
+import { ItineraryLookupsService } from '../itineraries/itinerary-lookups.service';
+import type { ItinerariesService } from '../itineraries/itineraries.service';
 import { Notification } from '../notifications/schemas/notification.schema';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Airport } from '../reference-data/schemas/reference-data.schema';
 import { User } from '../users/schemas/user.schema';
+import { FlightSearchService } from './flight-search.service';
 import { FlightsModule } from './flights.module';
 import { Flight, FlightSchema } from './schemas/flight.schema';
 
@@ -45,6 +50,7 @@ const airlineId = new Types.ObjectId();
 const depId = new Types.ObjectId();
 const arrId = new Types.ObjectId();
 const path = '/api/flights';
+const searchPath = `${path}/search`;
 const flightId = new Types.ObjectId();
 const flightPath = `${path}/${flightId.toHexString()}`;
 const cancelPath = `${flightPath}/cancel`;
@@ -67,9 +73,27 @@ const payload = {
   arrivalDateTime: '2027-07-01T17:20:00',
 };
 const rowFixtures = [
-  { _id: depId, time_zone: 'Africa/Cairo' },
-  { _id: arrId, time_zone: 'Europe/London' },
-  { _id: alternativeAirportId, time_zone: 'Asia/Dubai' },
+  {
+    _id: depId,
+    time_zone: 'Africa/Cairo',
+    iata_code: 'CAI',
+    name: 'Cairo International Airport',
+    city_id: 'cairo',
+  },
+  {
+    _id: arrId,
+    time_zone: 'Europe/London',
+    iata_code: 'LHR',
+    name: 'Heathrow Airport',
+    city_id: 'london',
+  },
+  {
+    _id: alternativeAirportId,
+    time_zone: 'Asia/Dubai',
+    iata_code: 'DXB',
+    name: 'Dubai International Airport',
+    city_id: 'dubai',
+  },
 ];
 const existingFlight = {
   _id: flightId,
@@ -142,9 +166,12 @@ function cookie(user: ReturnType<typeof account>) {
 
 describe('Flights HTTP endpoints', () => {
   let app: INestApplication<App>;
+  let flightSearch: FlightSearchService;
   const create = jest.fn();
   const createIndexes = jest.fn();
   const airportRows = jest.fn();
+  const airportFilter = jest.fn();
+  const aggregateSearch = jest.fn();
   const findAirline = jest.fn();
   const findFlight = jest.fn();
   const writeCabins = jest.fn();
@@ -194,19 +221,23 @@ describe('Flights HTTP endpoints', () => {
       ],
     })
       .overrideProvider(getModelToken(Airline.name))
-      .useValue({})
+      .useValue({ collection: { name: 'airlines' } })
       .overrideProvider(AirlinesService)
       .useValue({ findOne: findAirline })
       .overrideProvider(getModelToken(Airport.name))
       .useValue({
-        find: () => ({
-          select: () => ({ lean: () => ({ exec: airportRows }) }),
-        }),
+        find: (filter: object) => {
+          airportFilter(filter);
+          return projectedQuery(airportRows);
+        },
       })
       .overrideProvider(getModelToken(Flight.name))
       .useValue({
         create,
         createIndexes,
+        aggregate: (pipeline: unknown[]) => ({
+          exec: () => aggregateSearch(pipeline),
+        }),
         findById: () => projectedQuery(findFlight),
         findOneAndUpdate: (
           filter: unknown,
@@ -236,6 +267,7 @@ describe('Flights HTTP endpoints', () => {
       .compile();
 
     emitCancellation = jest.spyOn(module.get(EventEmitter2), 'emitAsync');
+    flightSearch = module.get(FlightSearchService);
     app = module.createNestApplication();
     app.setGlobalPrefix('api');
     app.use(cookieParser());
@@ -261,6 +293,8 @@ describe('Flights HTTP endpoints', () => {
         async (values: Partial<Flight>) => new FlightDocument(values),
       );
     airportRows.mockReset().mockResolvedValue(rowFixtures);
+    airportFilter.mockReset();
+    aggregateSearch.mockReset().mockResolvedValue([{ data: [], count: [] }]);
     findAirline
       .mockReset()
       .mockResolvedValue({ id: airlineId.toHexString(), isActive: true });
@@ -818,6 +852,203 @@ describe('Flights HTTP endpoints', () => {
         properties: {
           confirm: { type: 'boolean', example: true },
           reason: { type: 'string', maxLength: 500 },
+        },
+      });
+    });
+  });
+
+  describe('FLT-11 flight search', () => {
+    const query = {
+      origin: 'DXB',
+      destination: 'LHR',
+      departureDate: '2027-07-01',
+      passengers: 2,
+    };
+    const cabin = {
+      id: cabinId.toHexString(),
+      cabinClass: CabinClass.ECONOMY,
+      availableSeats: 2,
+      price: cabinPayload.price,
+      currency: 'USD',
+    };
+    const flightRow = {
+      ...existingFlight,
+      departureAirportId: alternativeAirportId,
+      departureTime: new Date('2027-06-30T20:05:00Z'),
+      arrivalTime: new Date('2027-06-30T23:15:00Z'),
+      airline: { name: 'Example Airlines', code: 'M3' },
+      cabins: [cabin],
+    };
+    const search = (filters: object) =>
+      request(app.getHttpServer()).get(searchPath).query(filters);
+
+    it('lets a guest search by origin-local date and returns the matching cabin', async () => {
+      aggregateSearch.mockResolvedValue([
+        { data: [flightRow], count: [{ total: 1 }] },
+      ]);
+      const { body } = await search({ ...query, origin: ' dxb ' }).expect(200);
+
+      expect(body).toMatchObject({
+        page: 1,
+        limit: 10,
+        total: 1,
+        totalPages: 1,
+        data: [
+          {
+            id: flightId.toHexString(),
+            airline: flightRow.airline,
+            departureAirport: { iataCode: 'DXB', timeZone: 'Asia/Dubai' },
+            arrivalAirport: { iataCode: 'LHR', timeZone: 'Europe/London' },
+            departureTime: '2027-06-30T20:05:00.000Z',
+            departureLocalDate: '2027-07-01',
+            departureLocalTime: '2027-07-01T00:05:00+04:00',
+            arrivalLocalTime: '2027-07-01T00:15:00+01:00',
+            cabins: [cabin],
+          },
+        ],
+      });
+      const pipeline = aggregateSearch.mock.calls[0][0];
+      expect(pipeline[0]).toEqual({
+        $match: {
+          departureAirportId: alternativeAirportId,
+          arrivalAirportId: { $in: [arrId] },
+          departureLocalDate: '2027-07-01',
+          status: FlightStatus.SCHEDULED,
+          departureTime: { $gt: new Date(Date.now()) },
+        },
+      });
+      expect(pipeline).toContainEqual({
+        $lookup: expect.objectContaining({
+          from: 'airlines',
+          pipeline: expect.arrayContaining([{ $match: { isActive: true } }]),
+        }),
+      });
+      expect(pipeline).toContainEqual({ $unwind: '$airline' });
+      expect(pipeline).toContainEqual({
+        $set: {
+          cabins: {
+            $filter: {
+              input: '$cabins',
+              as: 'cabin',
+              cond: { $and: [{ $gte: ['$$cabin.availableSeats', 2] }] },
+            },
+          },
+        },
+      });
+    });
+
+    it('preserves an empty page and supports signed-in travelers', async () => {
+      const { body } = await search({ ...query, page: 2 })
+        .set('Cookie', cookie(traveler))
+        .expect(200);
+      expect(body).toEqual({
+        data: [],
+        page: 2,
+        limit: 10,
+        total: 0,
+        totalPages: 0,
+      });
+      expect(aggregateSearch.mock.calls[0][0]).toContainEqual({
+        $facet: {
+          data: [
+            { $sort: { departureTime: 1, _id: 1 } },
+            { $skip: 10 },
+            { $limit: 10 },
+          ],
+          count: [{ $count: 'total' }],
+        },
+      });
+    });
+
+    it.each([
+      { origin: 'DXBA' },
+      { destination: 'DXB' },
+      { departureDate: '2027-02-29' },
+      { departureDate: '2027-07-01T00:00:00Z' },
+      { passengers: 0 },
+      { passengers: 1.5 },
+      { passengers: undefined },
+      { page: 0 },
+      { cabinClass: CabinClass.ECONOMY },
+      { minPrice: 20 },
+    ])('rejects invalid or out-of-scope public filters %j', async (invalid) => {
+      await search({ ...query, ...invalid }).expect(400);
+      expect(aggregateSearch).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when a well-formed airport code is absent from reference data', async () => {
+      await search({ ...query, destination: 'ZZZ' }).expect(404);
+      expect(aggregateSearch).not.toHaveBeenCalled();
+    });
+
+    it('accepts the actual ITN-26 city lookup and only counts passengers occupying seats', async () => {
+      const id = new Types.ObjectId();
+      const getOwned = jest.fn().mockResolvedValue({
+        _id: id,
+        startDate: '2027-07-01',
+        visibility: Visibility.PRIVATE,
+        days: [{ _id: new Types.ObjectId(), city: 'london' }],
+      });
+      const lookups = new ItineraryLookupsService(
+        { getOwned } as unknown as ItinerariesService,
+        {} as HotelSearchService,
+        flightSearch,
+      );
+      aggregateSearch.mockResolvedValue([
+        { data: [flightRow], count: [{ total: 1 }] },
+      ]);
+
+      const result = await lookups.flights(id, traveler._id.toHexString(), {
+        origin: 'DXB',
+        adults: 1,
+        children: 1,
+        infants: 1,
+        cabinClass: CabinClass.ECONOMY,
+      });
+
+      expect(airportFilter).toHaveBeenCalledWith({
+        $or: [{ iata_code: 'DXB' }, { city_id: 'london' }],
+      });
+      expect(result.results.data[0].id).toBe(flightId.toHexString());
+      expect(aggregateSearch.mock.calls[0][0]).toContainEqual({
+        $set: {
+          cabins: {
+            $filter: {
+              input: '$cabins',
+              as: 'cabin',
+              cond: {
+                $and: [
+                  { $gte: ['$$cabin.availableSeats', 2] },
+                  { $eq: ['$$cabin.cabinClass', CabinClass.ECONOMY] },
+                ],
+              },
+            },
+          },
+        },
+      });
+    });
+
+    it('documents only the public search filters and response in Swagger', () => {
+      const spec = SwaggerModule.createDocument(
+        app,
+        new DocumentBuilder().build(),
+      );
+      const operation = spec.paths[searchPath]?.get;
+      expect(operation?.summary).toContain('FLT-11');
+      expect(operation?.security).toBeUndefined();
+      expect(operation?.parameters).toHaveLength(5);
+      expect(operation?.parameters).toEqual(
+        expect.arrayContaining(
+          ['origin', 'destination', 'departureDate', 'passengers', 'page'].map(
+            (name) => expect.objectContaining({ name, in: 'query' }),
+          ),
+        ),
+      );
+      expect(operation?.responses['200']).toMatchObject({
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/FlightSearchPageDto' },
+          },
         },
       });
     });
