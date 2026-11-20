@@ -6,6 +6,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { DateTime } from 'luxon';
 import { Model, Types } from 'mongoose';
+import type { PipelineStage } from 'mongoose';
 import { Airline } from '../airlines/schemas/airline.schema';
 import { APP_CONSTANTS } from '../common/constants/app.constants';
 import { CabinClass, FlightStatus } from '../common/enums';
@@ -13,6 +14,7 @@ import { Airport } from '../reference-data/schemas/reference-data.schema';
 import type {
   FlightSearchPageDto,
   FlightSearchResultDto,
+  RoundTripFlightSearchPageDto,
   SearchFlightsDto,
 } from './dto/search-flights.dto';
 import { Flight } from './schemas/flight.schema';
@@ -52,7 +54,15 @@ type FlightRow = Pick<
   cabins: FlightSearchResultDto['cabins'];
 };
 
-type SearchFacet = { data: FlightRow[]; count: { total: number }[] };
+type FlightPairRow = FlightRow & { returnLeg: FlightRow };
+type SearchFacet<T> = { data: T[]; count: { total: number }[] };
+type LegStage = Exclude<PipelineStage, PipelineStage.Merge | PipelineStage.Out>;
+
+interface SeatFilter {
+  seats: number;
+  cabinClass?: string;
+  now: Date;
+}
 
 @Injectable()
 export class FlightSearchService {
@@ -62,19 +72,18 @@ export class FlightSearchService {
     @InjectModel(Airline.name) private readonly airlines: Model<Airline>,
   ) {}
 
+  async search(query: ItineraryFlightSearch): Promise<FlightSearchPageDto>;
+  async search(
+    query: SearchFlightsDto,
+  ): Promise<FlightSearchPageDto | RoundTripFlightSearchPageDto>;
   async search(
     query: SearchFlightsDto | ItineraryFlightSearch,
-  ): Promise<FlightSearchPageDto> {
+  ): Promise<FlightSearchPageDto | RoundTripFlightSearchPageDto> {
     const { departureDate } = query;
-    if (
-      !/^\d{4}-\d{2}-\d{2}$/.test(departureDate) ||
-      DateTime.fromISO(departureDate, { zone: 'UTC' }).toISODate() !==
-        departureDate
-    ) {
-      throw new BadRequestException(
-        'departureDate must be a real date in YYYY-MM-DD format',
-      );
-    }
+    const returnDate = 'returnDate' in query ? query.returnDate : undefined;
+    this.validateDate(departureDate, 'departureDate');
+    if (returnDate !== undefined) this.validateDate(returnDate, 'returnDate');
+
     const limit = APP_CONSTANTS.PAGE_SIZE;
     const page = query.page ?? 1;
     const skip = (page - 1) * limit;
@@ -88,15 +97,8 @@ export class FlightSearchService {
       );
     }
 
-    // ITN-26 passengers in the infant category do not occupy seats.
-    const passengers =
-      'passengers' in query ? query.passengers : query.adults + query.children;
-    if (!Number.isSafeInteger(passengers) || passengers < 1) {
-      throw new BadRequestException(
-        'passengers must be a positive whole number',
-      );
-    }
-    const cabinClass = 'cabinClass' in query ? query.cabinClass : undefined;
+    const seats = this.seatsRequired(query);
+    const { cabinClass } = query;
     if (
       cabinClass !== undefined &&
       !Object.values(CabinClass).some((cabin) => cabin === cabinClass)
@@ -105,89 +107,233 @@ export class FlightSearchService {
     }
 
     const { origin, destinations } = await this.resolveAirports(query);
-    const airportsById = new Map(
-      destinations.map((airport) => [String(airport._id), airport]),
-    );
     if (destinations.length === 0) {
       return { data: [], page, limit, total: 0, totalPages: 0 };
     }
-    const [result] = await this.flights
-      .aggregate<SearchFacet>([
-        {
-          $match: {
-            departureAirportId: origin._id,
-            arrivalAirportId: {
-              $in: destinations.map((airport) => airport._id),
-            },
-            departureLocalDate: departureDate,
-            status: FlightStatus.SCHEDULED,
-            departureTime: { $gt: new Date(Date.now()) },
-          },
-        },
-        {
-          $set: {
-            cabins: {
-              $map: {
-                input: { $ifNull: ['$cabins', []] },
-                as: 'cabin',
-                in: {
-                  id: { $toString: '$$cabin._id' },
-                  cabinClass: '$$cabin.cabinClass',
-                  price: '$$cabin.price',
-                  currency: '$$cabin.currency',
-                  availableSeats: {
-                    $subtract: [
-                      '$$cabin.seatCount',
-                      {
-                        $add: [
-                          { $ifNull: ['$$cabin.bookedSeats', 0] },
-                          { $ifNull: ['$$cabin.heldSeats', 0] },
-                        ],
-                      },
-                    ],
-                  },
-                },
+    const filter = { seats, cabinClass, now: new Date(Date.now()) };
+    const outbound = this.eligibleLeg(
+      origin._id,
+      destinations.map((airport) => airport._id),
+      departureDate,
+      filter,
+    );
+    if (returnDate !== undefined) {
+      const [destination] = destinations;
+      const result = await this.paginate<FlightPairRow>(
+        [
+          ...outbound,
+          {
+            $lookup: {
+              from: this.flights.collection.name,
+              let: {
+                outboundArrival: '$arrivalTime',
+                outboundAirline: '$airlineId',
               },
+              pipeline: this.eligibleLeg(
+                destination._id,
+                [origin._id],
+                returnDate,
+                filter,
+                true,
+              ),
+              as: 'returnLeg',
             },
           },
-        },
+          { $unwind: '$returnLeg' },
+        ],
         {
-          $set: {
-            cabins: {
-              $filter: {
-                input: '$cabins',
-                as: 'cabin',
-                cond: {
-                  $and: [
-                    { $gte: ['$$cabin.availableSeats', passengers] },
-                    ...(cabinClass === undefined
-                      ? []
-                      : [{ $eq: ['$$cabin.cabinClass', cabinClass] }]),
+          departureTime: 1,
+          _id: 1,
+          'returnLeg.departureTime': 1,
+          'returnLeg._id': 1,
+        },
+        page,
+      );
+      return {
+        ...result,
+        data: result.data.map((flight) => ({
+          outbound: this.toResult(flight, origin, destination),
+          return: this.toResult(flight.returnLeg, destination, origin),
+        })),
+      };
+    }
+
+    const airportsById = new Map(
+      destinations.map((airport) => [String(airport._id), airport]),
+    );
+    const result = await this.paginate<FlightRow>(
+      outbound,
+      { departureTime: 1, _id: 1 },
+      page,
+    );
+    const data = result.data.map((flight) => {
+      const destination = airportsById.get(String(flight.arrivalAirportId));
+      if (!destination)
+        throw new Error('Flight search result has no matching arrival airport');
+      return this.toResult(flight, origin, destination);
+    });
+    return { ...result, data };
+  }
+
+  private validateDate(
+    value: string,
+    field: 'departureDate' | 'returnDate',
+  ): void {
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+      DateTime.fromISO(value, { zone: 'UTC' }).toISODate() !== value
+    ) {
+      throw new BadRequestException(
+        `${field} must be a real date in YYYY-MM-DD format`,
+      );
+    }
+  }
+
+  private seatsRequired(
+    query: SearchFlightsDto | ItineraryFlightSearch,
+  ): number {
+    const passengers = 'passengers' in query ? query.passengers : undefined;
+    const { adults, children = 0, infants = 0 } = query;
+    if (passengers !== undefined) {
+      if (
+        adults !== undefined ||
+        query.children !== undefined ||
+        query.infants !== undefined
+      ) {
+        throw new BadRequestException(
+          'Use passengers or typed passenger counts, not both',
+        );
+      }
+      if (!Number.isSafeInteger(passengers) || passengers < 1) {
+        throw new BadRequestException(
+          'passengers must be a positive whole number',
+        );
+      }
+      return passengers;
+    }
+
+    if (adults === undefined || !Number.isSafeInteger(adults) || adults < 1) {
+      throw new BadRequestException('Specify passengers or at least one adult');
+    }
+    const seats = adults + children;
+    if (
+      !Number.isSafeInteger(children) ||
+      children < 0 ||
+      !Number.isSafeInteger(infants) ||
+      infants < 0 ||
+      !Number.isSafeInteger(seats)
+    ) {
+      throw new BadRequestException(
+        'Passenger counts must be supported whole numbers',
+      );
+    }
+    if (infants > adults) {
+      throw new BadRequestException('Infants cannot outnumber adults');
+    }
+    return seats;
+  }
+
+  private eligibleLeg(
+    origin: Types.ObjectId,
+    destinations: Types.ObjectId[],
+    localDate: string,
+    { seats, cabinClass, now }: SeatFilter,
+    pairWithOutbound = false,
+  ): LegStage[] {
+    return [
+      {
+        $match: {
+          departureAirportId: origin,
+          arrivalAirportId: { $in: destinations },
+          departureLocalDate: localDate,
+          status: FlightStatus.SCHEDULED,
+          departureTime: { $gt: now },
+          ...(pairWithOutbound && {
+            $expr: {
+              $and: [
+                { $gt: ['$departureTime', '$$outboundArrival'] },
+                { $eq: ['$airlineId', '$$outboundAirline'] },
+              ],
+            },
+          }),
+        },
+      },
+      {
+        $set: {
+          cabins: {
+            $map: {
+              input: { $ifNull: ['$cabins', []] },
+              as: 'cabin',
+              in: {
+                id: { $toString: '$$cabin._id' },
+                cabinClass: '$$cabin.cabinClass',
+                price: '$$cabin.price',
+                currency: '$$cabin.currency',
+                availableSeats: {
+                  $subtract: [
+                    '$$cabin.seatCount',
+                    {
+                      $add: [
+                        { $ifNull: ['$$cabin.bookedSeats', 0] },
+                        { $ifNull: ['$$cabin.heldSeats', 0] },
+                      ],
+                    },
                   ],
                 },
               },
             },
           },
         },
-        { $match: { 'cabins.0': { $exists: true } } },
-        {
-          $lookup: {
-            from: this.airlines.collection.name,
-            localField: 'airlineId',
-            foreignField: '_id',
-            pipeline: [
-              { $match: { isActive: true } },
-              { $project: { _id: 0, name: 1, code: 1 } },
-            ],
-            as: 'airline',
+      },
+      {
+        $set: {
+          cabins: {
+            $filter: {
+              input: '$cabins',
+              as: 'cabin',
+              cond: {
+                $and: [
+                  { $gte: ['$$cabin.availableSeats', seats] },
+                  ...(cabinClass === undefined
+                    ? []
+                    : [{ $eq: ['$$cabin.cabinClass', cabinClass] }]),
+                ],
+              },
+            },
           },
         },
-        { $unwind: '$airline' },
+      },
+      { $match: { 'cabins.0': { $exists: true } } },
+      {
+        $lookup: {
+          from: this.airlines.collection.name,
+          localField: 'airlineId',
+          foreignField: '_id',
+          pipeline: [
+            { $match: { isActive: true } },
+            { $project: { _id: 0, name: 1, code: 1 } },
+          ],
+          as: 'airline',
+        },
+      },
+      { $unwind: '$airline' },
+    ];
+  }
+
+  private async paginate<T>(
+    stages: PipelineStage[],
+    sort: PipelineStage.Sort['$sort'],
+    page: number,
+  ) {
+    const limit = APP_CONSTANTS.PAGE_SIZE;
+    const [result] = await this.flights
+      .aggregate<SearchFacet<T>>([
+        ...stages,
         {
           $facet: {
             data: [
-              { $sort: { departureTime: 1, _id: 1 } },
-              { $skip: skip },
+              { $sort: sort },
+              { $skip: (page - 1) * limit },
               { $limit: limit },
             ],
             count: [{ $count: 'total' }],
@@ -196,13 +342,13 @@ export class FlightSearchService {
       ])
       .exec();
     const total = result?.count[0]?.total ?? 0;
-    const data = (result?.data ?? []).map((flight) => {
-      const destination = airportsById.get(String(flight.arrivalAirportId));
-      if (!destination)
-        throw new Error('Flight search result has no matching arrival airport');
-      return this.toResult(flight, origin, destination);
-    });
-    return { data, page, limit, total, totalPages: Math.ceil(total / limit) };
+    return {
+      data: result?.data ?? [],
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   private async resolveAirports(
