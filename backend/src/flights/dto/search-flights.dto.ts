@@ -1,11 +1,18 @@
-import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  OmitType,
+  PickType,
+} from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, Matches, Max, Min } from 'class-validator';
 import { CabinClass } from '../../common/enums';
 import { FlightResponseDto } from './flight-response.dto';
 
 const normalizeIata = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toUpperCase() : value;
+const parseCount = ({ value }: { value: unknown }) =>
+  typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
 
 export class SearchFlightsDto {
   @ApiProperty({ example: 'DXB', description: 'Departure airport IATA code.' })
@@ -26,16 +33,74 @@ export class SearchFlightsDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/)
   departureDate: string;
 
-  @ApiProperty({
+  @ApiPropertyOptional({
+    example: '2027-07-04',
+    description:
+      'Supply to search both legs. The return date is local to its departure airport, the original destination.',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  returnDate?: string;
+
+  @ApiPropertyOptional({
     example: 2,
     minimum: 1,
-    description: 'Number of seats required together in one cabin category.',
+    description:
+      'Legacy seated-passenger count. Supply this or adult, child and infant counts.',
   })
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   @Max(Number.MAX_SAFE_INTEGER)
-  passengers: number;
+  passengers?: number;
+
+  @ApiPropertyOptional({
+    example: 2,
+    minimum: 1,
+    description:
+      'Travelers aged 12 or older. Required when using typed counts.',
+  })
+  @IsOptional()
+  @Transform(parseCount)
+  @IsInt()
+  @Min(1)
+  @Max(Number.MAX_SAFE_INTEGER)
+  adults?: number;
+
+  @ApiPropertyOptional({
+    default: 0,
+    minimum: 0,
+    description: 'Travelers aged 2 to 11. Each child occupies a seat.',
+  })
+  @IsOptional()
+  @Transform(parseCount)
+  @IsInt()
+  @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
+  children?: number;
+
+  @ApiPropertyOptional({
+    default: 0,
+    minimum: 0,
+    description:
+      'Travelers under 2. Infants occupy no seats and cannot outnumber adults.',
+  })
+  @IsOptional()
+  @Transform(parseCount)
+  @IsInt()
+  @Min(0)
+  @Max(Number.MAX_SAFE_INTEGER)
+  infants?: number;
+
+  @ApiPropertyOptional({
+    enum: CabinClass,
+    description:
+      'If supplied, each leg must seat the whole party in this cabin class.',
+  })
+  @IsOptional()
+  @IsEnum(CabinClass)
+  cabinClass?: CabinClass;
 
   @ApiPropertyOptional({
     default: 1,
@@ -143,4 +208,20 @@ export class FlightSearchPageDto {
 
   @ApiProperty({ example: 1 })
   totalPages: number;
+}
+
+class FlightSearchPairDto {
+  @ApiProperty({ type: FlightSearchResultDto })
+  outbound: FlightSearchResultDto;
+
+  @ApiProperty({ type: FlightSearchResultDto })
+  return: FlightSearchResultDto;
+}
+
+export class RoundTripFlightSearchPageDto extends OmitType(
+  FlightSearchPageDto,
+  ['data'] as const,
+) {
+  @ApiProperty({ type: [FlightSearchPairDto] })
+  data: FlightSearchPairDto[];
 }

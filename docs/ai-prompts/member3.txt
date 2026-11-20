@@ -1437,3 +1437,54 @@ checks. Verified the origin-local date boundary, cabin seat thresholds,
 eligibility filtering, pagination, and the real ITN-26 endpoint on isolated
 MongoDB Atlas. Captured the actual guest Swagger 200 response.
 ================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-12
+Prompt:
+**Allow it when the UTC sequence is valid.** &#x20;
+
+
+
+**One page of compatible flight pairs.** &#x20;
+
+
+
+
+
+thise are the answers to ur questions please proceed here is the prompt again
+
+
+
+
+
+
+
+Implement **FLT-12** for Member 3 of the Travel Planning and Booking Platform. Extend **`GET /api/flights/search`** using the FLT-11 implementation and its existing `FlightSearchService`.
+
+### 1. Confirm the search contract
+
+Read the FLT-12 workbook entry and inspect the current search DTO, response shape, and Member 6’s flight-search consumer. Confirm how callers request a round trip, which passenger types are supported, which passengers count toward seat demand, and how the cabin filter applies to each leg. Use the existing contract where it’s defined. Flag any missing rule that changes which flights qualify or how round-trip results are returned.
+
+### 2. Implement the extension
+
+- **Preserve one-way search.** Existing FLT-11 requests should keep working with the same defaults and response shape. Reuse its checks for eligible flights, active airlines, and cabin availability on both legs.
+- **Search the return leg in the reverse direction.** For Cairo → London outbound, search London → Cairo for the return. Interpret each departure date in **that leg’s origin airport time zone** and apply the workbook’s date and timing rules.
+- **Apply passenger and cabin requirements to both legs.** Validate passenger counts and derive the number of seats needed using the agreed passenger-type rules. Check availability **within the requested cabin**. A leg with seats spread across different cabin classes should not qualify if no eligible cabin can seat the party.
+- **Follow the required round-trip response shape.** Handle cases where either leg has no matches. If the API returns paired itineraries, check that the return departs after the outbound arrives using UTC timestamps. Leave FLT-15 price filtering and sorting for its own task.
+
+### 3. Verify and hand off
+
+Add focused tests for a successful round trip, reverse airport matching, invalid date or passenger input, insufficient seats on either leg, and cabin filtering on both legs. Include a local-date boundary case and verify that existing one-way searches and Member 6’s consumer still work.
+
+Run the relevant tests, build, lint, and `git diff --check`. Update Swagger and give me **exact query values and test-data prerequisites** for a round-trip search so I can capture the actual **`200` Server response** showing both legs.
+
+Keep changes within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the request and response contract, the seat-counting rules, and the checks you actually ran.
+
+
+How the output was used:
+Extended the public flight search to return one page of compatible flight
+pairs. Applied the follow-up decisions to pair flights on the same airline
+and accept an earlier local return date when the UTC sequence is valid.
+Kept the legacy one-way response and ITN-26 adapter working.
+================================================

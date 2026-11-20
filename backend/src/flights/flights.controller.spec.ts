@@ -14,6 +14,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import { model, mongo, Types } from 'mongoose';
+import type { PipelineStage } from 'mongoose';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { AirlinesService } from '../airlines/airlines.service';
@@ -235,6 +236,7 @@ describe('Flights HTTP endpoints', () => {
       .useValue({
         create,
         createIndexes,
+        collection: { name: 'flights' },
         aggregate: (pipeline: unknown[]) => ({
           exec: () => aggregateSearch(pipeline),
         }),
@@ -969,7 +971,7 @@ describe('Flights HTTP endpoints', () => {
       { passengers: 1.5 },
       { passengers: undefined },
       { page: 0 },
-      { cabinClass: CabinClass.ECONOMY },
+      { cabinClass: 'UNKNOWN' },
       { minPrice: 20 },
     ])('rejects invalid or out-of-scope public filters %j', async (invalid) => {
       await search({ ...query, ...invalid }).expect(400);
@@ -1028,29 +1030,220 @@ describe('Flights HTTP endpoints', () => {
       });
     });
 
-    it('documents only the public search filters and response in Swagger', () => {
+    it('documents the public search filters and both response shapes in Swagger', () => {
       const spec = SwaggerModule.createDocument(
         app,
         new DocumentBuilder().build(),
       );
       const operation = spec.paths[searchPath]?.get;
       expect(operation?.summary).toContain('FLT-11');
+      expect(operation?.summary).toContain('FLT-12');
       expect(operation?.security).toBeUndefined();
-      expect(operation?.parameters).toHaveLength(5);
+      expect(operation?.parameters).toHaveLength(10);
       expect(operation?.parameters).toEqual(
         expect.arrayContaining(
-          ['origin', 'destination', 'departureDate', 'passengers', 'page'].map(
-            (name) => expect.objectContaining({ name, in: 'query' }),
-          ),
+          [
+            'origin',
+            'destination',
+            'departureDate',
+            'returnDate',
+            'passengers',
+            'adults',
+            'children',
+            'infants',
+            'cabinClass',
+            'page',
+          ].map((name) => expect.objectContaining({ name, in: 'query' })),
         ),
       );
       expect(operation?.responses['200']).toMatchObject({
         content: {
           'application/json': {
-            schema: { $ref: '#/components/schemas/FlightSearchPageDto' },
+            schema: {
+              anyOf: [
+                { $ref: '#/components/schemas/FlightSearchPageDto' },
+                { $ref: '#/components/schemas/RoundTripFlightSearchPageDto' },
+              ],
+            },
           },
         },
       });
+    });
+
+    describe('FLT-12 round-trip search', () => {
+      const pairedQuery = {
+        origin: 'DXB',
+        destination: 'LHR',
+        departureDate: '2027-07-01',
+        returnDate: '2027-06-30',
+        adults: 1,
+        children: 1,
+        infants: 1,
+        cabinClass: CabinClass.ECONOMY,
+      };
+      const returnId = new Types.ObjectId();
+      const returnLeg = {
+        ...flightRow,
+        _id: returnId,
+        flightNumber: 'MS544',
+        departureAirportId: arrId,
+        arrivalAirportId: alternativeAirportId,
+        departureLocalDate: '2027-06-30',
+        departureTime: new Date('2027-06-30T22:55:00Z'),
+        arrivalTime: new Date('2027-07-01T04:00:00Z'),
+      };
+
+      it('paginates reverse legs with a strictly later UTC departure, even on an earlier local day', async () => {
+        aggregateSearch.mockResolvedValue([
+          {
+            data: [
+              {
+                ...flightRow,
+                arrivalTime: new Date('2027-06-30T22:50:00Z'),
+                returnLeg,
+              },
+            ],
+            count: [{ total: 1 }],
+          },
+        ]);
+
+        const { body } = await search(pairedQuery).expect(200);
+        expect(body).toMatchObject({
+          page: 1,
+          limit: 10,
+          total: 1,
+          totalPages: 1,
+          data: [
+            {
+              outbound: {
+                id: flightId.toHexString(),
+                departureAirport: { iataCode: 'DXB' },
+                arrivalAirport: { iataCode: 'LHR' },
+                departureLocalDate: '2027-07-01',
+                arrivalTime: '2027-06-30T22:50:00.000Z',
+                cabins: [cabin],
+              },
+              return: {
+                id: returnId.toHexString(),
+                departureAirport: { iataCode: 'LHR' },
+                arrivalAirport: { iataCode: 'DXB' },
+                departureLocalDate: '2027-06-30',
+                departureLocalTime: '2027-06-30T23:55:00+01:00',
+                departureTime: '2027-06-30T22:55:00.000Z',
+                cabins: [cabin],
+              },
+            },
+          ],
+        });
+
+        const pipeline = aggregateSearch.mock.calls[0][0] as PipelineStage[];
+        expect(pipeline).toContainEqual({
+          $lookup: {
+            from: 'flights',
+            let: {
+              outboundArrival: '$arrivalTime',
+              outboundAirline: '$airlineId',
+            },
+            as: 'returnLeg',
+            pipeline: expect.arrayContaining([
+              {
+                $match: expect.objectContaining({
+                  departureAirportId: arrId,
+                  arrivalAirportId: { $in: [alternativeAirportId] },
+                  departureLocalDate: '2027-06-30',
+                  status: FlightStatus.SCHEDULED,
+                  departureTime: { $gt: new Date(Date.now()) },
+                  $expr: expect.any(Object),
+                }),
+              },
+            ]),
+          },
+        });
+        const reverseStages = pipeline.find(
+          (stage): stage is PipelineStage.Lookup =>
+            '$lookup' in stage && stage.$lookup.as === 'returnLeg',
+        )?.$lookup.pipeline;
+        expect(reverseStages?.[0]).toMatchObject({
+          $match: {
+            $expr: {
+              $and: [
+                { $gt: ['$departureTime', '$$outboundArrival'] },
+                { $eq: ['$airlineId', '$$outboundAirline'] },
+              ],
+            },
+          },
+        });
+        const cabinFilter = {
+          $set: {
+            cabins: {
+              $filter: {
+                input: '$cabins',
+                as: 'cabin',
+                cond: {
+                  $and: [
+                    { $gte: ['$$cabin.availableSeats', 2] },
+                    { $eq: ['$$cabin.cabinClass', CabinClass.ECONOMY] },
+                  ],
+                },
+              },
+            },
+          },
+        };
+        expect(pipeline).toContainEqual(cabinFilter);
+        expect(reverseStages).toContainEqual(cabinFilter);
+        expect(pipeline).toContainEqual({ $unwind: '$returnLeg' });
+      });
+
+      it('returns an empty page when there are no compatible pairs', async () => {
+        const { body } = await search({ ...pairedQuery, page: 2 }).expect(200);
+        expect(body).toEqual({
+          data: [],
+          page: 2,
+          limit: 10,
+          total: 0,
+          totalPages: 0,
+        });
+      });
+
+      it('supports typed counts and cabin filtering on a one-way request', async () => {
+        aggregateSearch.mockResolvedValue([
+          { data: [flightRow], count: [{ total: 1 }] },
+        ]);
+        const { body } = await search({
+          ...pairedQuery,
+          returnDate: undefined,
+        }).expect(200);
+        expect(body.data[0]).toMatchObject({
+          id: flightId.toHexString(),
+          cabins: [cabin],
+        });
+        expect(body.data[0]).not.toHaveProperty('outbound');
+        const pipeline = aggregateSearch.mock.calls[0][0] as PipelineStage[];
+        expect(
+          pipeline.find(
+            (stage) => '$lookup' in stage && stage.$lookup.as === 'returnLeg',
+          ),
+        ).toBeUndefined();
+      });
+
+      it.each([
+        { returnDate: '2027-02-29' },
+        { returnDate: '2027-06-30T00:00:00Z' },
+        { adults: 0 },
+        { adults: undefined },
+        { infants: 2 },
+        { infants: -1 },
+        { children: 0.5 },
+        { children: '' },
+        { passengers: 2 },
+        { adults: Number.MAX_SAFE_INTEGER },
+      ])(
+        'rejects invalid dates or typed passenger counts %j',
+        async (invalid) => {
+          await search({ ...pairedQuery, ...invalid }).expect(400);
+          expect(aggregateSearch).not.toHaveBeenCalled();
+        },
+      );
     });
   });
 
