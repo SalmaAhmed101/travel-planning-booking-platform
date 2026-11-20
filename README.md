@@ -28,3 +28,17 @@ The **Travel Planning & Booking Platform** is a full-stack web application built
 - **Database:** MongoDB Atlas cluster (replica set enabled for atomic transactions)
 - **External Test Keys:** Stripe test-mode secret & webhook keys, FXRatesAPI key
 
+---
+
+## Team: `<Structa>`
+
+| Role | Member Name | GitHub | Assigned Modules | Pull Requests |
+| :--- | :--- | :--- | :--- | :--- |
+| **Member 1 (Team Leader)** | Salma Ahmed | [@SalmaAhmed101](https://github.com/SalmaAhmed101) | Setup, Common Guards/Utils, Database Seeders, Reference Data, Audit Logs, Uploads, Mailer | [View PRs](https://github.com/SalmaAhmed101/travel-planning-booking-platform/pulls?q=is%3Apr+author%3ASalmaAhmed101) |
+| **Member 2** | Logien Shawky | [@logienshawky](https://github.com/logienshawky) | Authentication, User Accounts & Profiles, Admin Supervision | [View PRs](https://github.com/SalmaAhmed101/travel-planning-booking-platform/pulls?q=is%3Apr+author%3Alogienshawky) |
+| **Member 3** | Mohamed Sameh | [@MohamedSameh77](https://github.com/MohamedSameh77) | Airlines, Flights, Flight Search & Atomic Seat Holds | [View PRs](https://github.com/SalmaAhmed101/travel-planning-booking-platform/pulls?q=is%3Apr+author%3AMohamedSameh77) |
+| **Member 4** | Laila Baher | [@lailabaher](https://github.com/lailabaher) | Hotels, Rooms, Room Availability & Atomic Room Holds | [View PRs](https://github.com/SalmaAhmed101/travel-planning-booking-platform/pulls?q=is%3Apr+author%3Alailabaher) |
+| **Member 5** | Engy Mohamed Taher | [@engymohamedtaher](https://github.com/engymohamedtaher) | Provider Policies, Bookings Lifecycle, Stripe Payments & Refunds, Scheduler | [View PRs](https://github.com/SalmaAhmed101/travel-planning-booking-platform/pulls?q=is%3Apr+author%3Aengymohamedtaher) |
+| **Member 6** | Nourine Rasmy | [@nourinerasmy16006612](https://github.com/nourinerasmy16006612) | Multi-Day Itineraries, Budgets & FXRatesAPI Currency Conversion | [View PRs](https://github.com/SalmaAhmed101/travel-planning-booking-platform/pulls?q=is%3Apr+author%3Anourinerasmy16006612) |
+| **Member 7** | Malak Elkomy | [@malakelkomy](https://github.com/malakelkomy) | Blog Posts, Comments & Likes, Hotel Reviews, Content Reporting & Notifications | [View PRs](https://github.com/SalmaAhmed101/travel-planning-booking-platform/pulls?q=is%3Apr+author%3Amalakelkomy) |
+
