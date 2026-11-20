@@ -7,12 +7,14 @@ import {
   FlightBookingSchema,
 } from '../bookings/schemas/flight-booking.schema';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { PoliciesModule } from '../policies/policies.module';
 import {
   Airport,
   AirportSchema,
 } from '../reference-data/schemas/reference-data.schema';
 import { FlightCabinsController } from './flight-cabins.controller';
 import { FlightCabinsService } from './flight-cabins.service';
+import { FlightDetailsService } from './flight-details.service';
 import { FlightSearchController } from './flight-search.controller';
 import { FlightSearchService } from './flight-search.service';
 import { FlightsController } from './flights.controller';
@@ -23,6 +25,7 @@ import { Flight, FlightSchema } from './schemas/flight.schema';
   imports: [
     AirlinesModule,
     NotificationsModule,
+    PoliciesModule,
     MongooseModule.forFeature([
       { name: Flight.name, schema: FlightSchema },
       { name: Airport.name, schema: AirportSchema },
@@ -35,7 +38,12 @@ import { Flight, FlightSchema } from './schemas/flight.schema';
     FlightCabinsController,
     FlightSearchController,
   ],
-  providers: [FlightSearchService, FlightsService, FlightCabinsService],
+  providers: [
+    FlightSearchService,
+    FlightDetailsService,
+    FlightsService,
+    FlightCabinsService,
+  ],
   exports: [FlightSearchService],
 })
 export class FlightsModule {}
