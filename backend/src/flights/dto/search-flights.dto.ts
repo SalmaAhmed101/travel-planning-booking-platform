@@ -211,7 +211,7 @@ class FlightSearchAirlineDto {
   code: string;
 }
 
-class FlightSearchCabinDto {
+export class FlightSearchCabinDto {
   @ApiProperty({ example: '507f1f77bcf86cd799439015' })
   id: string;
 

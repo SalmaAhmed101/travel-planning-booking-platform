@@ -10,12 +10,20 @@ import { Model, Types } from 'mongoose';
 import type { PipelineStage } from 'mongoose';
 import { Airline } from '../airlines/schemas/airline.schema';
 import { APP_CONSTANTS } from '../common/constants/app.constants';
-import { CabinClass, FlightStatus } from '../common/enums';
+import { CabinClass } from '../common/enums';
 import { Airport } from '../reference-data/schemas/reference-data.schema';
 import {
   FlightSearchSortBy,
   FlightSearchSortOrder,
 } from './dto/search-flights.dto';
+import {
+  activeFlightAirline,
+  FLIGHT_DURATION_MS,
+  flightCabinProjection,
+  toFlightScheduleResponse,
+  upcomingScheduledFlight,
+} from './flight-read.util';
+import type { FlightReadAirport, FlightScheduleRow } from './flight-read.util';
 import type {
   FlightSearchPageDto,
   FlightSearchResultDto,
@@ -43,24 +51,10 @@ interface ItineraryFlightSearch {
   page?: number;
 }
 
-type AirportRow = Pick<
-  Airport,
-  'iata_code' | 'name' | 'city_id' | 'time_zone'
-> & {
-  _id: Types.ObjectId;
-};
+type AirportRow = FlightReadAirport & Pick<Airport, 'city_id'>;
 
-type FlightRow = Pick<
-  Flight,
-  | 'airlineId'
-  | 'flightNumber'
-  | 'arrivalAirportId'
-  | 'departureTime'
-  | 'arrivalTime'
-  | 'departureLocalDate'
-  | 'status'
-> & {
-  _id: Types.ObjectId;
+type FlightRow = FlightScheduleRow & {
+  arrivalAirportId: Types.ObjectId;
   airline: FlightSearchResultDto['airline'];
   cabins: FlightSearchResultDto['cabins'];
 };
@@ -277,15 +271,12 @@ export class FlightSearchService {
   ): PipelineStage[] {
     const stages = price ? flightSearchFareStages(price, roundTrip) : [];
     if (sortBy === FlightSearchSortBy.DURATION) {
-      const outboundDuration = {
-        $subtract: ['$arrivalTime', '$departureTime'],
-      };
       stages.push({
         $set: {
           searchDurationMs: roundTrip
             ? {
                 $add: [
-                  outboundDuration,
+                  FLIGHT_DURATION_MS,
                   {
                     $subtract: [
                       '$returnLeg.arrivalTime',
@@ -294,7 +285,7 @@ export class FlightSearchService {
                   },
                 ],
               }
-            : outboundDuration,
+            : FLIGHT_DURATION_MS,
         },
       });
     }
@@ -391,8 +382,7 @@ export class FlightSearchService {
           departureAirportId: origin,
           arrivalAirportId: { $in: destinations },
           departureLocalDate: localDate,
-          status: FlightStatus.SCHEDULED,
-          departureTime: { $gt: now },
+          ...upcomingScheduledFlight(now),
           ...(pairWithOutbound && {
             $expr: {
               $and: [
@@ -405,29 +395,7 @@ export class FlightSearchService {
       },
       {
         $set: {
-          cabins: {
-            $map: {
-              input: { $ifNull: ['$cabins', []] },
-              as: 'cabin',
-              in: {
-                id: { $toString: '$$cabin._id' },
-                cabinClass: '$$cabin.cabinClass',
-                price: '$$cabin.price',
-                currency: '$$cabin.currency',
-                availableSeats: {
-                  $subtract: [
-                    '$$cabin.seatCount',
-                    {
-                      $add: [
-                        { $ifNull: ['$$cabin.bookedSeats', 0] },
-                        { $ifNull: ['$$cabin.heldSeats', 0] },
-                      ],
-                    },
-                  ],
-                },
-              },
-            },
-          },
+          cabins: flightCabinProjection(),
         },
       },
       {
@@ -452,19 +420,7 @@ export class FlightSearchService {
         },
       },
       { $match: { 'cabins.0': { $exists: true } } },
-      {
-        $lookup: {
-          from: this.airlines.collection.name,
-          localField: 'airlineId',
-          foreignField: '_id',
-          pipeline: [
-            { $match: { isActive: true } },
-            { $project: { _id: 0, name: 1, code: 1 } },
-          ],
-          as: 'airline',
-        },
-      },
-      { $unwind: '$airline' },
+      ...activeFlightAirline(this.airlines.collection.name),
     ];
   }
 
@@ -541,29 +497,9 @@ export class FlightSearchService {
     origin: AirportRow,
     destination: AirportRow,
   ): FlightSearchResultDto {
-    const airportSummary = (airport: AirportRow) => ({
-      id: airport._id.toHexString(),
-      iataCode: airport.iata_code,
-      name: airport.name,
-      timeZone: airport.time_zone,
-    });
-    const localTime = (date: Date, airport: AirportRow) =>
-      DateTime.fromJSDate(date, { zone: airport.time_zone }).toISO({
-        suppressMilliseconds: true,
-      }) ?? date.toISOString();
     return {
-      id: flight._id.toHexString(),
-      flightNumber: flight.flightNumber,
-      airlineId: flight.airlineId.toHexString(),
+      ...toFlightScheduleResponse(flight, origin, destination),
       airline: flight.airline,
-      status: flight.status,
-      departureAirport: airportSummary(origin),
-      arrivalAirport: airportSummary(destination),
-      departureTime: flight.departureTime,
-      arrivalTime: flight.arrivalTime,
-      departureLocalDate: flight.departureLocalDate,
-      departureLocalTime: localTime(flight.departureTime, origin),
-      arrivalLocalTime: localTime(flight.arrivalTime, destination),
       cabins: flight.cabins,
     };
   }

@@ -1,26 +1,34 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiExtraModels,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
   getSchemaPath,
 } from '@nestjs/swagger';
+import { Types } from 'mongoose';
 import { Public } from '../common/decorators/public.decorator';
+import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
+import { FlightDetailsDto } from './dto/flight-details.dto';
 import {
   FlightSearchPageDto,
   RoundTripFlightSearchPageDto,
   SearchFlightsDto,
 } from './dto/search-flights.dto';
+import { FlightDetailsService } from './flight-details.service';
 import { FlightSearchService } from './flight-search.service';
 
 @ApiTags('Flights')
 @ApiExtraModels(FlightSearchPageDto, RoundTripFlightSearchPageDto)
 @Controller('flights')
 export class FlightSearchController {
-  constructor(private readonly flightSearch: FlightSearchService) {}
+  constructor(
+    private readonly flightSearch: FlightSearchService,
+    private readonly flightDetails: FlightDetailsService,
+  ) {}
 
   @Get('search')
   @Public()
@@ -51,5 +59,32 @@ export class FlightSearchController {
     @Query() query: SearchFlightsDto,
   ): Promise<FlightSearchPageDto | RoundTripFlightSearchPageDto> {
     return this.flightSearch.search(query);
+  }
+
+  // Register the literal search path before this dynamic ID path.
+  @Get(':id')
+  @Public()
+  @ApiOperation({
+    summary: 'View flight details (FLT-17)',
+    description:
+      'Public details for an upcoming scheduled flight from an active airline. Sold-out cabins remain visible with zero available seats.',
+  })
+  @ApiParam({
+    name: 'id',
+    type: String,
+    description: 'Flight ID returned by flight search.',
+  })
+  @ApiOkResponse({
+    type: FlightDetailsDto,
+    description: 'Flight schedule, cabins, and airline policies.',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid flight ID.' })
+  @ApiNotFoundResponse({
+    description: 'Flight is missing or unavailable for public viewing.',
+  })
+  findOne(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+  ): Promise<FlightDetailsDto> {
+    return this.flightDetails.findOne(id);
   }
 }

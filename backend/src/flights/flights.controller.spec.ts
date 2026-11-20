@@ -39,6 +39,8 @@ import { ItineraryLookupsService } from '../itineraries/itinerary-lookups.servic
 import type { ItinerariesService } from '../itineraries/itineraries.service';
 import { Notification } from '../notifications/schemas/notification.schema';
 import { NotificationsService } from '../notifications/notifications.service';
+import { PoliciesService } from '../policies/policies.service';
+import { ProviderPolicy } from '../policies/schemas/policy.schema';
 import { Airport } from '../reference-data/schemas/reference-data.schema';
 import { User } from '../users/schemas/user.schema';
 import { FlightSearchService } from './flight-search.service';
@@ -173,6 +175,8 @@ describe('Flights HTTP endpoints', () => {
   const airportRows = jest.fn();
   const airportFilter = jest.fn();
   const aggregateSearch = jest.fn();
+  const aggregateDetails = jest.fn();
+  const getPolicy = jest.fn();
   const findAirline = jest.fn();
   const findFlight = jest.fn();
   const writeCabins = jest.fn();
@@ -237,8 +241,15 @@ describe('Flights HTTP endpoints', () => {
         create,
         createIndexes,
         collection: { name: 'flights' },
-        aggregate: (pipeline: unknown[]) => ({
-          exec: () => aggregateSearch(pipeline),
+        aggregate: (pipeline: PipelineStage[]) => ({
+          exec: () => {
+            const [firstStage] = pipeline;
+            return firstStage &&
+              '$match' in firstStage &&
+              '_id' in firstStage.$match
+              ? aggregateDetails(pipeline)
+              : aggregateSearch(pipeline);
+          },
         }),
         findById: () => projectedQuery(findFlight),
         findOneAndUpdate: (
@@ -266,6 +277,10 @@ describe('Flights HTTP endpoints', () => {
       .useValue({})
       .overrideProvider(NotificationsService)
       .useValue({ notify })
+      .overrideProvider(getModelToken(ProviderPolicy.name))
+      .useValue({})
+      .overrideProvider(PoliciesService)
+      .useValue({ getFor: getPolicy })
       .compile();
 
     emitCancellation = jest.spyOn(module.get(EventEmitter2), 'emitAsync');
@@ -297,6 +312,8 @@ describe('Flights HTTP endpoints', () => {
     airportRows.mockReset().mockResolvedValue(rowFixtures);
     airportFilter.mockReset();
     aggregateSearch.mockReset().mockResolvedValue([{ data: [], count: [] }]);
+    aggregateDetails.mockReset().mockResolvedValue([]);
+    getPolicy.mockReset().mockResolvedValue({ cancellationTiers: [] });
     findAirline
       .mockReset()
       .mockResolvedValue({ id: airlineId.toHexString(), isActive: true });
@@ -1448,6 +1465,214 @@ describe('Flights HTTP endpoints', () => {
           expect(aggregateSearch).not.toHaveBeenCalled();
         },
       );
+    });
+  });
+
+  describe('FLT-17 public flight details', () => {
+    const economy = {
+      id: cabinId.toHexString(),
+      cabinClass: CabinClass.ECONOMY,
+      availableSeats: 2,
+      price: 249.5,
+      currency: 'USD',
+      freeBaggageCount: 1,
+      maxBagWeightKg: 23,
+    };
+    const soldOut = {
+      ...economy,
+      id: new Types.ObjectId().toHexString(),
+      cabinClass: CabinClass.BUSINESS,
+      availableSeats: 0,
+      freeBaggageCount: 2,
+      maxBagWeightKg: 32,
+    };
+    const detailRow = {
+      ...existingFlight,
+      airline: { name: 'Example Airlines', code: 'M3' },
+      durationMs: 19_200_000,
+      cabins: [economy, soldOut],
+    };
+
+    it('serves a guest the shared schedule and all cabins plus the airline’s public policy fields', async () => {
+      aggregateDetails.mockResolvedValue([detailRow]);
+      getPolicy.mockResolvedValue({
+        providerId: airlineId,
+        updatedBy: admin._id,
+        baggagePolicy: {
+          extraBagFee: 35,
+          maxExtraBags: 2,
+          currency: 'USD',
+          maxExtraWeightKg: 40,
+          extraKgFee: 10,
+          notes: 'Per checked bag',
+        },
+        cancellationTiers: [
+          {
+            minDaysBefore: 7,
+            refundPercentage: 80,
+            description: 'Advance cancellation',
+            _id: new Types.ObjectId(),
+          },
+        ],
+        cancellationNotes: 'Original payment method',
+      });
+
+      const { body } = await request(app.getHttpServer())
+        .get(flightPath)
+        .expect(200);
+      expect(body).toEqual({
+        id: flightId.toHexString(),
+        flightNumber: 'MS543',
+        airlineId: airlineId.toHexString(),
+        airline: detailRow.airline,
+        status: FlightStatus.SCHEDULED,
+        departureAirport: {
+          id: depId.toHexString(),
+          iataCode: 'CAI',
+          name: 'Cairo International Airport',
+          timeZone: 'Africa/Cairo',
+        },
+        arrivalAirport: {
+          id: arrId.toHexString(),
+          iataCode: 'LHR',
+          name: 'Heathrow Airport',
+          timeZone: 'Europe/London',
+        },
+        departureTime: '2027-07-01T11:00:00.000Z',
+        arrivalTime: '2027-07-01T16:20:00.000Z',
+        departureLocalDate: '2027-07-01',
+        departureLocalTime: '2027-07-01T14:00:00+03:00',
+        arrivalLocalTime: '2027-07-01T17:20:00+01:00',
+        durationMinutes: 320,
+        cabins: [economy, soldOut],
+        extraBaggagePolicy: {
+          extraBagFee: 35,
+          maxExtraBags: 2,
+          currency: 'USD',
+          notes: 'Per checked bag',
+        },
+        cancellationPolicy: {
+          tiers: [
+            {
+              minDaysBefore: 7,
+              refundPercentage: 80,
+              description: 'Advance cancellation',
+            },
+          ],
+          notes: 'Original payment method',
+        },
+      });
+      expect(getPolicy).toHaveBeenCalledWith(
+        'airline',
+        airlineId.toHexString(),
+      );
+      const pipeline = aggregateDetails.mock.calls[0][0];
+      expect(pipeline[0]).toEqual({
+        $match: {
+          _id: flightId,
+          status: FlightStatus.SCHEDULED,
+          departureTime: { $gt: new Date(Date.now()) },
+        },
+      });
+      expect(pipeline).toContainEqual({
+        $lookup: expect.objectContaining({
+          from: 'airlines',
+          pipeline: expect.arrayContaining([{ $match: { isActive: true } }]),
+        }),
+      });
+      expect(pipeline).toContainEqual({ $unwind: '$airline' });
+      expect(pipeline.at(-1)).toMatchObject({
+        $project: {
+          cabins: {
+            $map: {
+              in: {
+                availableSeats: {
+                  $max: [
+                    0,
+                    {
+                      $subtract: [
+                        '$$cabin.seatCount',
+                        {
+                          $add: [
+                            { $ifNull: ['$$cabin.bookedSeats', 0] },
+                            { $ifNull: ['$$cabin.heldSeats', 0] },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                },
+                freeBaggageCount: '$$cabin.freeBaggageCount',
+                maxBagWeightKg: '$$cabin.maxBagWeightKg',
+              },
+            },
+          },
+        },
+      });
+    });
+
+    it('keeps a fully sold-out flight visible and handles an absent baggage policy', async () => {
+      aggregateDetails.mockResolvedValue([{ ...detailRow, cabins: [soldOut] }]);
+      getPolicy.mockResolvedValue({
+        baggagePolicy: null,
+        cancellationTiers: [],
+      });
+      const { body } = await request(app.getHttpServer())
+        .get(flightPath)
+        .set('Cookie', cookie(traveler))
+        .expect(200);
+      expect(body).toMatchObject({
+        cabins: [soldOut],
+        extraBaggagePolicy: null,
+        cancellationPolicy: { tiers: [], notes: '' },
+      });
+    });
+
+    it('returns 404 for a missing or filtered-out flight without looking up policies', async () => {
+      const { body } = await request(app.getHttpServer())
+        .get(flightPath)
+        .expect(404);
+      expect(body.message).toBe('Flight not found');
+      expect(getPolicy).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 for a malformed flight ID', async () => {
+      await request(app.getHttpServer()).get(`${path}/invalid-id`).expect(400);
+      expect(aggregateDetails).not.toHaveBeenCalled();
+    });
+
+    it('still routes the literal search path to flight search', async () => {
+      await request(app.getHttpServer())
+        .get(searchPath)
+        .query({
+          origin: 'CAI',
+          destination: 'LHR',
+          departureDate: '2027-07-01',
+          passengers: 1,
+        })
+        .expect(200);
+      expect(aggregateSearch).toHaveBeenCalledTimes(1);
+      expect(aggregateDetails).not.toHaveBeenCalled();
+    });
+
+    it('documents the public details schema and ID errors in Swagger', () => {
+      const spec = SwaggerModule.createDocument(
+        app,
+        new DocumentBuilder().build(),
+      );
+      const operation = spec.paths['/api/flights/{id}']?.get;
+      expect(operation?.summary).toContain('FLT-17');
+      expect(operation?.security).toBeUndefined();
+      expect(Object.keys(operation?.responses ?? {})).toEqual(
+        expect.arrayContaining(['200', '400', '404']),
+      );
+      expect(operation?.responses['200']).toMatchObject({
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/FlightDetailsDto' },
+          },
+        },
+      });
     });
   });
 
