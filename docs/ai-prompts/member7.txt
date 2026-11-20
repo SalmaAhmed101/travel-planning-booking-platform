@@ -32,3 +32,12 @@ Related Requirement: BLG-09, BLG-12, BLG-08
 Prompt: Help me add keyword search ranked by interactions for posts, a public author page, and an endpoint that lists published posts by tag for my Member 7 part.
 How the output was used: Used the generated query DTO, service methods and the authors and tags controllers, registered them in the posts module, and tested all cases in Swagger (ranking by likes, empty search, special characters, author page, unknown author, tag endpoint, public access).
 ================================================
+
+================================================
+Date: 2026-11-20
+Student: Malak
+Tool: Claude
+Related Requirement: HTL-23, HTL-24
+Prompt: Help me implement hotel reviews for my Member 7 part: review a completed stay (create, edit, delete my own), list a hotel's reviews with rating stats, and keep the hotel's average rating in sync.
+How the output was used: Used the generated review schema, DTOs, service, controller and module, connected them to the bookings and hotels services, fixed the types to match the project, and tested all cases in Swagger (create, duplicate, invalid rating, not completed stay, stats, edit, delete, ownership, public access).
+================================================
