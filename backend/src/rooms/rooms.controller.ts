@@ -12,6 +12,7 @@ import {
 } from '@nestjs/swagger';
 import { Types } from 'mongoose';
 import { Roles } from '../common/decorators/roles.decorator';
+import { ModeratorOf } from '../common/decorators/moderator-of.decorator';
 import { Role } from '../common/enums/role.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import { RoomsService } from './rooms.service';
@@ -29,6 +30,7 @@ export class RoomsController {
 
   @Post(':id/rooms')
   @Roles(Role.HOTEL_MODERATOR)
+  @ModeratorOf('hotel')
   @ApiCookieAuth()
   @ApiOperation({ summary: 'Add a room to a hotel (assigned hotel moderator) - HTL-03' })
   @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
@@ -45,6 +47,7 @@ export class RoomsController {
 
   @Patch(':id/rooms/:roomId')
   @Roles(Role.HOTEL_MODERATOR)
+  @ModeratorOf('hotel')
   @ApiCookieAuth()
   @ApiOperation({ summary: "Edit a room's beds, occupancy and price (assigned hotel moderator) - HTL-05" })
   @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
@@ -63,6 +66,7 @@ export class RoomsController {
 
   @Post(':id/rooms/:roomId/availability')
   @Roles(Role.HOTEL_MODERATOR)
+  @ModeratorOf('hotel')
   @ApiCookieAuth()
   @ApiOperation({ summary: 'Add a bookable date range to a room (assigned hotel moderator) - HTL-04' })
   @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
@@ -81,6 +85,7 @@ export class RoomsController {
 
   @Patch(':id/rooms/:roomId/availability')
   @Roles(Role.HOTEL_MODERATOR)
+  @ModeratorOf('hotel')
   @ApiCookieAuth()
   @ApiOperation({
     summary:
@@ -104,6 +109,7 @@ export class RoomsController {
 
   @Patch(':id/rooms/:roomId/status')
   @Roles(Role.HOTEL_MODERATOR)
+  @ModeratorOf('hotel')
   @ApiCookieAuth()
   @ApiOperation({
     summary: 'Deactivate or reactivate a room (assigned hotel moderator) - HTL-06',
@@ -123,6 +129,7 @@ export class RoomsController {
 
   @Delete(':id/rooms/:roomId')
   @Roles(Role.HOTEL_MODERATOR)
+  @ModeratorOf('hotel')
   @ApiCookieAuth()
   @ApiOperation({
     summary: 'Delete a room that was never reserved (assigned hotel moderator) - HTL-06',
@@ -144,6 +151,7 @@ export class RoomsController {
 
   @Get(':id/availability')
   @Roles(Role.HOTEL_MODERATOR)
+  @ModeratorOf('hotel')
   @ApiCookieAuth()
   @ApiOperation({
     summary:

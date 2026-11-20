@@ -54,9 +54,6 @@ export class RoomsService {
       throw new NotFoundException('Hotel not found');
     }
 
-    // TODO(ownership): once guards exist and we know how a moderator is linked
-    // to a hotel, reject (404) if this moderator is not assigned to `hotelId`.
-
     try {
       return await this.roomModel.create({ ...dto, hotelId });
     } catch (err: any) {
@@ -85,9 +82,6 @@ export class RoomsService {
     if (!room) {
       throw new NotFoundException('Room not found in this hotel');
     }
-
-    // TODO(ownership): once guards exist and we know how a moderator is linked
-    // to a hotel, reject (404) if this moderator is not assigned to `hotelId`.
 
     // Lowering occupancy could break existing reservations, so reject it while
     // the room has booked or actively held nights from today onward.
@@ -123,9 +117,6 @@ export class RoomsService {
       throw new NotFoundException('Room not found in this hotel');
     }
 
-    // TODO(ownership): once guards exist and we know how a moderator is linked
-    // to a hotel, reject (404) if this moderator is not assigned to `hotelId`.
-
     const clash = room.bookableRanges.find((r) => rangesOverlap(r, dto));
     if (clash) {
       throw new ConflictException(
@@ -152,9 +143,6 @@ export class RoomsService {
     if (!room) {
       throw new NotFoundException('Room not found in this hotel');
     }
-
-    // TODO(ownership): once guards exist and we know how a moderator is linked
-    // to a hotel, reject (404) if this moderator is not assigned to `hotelId`.
 
     switch (dto.action) {
       case AvailabilityAction.BLOCK: {
@@ -228,9 +216,6 @@ export class RoomsService {
       throw new NotFoundException('Room not found in this hotel');
     }
 
-    // TODO(ownership): once guards exist and we know how a moderator is linked
-    // to a hotel, reject (404) if this moderator is not assigned to `hotelId`.
-
     room.isActive = dto.isActive;
     return room.save();
   }
@@ -244,9 +229,6 @@ export class RoomsService {
     if (!room) {
       throw new NotFoundException('Room not found in this hotel');
     }
-
-    // TODO(ownership): once guards exist and we know how a moderator is linked
-    // to a hotel, reject (404) if this moderator is not assigned to `hotelId`.
 
     // "Reserved" = a BOOKED night (even in the past, it is booking history) or
     // a HELD night that has not expired yet.
@@ -284,9 +266,6 @@ export class RoomsService {
     if (!hotelExists) {
       throw new NotFoundException('Hotel not found');
     }
-
-    // TODO(ownership): once guards exist and we know how a moderator is linked
-    // to a hotel, reject (404) if this moderator is not assigned to `hotelId`.
 
     const total = await this.roomModel.countDocuments({ hotelId });
     const rooms = await this.roomModel

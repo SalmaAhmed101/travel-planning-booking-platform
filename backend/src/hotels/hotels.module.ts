@@ -13,6 +13,12 @@ import { HotelsController } from './hotels.controller';
 import { HotelSearchController } from './hotel-search.controller';
 import { HotelsService } from './hotels.service';
 import { HotelSearchService } from './hotel-search.service';
+import { HotelReservationsController } from './hotel-reservations.controller';
+import { HotelReservationsService } from './hotel-reservations.service';
+import {
+  HotelBooking,
+  HotelBookingSchema,
+} from '../bookings/schemas/hotel-booking.schema';
 
 @Module({
   imports: [
@@ -22,12 +28,13 @@ import { HotelSearchService } from './hotel-search.service';
       { name: RoomNight.name, schema: RoomNightSchema },
       { name: City.name, schema: CitySchema },
       { name: Country.name, schema: CountrySchema },
+      { name: HotelBooking.name, schema: HotelBookingSchema },
     ]),
   ],
   // HotelSearchController must come first so GET /hotels/search is matched
   // before GET /hotels/:id
-  controllers: [HotelSearchController, HotelsController],
-  providers: [HotelsService, HotelSearchService],
+  controllers: [HotelSearchController, HotelsController, HotelReservationsController],
+  providers: [HotelsService, HotelSearchService, HotelReservationsService],
   exports: [HotelsService, HotelSearchService],
 })
 export class HotelsModule {}
