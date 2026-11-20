@@ -11,6 +11,8 @@ import { Room } from '../rooms/schemas/room.schema';
 import { isValidDateOnly, rangesOverlap, todayUtc } from '../rooms/date-range.util';
 import { RoomNight, RoomNightStatus } from './schemas/room-night.schema';
 import { CreateHotelBookingDto } from './dto/create-hotel-booking.dto';
+import { HotelBooking } from '../bookings/schemas/hotel-booking.schema';
+import { BookingStatus } from '../common/enums';
 import { covers, listNights } from './stay.util';
 
 const HOLD_MINUTES = 10;
@@ -22,13 +24,16 @@ export class HotelHoldsService {
     @InjectModel(Hotel.name) private readonly hotelModel: Model<Hotel>,
     @InjectModel(Room.name) private readonly roomModel: Model<Room>,
     @InjectModel(RoomNight.name) private readonly roomNightModel: Model<RoomNight>,
+    @InjectModel(HotelBooking.name) private readonly hotelBookingModel: Model<HotelBooking>,
     @InjectConnection() private readonly connection: Connection,
   ) {}
 
-  // HTL-16 / HTL-18: hold all the requested rooms for 10 minutes, or none.
-  // bookingId becomes the holdId; M5's booking document should use the same _id.
+  // HTL-16 / HTL-18: hold all the requested rooms for 10 minutes, or none,
+  // and create the user's Pending Payment booking (M5's schema) with the same _id,
+  // so payment (PAY-01), "my reservations" (HTL-20) and cancellation (HTL-21) find it.
   async createHold(
     dto: CreateHotelBookingDto,
+    userId: string,
     bookingId: Types.ObjectId = new Types.ObjectId(),
   ) {
     const { checkIn, checkOut } = dto;
@@ -58,8 +63,11 @@ export class HotelHoldsService {
     }
 
     const hotelId = new Types.ObjectId(dto.hotelId);
-    const hotelActive = await this.hotelModel.exists({ _id: hotelId, isActive: true });
-    if (!hotelActive) {
+    const hotel = await this.hotelModel
+      .findOne({ _id: hotelId, isActive: true })
+      .select('name')
+      .lean<{ name: string }>();
+    if (!hotel) {
       throw new NotFoundException('Hotel not found');
     }
 
@@ -79,6 +87,24 @@ export class HotelHoldsService {
     }
 
     this.assertOpen(rooms, checkIn, checkOut);
+
+    // price snapshot per room
+    const guestsByRoom = new Map(dto.rooms.map((g) => [g.roomId.toLowerCase(), g]));
+    const heldRooms = rooms.map((room) => {
+      const guest = guestsByRoom.get(String(room._id))!;
+      return {
+        roomId: room._id,
+        roomNumber: room.roomNumber,
+        type: room.type,
+        pricePerNight: room.pricePerNight,
+        nights: nights.length,
+        subtotal: Math.round(room.pricePerNight * nights.length * 100) / 100,
+        adults: guest.adults,
+        childrenAges: guest.childrenAges ?? [],
+      };
+    });
+    const totalPrice =
+      Math.round(heldRooms.reduce((sum, r) => sum + r.subtotal, 0) * 100) / 100;
 
     const expiresAt = new Date(Date.now() + HOLD_MINUTES * 60 * 1000);
     const session = await this.connection.startSession();
@@ -111,6 +137,29 @@ export class HotelHoldsService {
           })),
         );
         await this.roomNightModel.insertMany(rows, { session });
+
+        // the booking is created in the same transaction: both exist, or neither
+        await this.hotelBookingModel.create(
+          [
+            {
+              _id: bookingId,
+              userId: new Types.ObjectId(userId),
+              hotelId,
+              hotelName: hotel.name,
+              holdId: bookingId.toHexString(),
+              status: BookingStatus.PENDING_PAYMENT,
+              checkIn,
+              checkOut,
+              checkInDate: new Date(`${checkIn}T00:00:00.000Z`),
+              checkOutDate: new Date(`${checkOut}T00:00:00.000Z`),
+              nights: nights.length,
+              rooms: heldRooms,
+              totalAmount: totalPrice,
+              holdExpiresAt: expiresAt,
+            },
+          ],
+          { session },
+        );
       });
     } catch (err: any) {
       const duplicate =
@@ -125,20 +174,9 @@ export class HotelHoldsService {
       await session.endSession();
     }
 
-    // price snapshot per room
-    const heldRooms = rooms.map((room) => ({
-      roomId: room._id,
-      roomNumber: room.roomNumber,
-      type: room.type,
-      pricePerNight: room.pricePerNight,
-      nights: nights.length,
-      subtotal: Math.round(room.pricePerNight * nights.length * 100) / 100,
-    }));
-    const totalPrice =
-      Math.round(heldRooms.reduce((sum, r) => sum + r.subtotal, 0) * 100) / 100;
-
     return {
       bookingId,
+      status: BookingStatus.PENDING_PAYMENT,
       holdStatus: 'HELD',
       hotelId,
       checkIn,

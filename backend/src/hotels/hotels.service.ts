@@ -54,9 +54,6 @@ export class HotelsService {
       throw new NotFoundException('Hotel not found');
     }
 
-    // TODO(ownership): once guards exist and we know how a moderator is linked
-    // to a hotel, reject (404) if this moderator is not assigned to `id`.
-
     // city and country must stay consistent, so validate the resulting pair
     if (dto.city_id !== undefined || dto.country_code !== undefined) {
       await this.assertValidLocation(

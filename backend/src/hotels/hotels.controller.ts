@@ -12,6 +12,7 @@ import {
 import { Types } from 'mongoose';
 import { Public } from '../common/decorators/public.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
+import { ModeratorOf } from '../common/decorators/moderator-of.decorator';
 import { Role } from '../common/enums/role.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import { HotelsService } from './hotels.service';
@@ -48,6 +49,7 @@ export class HotelsController {
 
   @Patch(':id')
   @Roles(Role.HOTEL_MODERATOR)
+  @ModeratorOf('hotel')
   @ApiCookieAuth()
   @ApiOperation({ summary: 'Edit a hotel profile (assigned hotel moderator) - HTL-01' })
   @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
