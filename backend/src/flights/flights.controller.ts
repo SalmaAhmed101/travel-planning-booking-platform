@@ -1,4 +1,12 @@
-import { Body, Controller, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiConflictResponse,
@@ -11,13 +19,15 @@ import {
   ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
+  getSchemaPath,
 } from '@nestjs/swagger';
 import { Types } from 'mongoose';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
 import { CurrentUser } from '../common/decorators/get-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
-import { Role } from '../common/enums';
+import { FlightStatus, Role } from '../common/enums';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
+import { CancelFlightDto } from './dto/cancel-flight.dto';
 import { CreateFlightDto } from './dto/create-flight.dto';
 import { FlightResponseDto } from './dto/flight-response.dto';
 import { UpdateFlightDto } from './dto/update-flight.dto';
@@ -98,5 +108,55 @@ export class FlightsController {
     @CurrentUser() user: AuthUser,
   ): Promise<FlightResponseDto> {
     return this.flightsService.update(id, dto, user);
+  }
+
+  @Post(':id/cancel')
+  @HttpCode(HttpStatus.OK)
+  @Roles(Role.AIRLINE_MODERATOR)
+  @ApiParam({ name: 'id', description: 'Flight ObjectId' })
+  @ApiOperation({
+    summary: 'Cancel a scheduled flight (FLT-06)',
+    description:
+      'An assigned airline moderator confirms cancellation of an upcoming scheduled flight. The flight.cancelled event is dispatched after saving. A repeat request returns 409.',
+  })
+  @ApiOkResponse({
+    description: 'Saved flight with status CANCELLED.',
+    schema: {
+      allOf: [
+        { $ref: getSchemaPath(FlightResponseDto) },
+        {
+          properties: {
+            status: {
+              type: 'string',
+              enum: [FlightStatus.CANCELLED],
+              example: FlightStatus.CANCELLED,
+            },
+          },
+        },
+      ],
+    },
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid ID, missing confirmation, or invalid request body.',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Login is required or the account is inactive.',
+  })
+  @ApiForbiddenResponse({
+    description: 'An airline moderator account is required.',
+  })
+  @ApiNotFoundResponse({
+    description: 'Flight not found within the moderator assignment.',
+  })
+  @ApiConflictResponse({
+    description:
+      'The flight has already been cancelled, has departed, or is no longer scheduled.',
+  })
+  cancel(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Body() dto: CancelFlightDto,
+    @CurrentUser() user: AuthUser,
+  ): Promise<FlightResponseDto> {
+    return this.flightsService.cancel(id, dto.reason, user);
   }
 }

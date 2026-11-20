@@ -1366,3 +1366,38 @@ tests, the backend build and lint, and the Git diff checks. Verified schedule
 edits, notification recipients, booking and hold restrictions, duplicate
 conflicts, and racing updates in an isolated MongoDB Atlas database.
 ================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-06
+Prompt:
+Implement **FLT-06 — Cancel flights** for Member 3 of the Travel Planning and Booking Platform. Add **`POST /api/flights/:id/cancel`**.
+
+### 1. Confirm the cancellation contract
+
+Read the FLT-06 workbook entry and team split. Inspect the flight status logic, existing hold handling, `NotificationsService`, and the agreed `flight.cancelled` event contract. Confirm which flights can be cancelled, whether a reason is required, which holds must be released, and who handles booking updates, refunds, and notifications. Reuse established contracts and flag any missing integration that affects completion.
+
+### 2. Implement cancellation
+
+- **Authorize and update the flight.** Only an active airline moderator assigned to the flight’s airline can cancel it. Use the trusted assignment. Validate the ID and any required reason. Change the flight to `CANCELLED` with a conditional database update that enforces the allowed starting state at write time. Follow the project’s response conventions for ineligible flights and repeated requests.
+- **Handle holds and downstream effects.** Use the existing hold-release contract and emit `flight.cancelled` for Member 5’s booking workflow. Avoid importing Member 5’s bookings module or writing to their booking and payment collections. Use `NotificationsService` where the team contract assigns notification delivery to Flights. If FLT-22 or a downstream consumer is still missing, implement the available parts and state exactly which behavior remains unverified.
+- **Make retries safe.** Two simultaneous cancellation requests should produce one successful state transition. Verify that retries cannot release the same hold twice or dispatch the same cancellation effects twice. Use the project’s established handling for a downstream failure after the flight status is saved, and report what a retry does in that case.
+
+### 3. Verify and hand off
+
+Test successful cancellation, cross-airline denial, an ineligible flight, repeated and concurrent cancellation, and hold release where the integration exists. Verify that rejected requests trigger no cancellation effects. Run the FLT-05 regression tests, backend build, lint, and `git diff --check`. Use an isolated MongoDB database to verify the concurrent state transition if available.
+
+Document the actual request and response in Swagger. Give me exact steps to cancel a **scheduled test flight** as its assigned moderator and capture the actual **Server response** for my team leader. Include the expected status code and how to verify that the flight is now `CANCELLED`.
+
+Keep edits within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the cancellation rules, what was verified end to end, and any remaining handoff to Member 5 or FLT-22.
+
+
+How the output was used:
+Used to add the moderator cancellation route, atomic status transition,
+flight.cancelled handoff, and Swagger documentation. Added cancellation
+coverage and ran 179 targeted tests, including FLT-05 regressions, the
+backend build, lint, and Git diff checks. Verified the concurrent transition
+and booking notifications on isolated MongoDB Atlas, observed one hold
+release call and one mocked full-refund call, and captured the Swagger 200
+response with the persisted CANCELLED status.
+================================================

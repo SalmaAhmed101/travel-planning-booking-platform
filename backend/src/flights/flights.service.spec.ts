@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
+import type { EventEmitter2 } from '@nestjs/event-emitter';
 import { model, Model, mongo, Types } from 'mongoose';
 import type { AirlinesService } from '../airlines/airlines.service';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
@@ -60,6 +61,7 @@ describe('FlightsService', () => {
     { findOne: findAirline } as unknown as AirlinesService,
     {} as Model<FlightBooking>,
     {} as NotificationsService,
+    {} as EventEmitter2,
   );
 
   beforeEach(() => {
