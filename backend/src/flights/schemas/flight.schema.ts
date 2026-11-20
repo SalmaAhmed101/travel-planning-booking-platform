@@ -38,6 +38,10 @@ export class Flight {
 
   @Prop({ type: [FlightCabinSchema], default: [] })
   cabins: FlightCabin[];
+
+  // A flight's airports remain fixed after its first booking, even after release.
+  @Prop({ type: Boolean, select: false })
+  hasBooking?: boolean;
 }
 
 export const FlightSchema = SchemaFactory.createForClass(Flight);
