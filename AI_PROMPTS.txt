@@ -1,0 +1,14 @@
+All ai-prompts will be merged during release
+
+================================================
+AI PROMPT LOG TEMPLATE (COPY BLOCK BELOW)
+================================================
+Date: YYYY-MM-DD
+Student: Member Name
+Tool: ChatGPT / Gemini / Claude / Deepseek (specify tool name)
+Related Requirement: 
+Prompt:
+
+How the output was used:
+
+================================================

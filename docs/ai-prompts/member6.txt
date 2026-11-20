@@ -1,0 +1,124 @@
+================================================
+Date: 2026-11-18
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-01 to ITN-27 (setup)
+
+Prompt: Act as a mentor and help me build the Itineraries & Budgets
+module (Member 6) from the project description and team split.
+
+How the output was used: Used the setup plan and module roadmap to
+start my slice of the backend.
+================================================
+================================================
+Date: 2026-11-18
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-01, ITN-03, ITN-05, ITN-07, ITN-08, ITN-20
+
+Prompt: Asked for the itinerary and day schemas, DTOs, service and
+controller, and for step-by-step explanations and debugging help
+(Swagger path-parameter type error).
+
+How the output was used: Used and tested the code in Swagger, then
+reviewed it so I can explain the schema design (embedded days,
+derived dates) and the ownership check.
+================================================
+================================================
+Date: 2026-11-19
+Student:Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-10, ITN-12, ITN-14, ITN-16 (and GEN-08 for image upload)
+
+Prompt: Asked for Batch 2 of the Itineraries & Budgets module: activities
+CRUD, activity image upload, budget entries, and intercity transport
+costs, with step-by-step explanations of every file. Also asked for help
+debugging why an uploaded image URL would not open in the browser.
+
+How the output was used: Used the generated schemas, DTOs, services and
+controllers, then tested every endpoint in Swagger. Reviewed the design
+so I can explain it: ownership is checked in one place (ItinerariesService
+.getOwned) and returns 404 for other users; image uploads check the real
+file content (magic bytes) as well as size and type; a guard condition on
+the database update enforces the 5-image limit even with concurrent
+uploads; deleting a day or an itinerary also deletes its activities,
+budget entries and image files. Fixed my local PUBLIC_BASE_URL setting
+after the debugging help.
+================================================
+================================================
+Date: 2026-11-19
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-18, ITN-09, ITN-14
+
+Prompt: Asked for Batch 3 of the Itineraries & Budgets module: the
+exchange-rates module (FXRatesAPI integration with daily cache and
+fallback) and the budget-summary endpoint with totals per category, day
+and city group, converted into one display currency.
+
+How the output was used: Used the generated code and tested it in
+Swagger, including the fallback with a deliberately wrong API key. I can
+explain the design: all rates are stored against USD in one MongoDB
+document (one API call per day, shared by the team); if the API fails we
+use the last saved rates and mark them stale; if there are no saved
+rates we return 503; the API key is read from .env on the server and is
+never logged or sent to the frontend; items in a currency with no rate
+are reported as unconvertible instead of silently giving a wrong total.
+================================================
+================================================
+Date: 2026-11-19
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-20, ITN-21, ITN-25, ITN-26
+
+Prompt: Asked for Batch 4 of the Itineraries & Budgets module: public
+itinerary search and view (guests allowed), cloning a public itinerary
+into a private copy with attribution, and hotel/flight lookups from an
+itinerary that reuse Member 4's HotelSearchService and Member 3's
+FlightSearchService.
+
+How the output was used: Used the generated code and tested it in
+Swagger with two accounts. I can explain the design: one function defines
+"publicly visible" (public, not hidden, owner account active); clone
+creates new ids for everything, copies image files so the copy is
+independent, stores the author's name as a snapshot in clonedFrom, and
+rolls back (deletes the half-built clone and copied files) if a step
+fails; hotel search uses the city group's dates with check-out the day
+after the last day; flight search goes through one adapter function so
+Member 3's final DTO only needs a change in one place.
+================================================
+================================================
+Date: 2026-11-19
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-26
+
+Prompt: Pasted Member 3's SearchFlightsDto and asked help to align my itinerary
+flight lookup with it (round trip, passenger types, cabin, price filter,
+sorting).
+
+How the output was used: Replaced the lookup DTO and service. The flight
+search needs airport codes, so the first city of the itinerary is resolved
+to an airport code from the airports reference data (read-only), unless the
+user passes a destination. All of Member 3's field names live in one
+adapter function, and their validation errors pass through unchanged.
+================================================
+================================================
+Date: 2026-11-19
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-27 (bonus)
+
+Prompt: Asked for help with the bonus requirement: attach confirmed flight/hotel
+bookings to itinerary days.
+
+How the output was used: Used the generated code and tested the rejection
+cases in Swagger (and the success path where a confirmed booking was
+available). I can explain the design: a separate link collection with a
+unique index prevents duplicates; the booking must exist, belong to the
+current user and be CONFIRMED (otherwise 404/400, never revealing other
+users' bookings); all access to Member 5's booking data is in one adapter
+file that fails closed if ownership cannot be determined; links are deleted
+with their day or itinerary; bookings are shown only in the owner's view,
+never in public view or clones.
+================================================

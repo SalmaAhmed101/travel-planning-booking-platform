@@ -1,0 +1,13 @@
+export const APP_CONSTANTS = {
+  PLATFORM_CURRENCY: process.env.PLATFORM_CURRENCY || 'USD',
+  HOLD_MINUTES: 10,
+  PAGE_SIZE: 10,
+  SESSION_IDLE_MINUTES: 30,
+  LOCKOUT_ATTEMPTS: 5,
+  LOCKOUT_MINUTES: 15,
+  MAX_ITINERARY_DAYS: 60,
+  EVENTS: {
+    FLIGHT_CANCELLED: 'flight.cancelled',
+    BOOKING_EXPIRED: 'booking.expired',
+  },
+};

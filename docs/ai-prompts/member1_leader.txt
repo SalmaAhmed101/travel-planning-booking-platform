@@ -1,0 +1,121 @@
+================================================
+Date: 2026-11-05
+Student: Member 1 (Team Leader)
+Tool: Gemini
+Related Requirement: GEN-12, ACC-14, ACC-19
+Prompt:
+Help me set up the NestJS backend scaffold, configure main.ts (CORS, ValidationPipe, Swagger, cookie-parser), update app.module.ts with all 26 feature modules, and set up shared baseline files (roles enum, custom decorators, pagination DTO).
+
+How the output was used:
+Used the output to bootstrap the NestJS backend directory structure, configure global application pipes and middleware, register all 26 team module shells, and establish the shared common baseline for role-based authorization and pagination.
+================================================
+================================================
+Date: 2026-11-05
+Student: Salma (Member 1 / Team Leader)
+Tool: Gemini
+Related Requirement: FLT-02, Section 5.1
+Prompt:
+
+Verified `Mock Data.xlsx` against project Section 5.1 and resolved reference data seeding format (CSV files for Countries, Cities, Airports, Attractions). Adjusted Mongoose schemas (`city_id`, `country_code`, `iata_code`, `time_zone`, `attraction_id`) to map 1:1 with CSV headers. Built `ReferenceDataService` using `csv-parser` and `onModuleInit` for automatic, idempotent seeding. Added `ReferenceDataController` exposing `/api/airports`, `/api/cities`, and `/api/countries`. Fixed `UnknownDependenciesException` by registering `MongooseModule.forRootAsync` in `AppModule` and configured `ConfigModule` to load root `.env` (`../.env`). Resolved MongoDB Atlas connection issues (`ECONNREFUSED` DNS and `bad auth` credentials).
+
+How the output was used:
+
+1. Processed `Mock Data.xlsx` into individual CSV files under `backend/src/reference-data/seeds/`.
+2. Updated schemas in `backend/src/reference-data/schemas/reference-data.schema.ts`.
+3. Created `ReferenceDataService` and `ReferenceDataController` for idempotent CSV seeding and search endpoints (FLT-02).
+4. Configured `AppModule` for database connection and environment loading.
+5. Successfully initialized backend server with populated MongoDB Atlas reference collections.
+================================================
+================================================
+Date: 2026-11-06
+Student: Salma (Member 1 / Team Leader)
+Tool: Gemini
+Related Requirement: GEN-05, GEN-11, ACC-06, ACC-11, FLT-04, FLT-30, PAY-03
+Prompt:
+
+Reviewed and implemented the shared foundation in `src/common/`:
+- Configured domain enums: `Role`, `AccountStatus`, `BookingStatus`, `FlightStatus`, `CabinClass`, `PassengerType`, `ProviderType`, `BookingType`, `RefundStatus`, `PostStatus`, `Visibility`, `BudgetCategory`, `ReportTargetType`, `ReportStatus`, and `NotificationType`.
+- Defined system constants in `app.constants.ts` (`HOLD_MINUTES`, `PAGE_SIZE`, `SESSION_IDLE_MINUTES`, `LOCKOUT_ATTEMPTS`, `LOCKOUT_MINUTES`, `MAX_ITINERARY_DAYS`, `PLATFORM_CURRENCY`).
+- Implemented pagination utilities (`PaginationQueryDto` and `paginate()` helper).
+- Verified security utilities and decorators (`ParseObjectIdPipe`, `@Public()`, `@Roles()`, `@CurrentUser()`, `@ModeratorOf()`, and `assertOwner()` ownership helper returning 404).
+
+How the output was used:
+
+1. Generated domain enums using string literal values for MongoDB and API response compatibility.
+2. Centralized application-wide operational constants in `src/common/constants/app.constants.ts`.
+3. Validated proper directory layout in `src/common/` (`constants/`, `decorators/`, `dto/`, `enums/`, `pipes/`, `utils/`) prior to initiating feature module development.
+================================================
+================================================
+Date: 2026-11-06
+Student: Salma
+Tool: Gemini
+Related Requirement: ACC-18, ACC-19
+Prompt:
+How to structure AuthModule and UsersModule for seeding admin accounts (ACC-18) and configuring httpOnly cookie JWT extraction for GET /api/auth/me (ACC-19) while resolving relative import errors across NestJS modules?
+
+How the output was used:
+Implemented AdminSeederService to automatically seed system admin credentials on module init. Configured JwtStrategy to extract tokens from req.cookies.jwt, wired up GET /api/auth/me with @CurrentUser() decorator, and fixed TypeScript relative path imports across backend modules.
+================================================
+================================================
+Date: 2026-11-06
+Student: Salma
+Tool: Gemini
+Related Requirement: ACC-19, ACC-04
+Prompt:
+How to fix 404 routing errors on NestJS Swagger UI at /api/docs with global prefix 'api', verify Swagger interactive endpoint testing, and customize JwtAuthGuard handleRequest method to throw 401 Unauthorized for unauthenticated cookie-based requests.
+How the output was used:
+Used the response to correct the Swagger route setup in main.ts, resolve duplicate code blocks, confirm active endpoints in Swagger UI, and verify the JwtAuthGuard exception structure.
+================================================
+================================================
+Date: 2026-11-06
+Student: Salma
+Tool: Gemini
+Related Requirement: ACC-19, ACC-04
+Prompt:
+Configured .gitignore to properly untrack tsconfig.build.tsbuildinfo and prevent local NestJS build artifacts from cluttering git status.
+How the output was used:
+Updated .gitignore and untracked build artifacts to enable clean feature branch commits.
+================================================
+================================================
+Date: 2026-11-07
+Student: Student Name
+Tool: ChatGPT / Gemini
+Related Requirement: GEN-07, GEN-08, GEN-12, ACC-04, ACC-19
+Prompt:
+How to resolve Multer type issues, implement RolesGuard, enforce strict ISO currency extraction from Countries.csv for GET /api/currencies, and configure JwtAuthGuard with HttpOnly cookie handling in NestJS?
+
+How the output was used:
+Used the response to set up UploadsService file validation, implement RolesGuard, populate reference currencies from seeded MongoDB data, configure cookie-parser in main.ts, and enable JwtAuthGuard session validation in AuthController.
+================================================
+================================================
+Date: 2026-11-07
+Student: Salma (Team Leader)
+Tool: Gemini
+Related Requirement: GEN-07, GEN-08, GEN-12, ACC-04
+Prompt:
+How do I fix git tracking for src/uploads while keeping dynamic user files ignored, resolve missing Injectable imports on service stubs, and correctly push/commit our team repository changes?
+
+How the output was used:
+Used the response to update root .gitignore rules (backend/uploads/* vs src/uploads/), import Injectable into notifications.service.ts, verify service stubs for parallel team development, and stage/commit backend changes.
+================================================
+================================================
+Date: 2026-11-15
+Student: Salma Ahmed
+Tool: Gemini
+Related Requirement: GEN-07, GEN-12, Setup & Cross-Module Contracts
+Prompt:
+Fix the NestJS setup blockers before turning on the global JwtAuthGuard: add @Public() to ReferenceDataController and AppController, fix the duplicate /api/api/admin/audit-logs prefix in AuditController and export AuditService in AuditModule, query 'currency' instead of 'currencyCode' in ReferenceDataService.getCurrencies(), and provide/export the cross-module service stubs (AirlinesService, FlightSearchService, FlightInventoryService, BookingsService, PoliciesService, ItinerariesService, NotificationsService) with owner comments.
+How the output was used:
+Applied @Public() on reference-data and root controllers, updated AuditController route to 'admin/audit-logs' and wired AuditModule, fixed getCurrencies() to query the 'currency' field, and added/exported all cross-module service stubs with owner comments. Verified build passes and tested GET /api/currencies (200) and GET /api/admin/audit-logs (403 guard check) in Swagger UI.
+================================================
+================================================
+Date: 2026-11-16
+Student: Salma Ahmed
+Tool: Gemini
+Related Requirement: GEN-01-B (Bonus)
+Prompt:
+Implement the optional SMTP Mailer bonus (GEN-01-B) inside backend/src/mail/ with MailService.send(to, template, data) using nodemailer and ConfigService, graceful console fallback when SMTP credentials are omitted, and @Global() MailModule exported for Member 2 and Member 7.
+How the output was used:
+Created MailService and @Global() MailModule in backend/src/mail/, installed nodemailer and @types/nodemailer, wired MailModule into AppModule, and documented SMTP placeholder variables in .env.example. Verified clean build and startup.
+================================================
+

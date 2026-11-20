@@ -1,0 +1,37 @@
+export enum PostStatus {
+  DRAFT = 'DRAFT',
+  PUBLISHED = 'PUBLISHED',
+}
+
+export enum Visibility {
+  PUBLIC = 'PUBLIC',
+  PRIVATE = 'PRIVATE',
+}
+
+export enum BudgetCategory {
+  FOOD = 'FOOD',
+  ACCOMMODATION = 'ACCOMMODATION',
+  LOCAL_TRANSPORT = 'LOCAL_TRANSPORT',
+  ACTIVITIES = 'ACTIVITIES',
+}
+
+export enum ReportTargetType {
+  POST = 'POST',
+  COMMENT = 'COMMENT',
+  REVIEW = 'REVIEW',
+  ITINERARY = 'ITINERARY',
+}
+
+export enum ReportStatus {
+  PENDING = 'PENDING',
+  DISMISSED = 'DISMISSED',
+  RESOLVED = 'RESOLVED',
+}
+
+export enum NotificationType {
+  BOOKING_CONFIRMED = 'BOOKING_CONFIRMED',
+  BOOKING_CANCELLED = 'BOOKING_CANCELLED',
+  PROVIDER_DEACTIVATED = 'PROVIDER_DEACTIVATED',
+  CONTENT_MODERATED = 'CONTENT_MODERATED',
+  SYSTEM = 'SYSTEM',
+}

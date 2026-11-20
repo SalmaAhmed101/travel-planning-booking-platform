@@ -1,0 +1,167 @@
+================================================
+Date: 2026-11-08
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-01, HTL-03, HTL-18
+Prompt:
+Design MongoDB schemas for hotels, rooms and a room-night lock collection
+for concurrency-safe multi-room holds (NestJS/Mongoose).
+How the output was used:
+Used the suggested Hotel, Room and RoomNight schemas, adjusting names to
+match the reference-data keys. The unique (roomId, night) index is the
+basis for the atomic hold implementation.
+================================================
+Date: 2026-11-08
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-01
+Prompt:
+Write the NestJS DTO, service, controller and module wiring for creating a
+hotel (admin only) that validates city and country against reference data.
+How the output was used:
+Used the DTO with class-validator, the service lookup of city/country, and the
+controller with Swagger decorators. Tested valid and invalid cases in Swagger.
+================================================
+Date: 2026-11-13
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-03
+Prompt:
+Write the NestJS endpoint for a hotel moderator to add a room to a hotel
+(DTO validation, unique room number per hotel, 404 for unknown hotel).
+How the output was used:
+Used the DTO, the rooms service with the duplicate-key check returning 409,
+and the controller route. Tested eleven valid and invalid cases in Swagger.
+================================================
+Date: 2026-11-13
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-05
+Prompt:
+Write the NestJS endpoint for a hotel moderator to edit a room's beds,
+max occupancy and price (partial DTO, room must belong to the hotel,
+reject lowering occupancy while the room has reservations).
+How the output was used:
+Used the PickType/PartialType DTO, the service update method with the
+RoomNight check, and the controller route. Tested fifteen cases in Swagger.
+================================================
+Date: 2026-11-13
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-02, ACC-15, HTL-23
+Prompt:
+Write the NestJS hotel details endpoint (public, 404 for unknown hotel) and
+the HotelsService methods setActive and updateRating that other members call.
+How the output was used:
+Used the findOne endpoint and the two service methods. Verified them in
+Swagger with temporary routes that were removed before committing.
+================================================
+Date: 2026-11-14
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-04
+Prompt:
+Write the NestJS endpoint for a hotel moderator to define non-overlapping
+bookable date ranges for a room (half-open date ranges, validation of real
+calendar dates, overlap check, 404 for room not in hotel).
+How the output was used:
+Used the DTO, the date-range helper functions, the service method and the
+controller route. Tested thirteen valid and invalid cases in Swagger.
+================================================
+Date: 2026-11-14
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-05, HTL-06
+Prompt:
+Write the NestJS endpoint PATCH /api/hotels/:id/rooms/:roomId/availability
+for a hotel moderator to block dates, unblock dates, and remove a bookable
+range of a room. The endpoint must use half-open date ranges and reject
+overlapping blocked ranges. It must also reject blocking or removing dates
+that overlap a Confirmed (BOOKED) or Pending Payment (unexpired HELD)
+reservation, with a 409. Unblock and remove must match an existing range
+exactly, otherwise 404. Also refactor the occupancy-lowering check to reuse
+the same reservation helper.
+How the output was used:
+Used the UpdateAvailabilityDto, the updateAvailability, hasActiveNights and
+assertNoReservations methods in the rooms service, and the new PATCH route in
+the controller. Tested sixteen valid and invalid cases in Swagger, plus the
+reservation conflict case with a temporary RoomNight document in Atlas
+(deleted afterwards).
+================================================
+Date: 2026-11-14
+Student: Laila Baher 
+Tool: Claude
+Related Requirement: HTL-06
+Prompt:
+Write the NestJS endpoint for a hotel moderator to delete a room only if it
+was never reserved (BOOKED or unexpired HELD nights), otherwise return 409
+suggesting deactivation. Add a small endpoint to deactivate or reactivate a
+room.
+How the output was used:
+Used the SetRoomStatusDto, the remove and setStatus service methods and the
+two controller routes. Tested nine cases in Swagger, plus the reservation
+conflict with a temporary RoomNight in Atlas (deleted afterwards).
+================================================
+Date: 2026-11-14
+Student: <your name>
+Tool: Claude
+Related Requirement: HTL-08, GEN-05
+Prompt:
+Write the NestJS endpoint GET /api/hotels/:id/availability that shows, for a
+date range, each room of a hotel as Available, Booked (with the reservation
+reference) or Blocked. Paginate the rooms and validate the date range.
+How the output was used:
+Used the AvailabilityQueryDto, the getAvailability service method (night by
+night status merged into segments) and the controller route. Tested fourteen
+cases in Swagger; the Booked status will be tested once holds exist (Phase 5).
+================================================
+Date: 2026-11-14
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-11, HTL-12
+Prompt:
+Write the NestJS endpoint GET /api/hotels/search that finds hotels with free
+rooms for a stay: city or country, check-in and check-out, number of guests
+and rooms, minimum and maximum price, minimum rating, sorting by price or
+rating, 10 results per page. A room is free if the whole stay is inside its
+bookable ranges, no blocked range overlaps, and it has no booked or unexpired
+held nights. Export a HotelSearchService for the itinerary module.
+How the output was used:
+Used the SearchHotelsDto, the HotelSearchService, the HotelSearchController
+and the updated hotels module (search controller registered before the :id
+controller). Tested the search in Swagger with valid and invalid queries,
+including the blocked-dates case. Removed the example values from the
+optional DTO fields after Swagger sent them by default.
+================================================
+Date: 2026-11-14
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-15
+Prompt:
+Write the NestJS endpoint GET /api/hotels/:id/rooms/available that lists the
+free rooms of one hotel for a stay (type, beds, occupancy, price per night and
+total stay price), paginated, cheapest first. Reuse the free-room rules of the
+hotel search by moving them into one shared helper.
+How the output was used:
+Used the AvailableRoomsQueryDto, the availableRooms method and the shared
+findFreeRooms and validateStay helpers in the search service, and the new
+controller route. Tested six cases in Swagger plus the deactivated-room case.
+================================================
+Date: 2026-11-15
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-16, HTL-18
+Prompt:
+Write the NestJS code for holding hotel rooms: POST /api/hotel-bookings that
+holds one or more rooms of the same hotel for the same dates for 10 minutes,
+all or nothing, using a Mongo transaction and the unique (roomId, night) index.
+Validate at least one adult, children ages 0-17, guests per room within the
+room's max occupancy, active hotel and rooms, bookable and blocked ranges.
+Also implement HotelInventoryService.commitHold (HELD to BOOKED) and release
+(delete the hold's nights) with the stub's exact names and parameters.
+How the output was used:
+Used the CreateHotelBookingDto, HotelHoldsService, HotelInventoryService,
+the controller, the stay helper functions and the updated hold module.
+Tested twelve cases in Swagger: single and multi-room holds, repeated hold
+(409), all-or-nothing rollback, block conflict with a held room, availability
+view showing the held

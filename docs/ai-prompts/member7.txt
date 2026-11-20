@@ -1,0 +1,61 @@
+================================================
+Date: 2026-11-19
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-01
+Prompt: Help me implement the in-app notifications module (service, schema, endpoints) for my Member 7 part.
+How the output was used: Used the generated schema, service, DTO and controller, then tested the endpoints in Swagger and fixed the Swagger ID parameter.
+================================================
+================================================
+Date: 2026-11-19
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-01, BLG-02, BLG-03, BLG-04, BLG-08
+Prompt: Help me implement the posts core for my Member 7 part (post schema, DTOs, service, controller, module): create a post as draft or published, browse published posts with a tag filter, view a single post, list my own posts including drafts, edit and delete my own posts, and limit tags to 5.
+How the output was used: Used the generated schema, DTOs, service, controller and module, then checked there were 0 TypeScript errors and tested all 9 endpoint cases in Swagger (create draft, my posts, public list hides drafts, publish, tag filter, 6-tag validation error, post page with author name, delete, 404 after delete).
+================================================
+
+================================================
+Date: 2026-11-19
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-05, BLG-06, BLG-07
+Prompt: Help me implement comments (create, list, edit and delete my own) and likes (like once, unlike) for posts in my Member 7 part.
+How the output was used: Used the generated comment and like schemas, DTO, services and controllers, registered them in the posts module, and fixed the user id, decorator import and ObjectId types to match the project. Also made deleting a post remove its comments and likes. Tested all endpoint cases in Swagger.
+================================================
+
+================================================
+Date: 2026-11-20
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-09, BLG-12, BLG-08
+Prompt: Help me add keyword search ranked by interactions for posts, a public author page, and an endpoint that lists published posts by tag for my Member 7 part.
+How the output was used: Used the generated query DTO, service methods and the authors and tags controllers, registered them in the posts module, and tested all cases in Swagger (ranking by likes, empty search, special characters, author page, unknown author, tag endpoint, public access).
+================================================
+
+================================================
+Date: 2026-11-20
+Student: Malak
+Tool: Claude
+Related Requirement: HTL-23, HTL-24
+Prompt: Help me implement hotel reviews for my Member 7 part: review a completed stay (create, edit, delete my own), list a hotel's reviews with rating stats, and keep the hotel's average rating in sync.
+How the output was used: Used the generated review schema, DTOs, service, controller and module, connected them to the bookings and hotels services, fixed the types to match the project, and tested all cases in Swagger (create, duplicate, invalid rating, not completed stay, stats, edit, delete, ownership, public access).
+================================================
+
+================================================
+Date: 2026-11-20
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-09, GEN-10
+Prompt: Help me implement reporting and admin moderation for my Member 7 part: users report posts, comments, reviews and itineraries once per item, admins list and resolve reports, and admins hide or delete content.
+How the output was used: Used the generated report schema, DTOs, services, controller and module, connected them to the posts, reviews, itineraries and audit services, fixed the types to match the project, and tested all cases in Swagger (duplicate report, validation, unknown content, admin-only access, resolve, hide and unhide, delete, public visibility, logged-out access).
+================================================
+
+================================================
+Date: 2026-11-20
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-10, GEN-08
+Prompt: Help me implement post images for my Member 7 part: upload a JPG/PNG (max 5 MB) to my own post and delete an image from my post, following the pattern Member 6 used for activity images.
+How the output was used: Used the generated image controller, service and storage helper, added the filename field to the post schema, registered them in the posts module, and tested all cases in Swagger (valid upload, fake image, wrong type, too large, no file, delete, delete twice, 5-image limit, other user, logged out).
+================================================

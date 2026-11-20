@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.js
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Build & Output directories
+dist/
+build/
+.next/
+out/
+coverage/
+
+# Runtime Uploads (Ignore generated files, keep src/uploads)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# TypeScript cache
+*.tsbuildinfo
+tsconfig.build.tsbuildinfo
+
+# OS / System files
+.DS_Store
+Thumbs.db
+*.log
+
+# IDE files
+.vscode/
+.idea/
