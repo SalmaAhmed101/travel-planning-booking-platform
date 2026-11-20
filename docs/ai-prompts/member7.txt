@@ -50,3 +50,12 @@ Related Requirement: GEN-09, GEN-10
 Prompt: Help me implement reporting and admin moderation for my Member 7 part: users report posts, comments, reviews and itineraries once per item, admins list and resolve reports, and admins hide or delete content.
 How the output was used: Used the generated report schema, DTOs, services, controller and module, connected them to the posts, reviews, itineraries and audit services, fixed the types to match the project, and tested all cases in Swagger (duplicate report, validation, unknown content, admin-only access, resolve, hide and unhide, delete, public visibility, logged-out access).
 ================================================
+
+================================================
+Date: 2026-11-20
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-10, GEN-08
+Prompt: Help me implement post images for my Member 7 part: upload a JPG/PNG (max 5 MB) to my own post and delete an image from my post, following the pattern Member 6 used for activity images.
+How the output was used: Used the generated image controller, service and storage helper, added the filename field to the post schema, registered them in the posts module, and tested all cases in Swagger (valid upload, fake image, wrong type, too large, no file, delete, delete twice, 5-image limit, other user, logged out).
+================================================
