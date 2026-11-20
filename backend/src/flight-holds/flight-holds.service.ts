@@ -11,8 +11,9 @@ import { Connection, Model, mongo, Types } from 'mongoose';
 import type { ClientSession } from 'mongoose';
 import { Airline } from '../airlines/schemas/airline.schema';
 import { FlightBooking } from '../bookings/schemas/flight-booking.schema';
-import { BookingStatus, FlightStatus } from '../common/enums';
+import { BookingStatus } from '../common/enums';
 import type { SubmitFlightPassengerDetailsDto } from '../flights/dto/flight-passenger-details.dto';
+import { upcomingScheduledFlight } from '../flights/flight-read.util';
 import { FlightPassengerDetailsService } from '../flights/flight-passenger-details.service';
 import type { PreparedFlightPassengerDetails } from '../flights/flight-passenger-details.service';
 import { Flight } from '../flights/schemas/flight.schema';
@@ -76,14 +77,9 @@ export class FlightHoldsService implements OnModuleInit {
         if (!airline.matchedCount)
           throw new ConflictException('The airline is no longer active');
 
-        await this.reserveLeg(outbound, seatedPassengers, now, session);
+        await this.reserveLeg(outbound, seatedPassengers, session);
         if (prepared.return) {
-          await this.reserveLeg(
-            prepared.return,
-            seatedPassengers,
-            now,
-            session,
-          );
+          await this.reserveLeg(prepared.return, seatedPassengers, session);
         }
         const legs = [
           summary.outbound,
@@ -128,17 +124,20 @@ export class FlightHoldsService implements OnModuleInit {
   private async reserveLeg(
     { flight, cabin }: SelectedLeg,
     seats: number,
-    now: Date,
     session: ClientSession,
   ): Promise<void> {
     const cabinId = new Types.ObjectId(cabin.id);
+    const upcoming = upcomingScheduledFlight(new Date(Date.now()));
     const result = await this.flights
       .updateOne(
         {
           _id: flight._id,
           airlineId: flight.airlineId,
-          status: FlightStatus.SCHEDULED,
-          departureTime: { $eq: flight.departureTime, $gt: now },
+          ...upcoming,
+          departureTime: {
+            $eq: flight.departureTime,
+            ...upcoming.departureTime,
+          },
           arrivalTime: flight.arrivalTime,
           departureAirportId: flight.departureAirportId,
           arrivalAirportId: flight.arrivalAirportId,
@@ -265,6 +264,19 @@ export class FlightHoldsService implements OnModuleInit {
     if (session) query.session(session);
     const booking = await query.exec();
     if (!booking || hold.expiresAt.getTime() <= Date.now()) {
+      throw new ConflictException(
+        'This hold is no longer active. Use a new Idempotency-Key',
+      );
+    }
+    const flights = this.flights.countDocuments({
+      _id: { $in: hold.legs.map(({ flightId }) => flightId) },
+      ...upcomingScheduledFlight(new Date(Date.now())),
+    });
+    if (session) flights.session(session);
+    if (
+      (await flights.exec()) !== hold.legs.length ||
+      hold.expiresAt.getTime() <= Date.now()
+    ) {
       throw new ConflictException(
         'This hold is no longer active. Use a new Idempotency-Key',
       );

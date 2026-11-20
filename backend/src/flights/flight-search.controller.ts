@@ -67,7 +67,7 @@ export class FlightSearchController {
   @ApiOperation({
     summary: 'View flight details (FLT-17)',
     description:
-      'Public details for an upcoming scheduled flight from an active airline. Sold-out cabins remain visible with zero available seats.',
+      'Public details for an upcoming scheduled flight from an active airline. Sold-out cabins remain visible with zero available seats. At the UTC departure time the flight becomes unavailable and returns 404 (FLT-30).',
   })
   @ApiParam({
     name: 'id',

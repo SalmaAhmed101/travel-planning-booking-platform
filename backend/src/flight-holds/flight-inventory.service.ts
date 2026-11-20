@@ -7,7 +7,8 @@ import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { Connection, Model, Types } from 'mongoose';
 import type { ClientSession } from 'mongoose';
 import { FlightBooking } from '../bookings/schemas/flight-booking.schema';
-import { BookingStatus, FlightStatus } from '../common/enums';
+import { BookingStatus } from '../common/enums';
+import { upcomingScheduledFlight } from '../flights/flight-read.util';
 import { Flight } from '../flights/schemas/flight.schema';
 import { FlightHold, FlightHoldStatus } from './flight-hold.schema';
 
@@ -68,7 +69,7 @@ export class FlightInventoryService {
       }
       if (hold.status === FlightHoldStatus.BOOKED) return;
 
-      await this.changeCabins(hold, 'heldSeats', transaction, now);
+      await this.changeCabins(hold, 'heldSeats', transaction, true);
       if (hold.expiresAt.getTime() <= Date.now()) {
         throw new ConflictException('Flight hold expired during confirmation');
       }
@@ -139,17 +140,14 @@ export class FlightInventoryService {
     hold: FlightHold,
     counter: 'heldSeats' | 'bookedSeats',
     session: ClientSession,
-    confirmAt?: Date,
+    confirm = false,
   ): Promise<void> {
     for (const leg of hold.legs) {
       const result = await this.flights
         .updateOne(
           {
             _id: leg.flightId,
-            ...(confirmAt && {
-              status: FlightStatus.SCHEDULED,
-              departureTime: { $gt: confirmAt },
-            }),
+            ...(confirm && upcomingScheduledFlight(new Date(Date.now()))),
             cabins: {
               $elemMatch: { _id: leg.cabinId, [counter]: { $gte: hold.seats } },
             },
@@ -157,7 +155,7 @@ export class FlightInventoryService {
           {
             $inc: {
               ['cabins.$.' + counter]: -hold.seats,
-              ...(confirmAt && { 'cabins.$.bookedSeats': hold.seats }),
+              ...(confirm && { 'cabins.$.bookedSeats': hold.seats }),
             },
           },
           { session },

@@ -21,6 +21,10 @@ import { Airport } from '../reference-data/schemas/reference-data.schema';
 import type { CreateFlightDto } from './dto/create-flight.dto';
 import type { FlightResponseDto } from './dto/flight-response.dto';
 import type { UpdateFlightDto } from './dto/update-flight.dto';
+import {
+  effectiveFlightStatus,
+  upcomingScheduledFlight,
+} from './flight-read.util';
 import { parseAirportTime } from './flight-time.util';
 import { Flight } from './schemas/flight.schema';
 
@@ -111,10 +115,7 @@ export class FlightsService implements OnModuleInit {
     user: AuthUser,
   ): Promise<FlightResponseDto> {
     const current = await this.findAssignedFlight(id, user);
-    if (
-      current.status !== FlightStatus.SCHEDULED ||
-      current.departureTime.getTime() < Date.now()
-    ) {
+    if (current.status !== FlightStatus.SCHEDULED) {
       throw new ConflictException('Only scheduled flights can be edited');
     }
 
@@ -136,13 +137,16 @@ export class FlightsService implements OnModuleInit {
 
     // Match the schedule that was validated, and check current inventory in
     // the write so a concurrent flight or hold update cannot invalidate it.
+    const writeTime = new Date(Date.now());
+    const upcoming = upcomingScheduledFlight(writeTime);
+    this.validateSchedule(next.departureTime, next.arrivalTime, writeTime);
     const filter = {
       _id: id,
       airlineId: current.airlineId,
-      status: FlightStatus.SCHEDULED,
+      ...upcoming,
       departureAirportId: current.departureAirportId,
       arrivalAirportId: current.arrivalAirportId,
-      departureTime: { $eq: current.departureTime, $gte: new Date(Date.now()) },
+      departureTime: { $eq: current.departureTime, ...upcoming.departureTime },
       arrivalTime: current.arrivalTime,
       departureLocalDate: current.departureLocalDate,
       ...(airportsChanged && {
@@ -190,11 +194,7 @@ export class FlightsService implements OnModuleInit {
     user: AuthUser,
   ): Promise<FlightResponseDto> {
     const current = await this.findAssignedFlight(id, user);
-    const now = new Date(Date.now());
-    if (
-      current.status !== FlightStatus.SCHEDULED ||
-      current.departureTime < now
-    ) {
+    if (current.status !== FlightStatus.SCHEDULED) {
       throw new ConflictException(
         'Only upcoming scheduled flights can be cancelled',
       );
@@ -205,8 +205,7 @@ export class FlightsService implements OnModuleInit {
         {
           _id: id,
           airlineId: current.airlineId,
-          status: FlightStatus.SCHEDULED,
-          departureTime: { $gte: now },
+          ...upcomingScheduledFlight(new Date(Date.now())),
         },
         { $set: { status: FlightStatus.CANCELLED } },
         { returnDocument: 'after', runValidators: true },
@@ -244,7 +243,10 @@ export class FlightsService implements OnModuleInit {
     const flight = await this.flights.findById(id).lean().exec();
     if (!flight) throw new NotFoundException('Flight not found');
     assertModeratorOf(user, ProviderType.AIRLINE, flight.airlineId);
-    return flight;
+    return {
+      ...flight,
+      status: effectiveFlightStatus(flight, new Date(Date.now())),
+    };
   }
 
   private async applySchedulePatch(
@@ -330,9 +332,13 @@ export class FlightsService implements OnModuleInit {
     return { departureAirport, arrivalAirport };
   }
 
-  private validateSchedule(departureTime: Date, arrivalTime: Date): void {
-    if (departureTime.getTime() < Date.now()) {
-      throw new BadRequestException('Departure time must not be in the past');
+  private validateSchedule(
+    departureTime: Date,
+    arrivalTime: Date,
+    now = new Date(Date.now()),
+  ): void {
+    if (departureTime <= now) {
+      throw new BadRequestException('Departure time must be in the future');
     }
     if (arrivalTime.getTime() <= departureTime.getTime()) {
       throw new BadRequestException(
@@ -395,7 +401,7 @@ export class FlightsService implements OnModuleInit {
       departureTime: flight.departureTime,
       arrivalTime: flight.arrivalTime,
       departureLocalDate: flight.departureLocalDate,
-      status: flight.status,
+      status: effectiveFlightStatus(flight, new Date(Date.now())),
     };
   }
 

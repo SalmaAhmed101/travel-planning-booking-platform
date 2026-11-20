@@ -29,6 +29,15 @@ export function upcomingScheduledFlight(now: Date) {
   return { status: FlightStatus.SCHEDULED, departureTime: { $gt: now } };
 }
 
+export function effectiveFlightStatus(
+  { status, departureTime }: Pick<Flight, 'status' | 'departureTime'>,
+  now: Date,
+): FlightStatus {
+  return status === FlightStatus.SCHEDULED && departureTime <= now
+    ? FlightStatus.DEPARTED
+    : status;
+}
+
 export function activeFlightAirline(
   collection: string,
 ): [PipelineStage.Lookup, PipelineStage.Unwind] {

@@ -79,7 +79,7 @@ export class FlightsController {
   @ApiOperation({
     summary: 'Edit a scheduled flight (FLT-05)',
     description:
-      'Edit airport-local times. An airport change requires its new local time and a flight with no bookings or active holds. Confirmed booking customers are notified when a UTC time changes. Use the cabin PATCH route to edit fare or capacity.',
+      'Edit airport-local times before the flight reaches its UTC departure time (FLT-30). An airport change requires its new local time and a flight with no bookings or active holds. Confirmed booking customers are notified when a UTC time changes. Use the cabin PATCH route to edit fare or capacity.',
   })
   @ApiOkResponse({
     type: FlightResponseDto,
@@ -117,7 +117,7 @@ export class FlightsController {
   @ApiOperation({
     summary: 'Cancel a scheduled flight (FLT-06)',
     description:
-      'An assigned airline moderator confirms cancellation of an upcoming scheduled flight. The flight.cancelled event is dispatched after saving. A repeat request returns 409.',
+      'An assigned airline moderator confirms cancellation before the flight reaches its UTC departure time (FLT-30). The flight.cancelled event is dispatched after saving. A repeat or a departed flight returns 409.',
   })
   @ApiOkResponse({
     description: 'Saved flight with status CANCELLED.',

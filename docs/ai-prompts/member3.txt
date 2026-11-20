@@ -1655,3 +1655,27 @@ Passed 263 targeted tests. On isolated Atlas, verified both legs,
 pagination, remaining seats, cross-airline denial, and streaming CSV
 escaping. Captured the authenticated Swagger response and downloaded CSV.
 ================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-30
+Prompt:
+Implement **FLT-30 — Flight status** for Member 3. Reuse the existing flight status enum and build on FLT-03 creation, FLT-05 editing, and FLT-06 cancellation.
+
+1. **Confirm the status rules.** Read FLT-30 in the workbook and inspect how the current code stores and reads status. Confirm exactly when a flight becomes `DEPARTED` and whether the project expects that status to be persisted or derived at read time. Reuse the established approach where it satisfies the requirement. If a background job is required, check the existing scheduler contract with Member 5.
+2. **Apply the rules consistently.** New flights start as `SCHEDULED`. Preserve `CANCELLED` as time passes. Evaluate the departure boundary using server time and the stored UTC departure timestamp. Check that flight edits, cancellation, search, public details, and seat holds all apply the correct status rules. Enforce the relevant conditions at write time for operations that change flight state or reserve seats.
+3. **Verify the boundaries.** Use a controlled clock to test a flight just before departure, exactly at the defined cutoff, and just after it. Test that a cancelled flight stays cancelled after its scheduled departure. Verify that departed flights can’t be edited, cancelled, or held when the workbook disallows those actions. Run focused regressions for the affected routes, the backend build, and `git diff --check`.
+4. **Document the demo.** Tell me which existing Swagger calls demonstrate the status behavior and what responses to screenshot. Preserve FLT-17’s public visibility rule for departed flights. If there’s no existing authorized route that returns a departed flight’s status, provide the integration-test result that verifies the transition.
+
+Keep changes within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with a short report of the status rules, where they’re enforced, the tests actually run, and any remaining scheduler or booking handoff.
+
+How the output was used:
+Derived Departed at the saved UTC departure time and preserved Cancelled.
+Aligned schedule, cabin, and reservation writes with the search and public
+detail cutoff. Checked hold replay and inventory confirmation without adding
+a scheduler job.
+Passed 270 targeted tests and the backend build. On isolated Atlas,
+verified status and route behavior one millisecond before departure,
+at departure, and one millisecond after it. Confirmed that cancelled
+flights stay cancelled and existing held seats can still be released.
+================================================
