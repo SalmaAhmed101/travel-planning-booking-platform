@@ -1488,3 +1488,39 @@ pairs. Applied the follow-up decisions to pair flights on the same airline
 and accept an earlier local return date when the UTC sequence is valid.
 Kept the legacy one-way response and ITN-26 adapter working.
 ================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-15
+Prompt:
+Implement **FLT-15** for Member 3 of the Travel Planning and Booking Platform. Extend the existing **`GET /api/flights/search`** endpoint with price filtering and sorting by **price, duration, and departure time**.
+
+### 1. Confirm what each filter and sort means
+
+Read the FLT-15 workbook entry and inspect the existing FLT-11 and FLT-12 search contracts. Confirm the price bounds and currency, which fare is used when several cabins qualify, and whether the price is per passenger or for the whole party. For round trips, confirm how the API calculates price and duration for a pair, and which departure time it uses for sorting. If the workbook and existing code leave a choice that would change the results, propose a default and flag it for confirmation.
+
+### 2. Extend the existing search
+
+- **Filter by the fare used in the result.** Validate the price range and sort options, including rejecting a minimum higher than the maximum. Use the project’s existing money and currency conventions. Apply the price and seat-availability checks to the **same eligible cabin** so a sold-out cheap cabin can’t make a flight match the budget.
+- **Sort before paginating.** Apply eligibility and price filters before ordering and pagination. Use UTC timestamps for chronological sorting and elapsed flight duration. Add a stable tie-breaker so equally priced or equally timed options have predictable order across pages. Apply the same sequence to **compatible round-trip pairs**.
+- **Preserve existing search behavior.** Requests without the new parameters should retain their existing defaults and response shape. Preserve the FLT-12 same-airline and UTC chronology rules, and keep Member 6’s itinerary consumer working.
+
+### 3. Verify and hand off
+
+Test both price boundaries, an invalid range, a sold-out cheap cabin, each supported sort mode, and stable pagination when results tie. Include a round-trip test where the pair’s sort order differs from sorting by the outbound leg alone under the agreed rules. Run the FLT-11 and FLT-12 regression tests, build, lint, and `git diff --check`.
+
+Update Swagger with the actual parameter names and explain what price and duration mean for each trip type. Give me exact query values and test-data prerequisites for one **filtered and sorted search** so I can screenshot the actual **`200` Server response**.
+
+Keep changes within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the implemented rules, the tests actually run, and any remaining decisions.
+
+
+How the output was used:
+Added inclusive fare filtering and price, duration, and departure sorting.
+Applied the follow-up decisions to compare fares per seated passenger,
+select the cheapest eligible fare inside the range, and sum flight times
+for round-trip duration. Kept the default search and ITN-26 contract intact.
+Ran 221 targeted tests, the backend build, lint, formatting, and Git diff
+checks. Verified inclusive bounds, sold-out cabin exclusion, all sort modes,
+stable tied pages, combined round-trip ranking, and the real ITN-26
+endpoint on isolated Atlas. Captured the actual filtered Swagger response.
+================================================
