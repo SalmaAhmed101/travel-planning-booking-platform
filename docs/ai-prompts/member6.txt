@@ -103,3 +103,22 @@ to an airport code from the airports reference data (read-only), unless the
 user passes a destination. All of Member 3's field names live in one
 adapter function, and their validation errors pass through unchanged.
 ================================================
+================================================
+Date: 2026-11-19
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-27 (bonus)
+
+Prompt: Asked for help with the bonus requirement: attach confirmed flight/hotel
+bookings to itinerary days.
+
+How the output was used: Used the generated code and tested the rejection
+cases in Swagger (and the success path where a confirmed booking was
+available). I can explain the design: a separate link collection with a
+unique index prevents duplicates; the booking must exist, belong to the
+current user and be CONFIRMED (otherwise 404/400, never revealing other
+users' bookings); all access to Member 5's booking data is in one adapter
+file that fails closed if ownership cannot be determined; links are deleted
+with their day or itinerary; bookings are shown only in the owner's view,
+never in public view or clones.
+================================================
