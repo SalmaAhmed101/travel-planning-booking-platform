@@ -9,6 +9,8 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators';
+import { Roles } from '../common/decorators/roles.decorator';
+import { Role } from '../common/enums/role.enum';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
 import { HotelHoldsService } from './hotel-holds.service';
 import { CreateHotelBookingDto } from './dto/create-hotel-booking.dto';
@@ -19,6 +21,7 @@ export class HotelBookingsController {
   constructor(private readonly holdsService: HotelHoldsService) {}
 
   @Post()
+  @Roles(Role.USER)
   @ApiCookieAuth()
   @ApiOperation({
     summary:
