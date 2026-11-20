@@ -3,6 +3,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Comment, CommentDocument } from './schemas/comment.schema';
+import { PostLike, PostLikeDocument } from './schemas/post-like.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
@@ -17,6 +19,10 @@ import { Post, PostDocument } from './schemas/post.schema';
 export class PostsService {
   constructor(
     @InjectModel(Post.name) private readonly postModel: Model<PostDocument>,
+    @InjectModel(Comment.name)
+    private readonly commentModel: Model<CommentDocument>,
+    @InjectModel(PostLike.name)
+    private readonly likeModel: Model<PostLikeDocument>,
   ) {}
 
   // BLG-01
@@ -95,6 +101,8 @@ export class PostsService {
   async remove(id: Types.ObjectId, userId: string) {
     const post = await this.findOwned(id, userId);
     await post.deleteOne();
+    await this.commentModel.deleteMany({ postId: id });
+    await this.likeModel.deleteMany({ postId: id });
     return { message: 'Post deleted' };
   }
 

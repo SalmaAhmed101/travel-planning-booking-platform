@@ -15,3 +15,11 @@ Prompt: Help me implement the posts core for my Member 7 part (post schema, DTOs
 How the output was used: Used the generated schema, DTOs, service, controller and module, then checked there were 0 TypeScript errors and tested all 9 endpoint cases in Swagger (create draft, my posts, public list hides drafts, publish, tag filter, 6-tag validation error, post page with author name, delete, 404 after delete).
 ================================================
 
+================================================
+Date: 2026-11-19
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-05, BLG-06, BLG-07
+Prompt: Help me implement comments (create, list, edit and delete my own) and likes (like once, unlike) for posts in my Member 7 part.
+How the output was used: Used the generated comment and like schemas, DTO, services and controllers, registered them in the posts module, and fixed the user id, decorator import and ObjectId types to match the project. Also made deleting a post remove its comments and likes. Tested all endpoint cases in Swagger.
+================================================
