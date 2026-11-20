@@ -104,6 +104,9 @@ export class FlightCabinsService {
       dto.seatCount === undefined
         ? {}
         : {
+            seatAssignments: {
+              $not: { $elemMatch: { cabinId, slot: { $gt: dto.seatCount } } },
+            },
             $expr: {
               $anyElementTrue: [
                 {
@@ -160,7 +163,7 @@ export class FlightCabinsService {
         throw new NotFoundException('Cabin not found on this flight');
       }
       throw new ConflictException(
-        'Seat count cannot be lower than booked and held seats combined',
+        'Capacity must cover booked and held seats and all assigned seat numbers',
       );
     }
     return this.cabinResponse(updated, cabinId);

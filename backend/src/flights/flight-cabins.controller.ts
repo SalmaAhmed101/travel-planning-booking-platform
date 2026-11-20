@@ -81,7 +81,7 @@ export class FlightCabinsController {
   })
   @ApiConflictResponse({
     description:
-      'The seat count would be below booked plus held seats, or the flight is not scheduled.',
+      'The seat count would be below booked plus held seats, exclude an assigned seat number, or the flight is not scheduled.',
   })
   update(
     @Param('id', ParseObjectIdPipe) flightId: Types.ObjectId,
