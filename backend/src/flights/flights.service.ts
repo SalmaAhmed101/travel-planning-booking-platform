@@ -7,12 +7,14 @@ import {
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, mongo, Types } from 'mongoose';
 import { AirlinesService } from '../airlines/airlines.service';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
 import { assertModeratorOf } from '../auth/utils/moderator.util';
 import { FlightBooking } from '../bookings/schemas/flight-booking.schema';
+import { APP_CONSTANTS } from '../common/constants/app.constants';
 import { BookingStatus, FlightStatus, ProviderType } from '../common/enums';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Airport } from '../reference-data/schemas/reference-data.schema';
@@ -43,6 +45,7 @@ export class FlightsService implements OnModuleInit {
     @InjectModel(FlightBooking.name)
     private readonly bookings: Model<FlightBooking>,
     private readonly notifications: NotificationsService,
+    private readonly events: EventEmitter2,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -107,9 +110,7 @@ export class FlightsService implements OnModuleInit {
     dto: UpdateFlightDto,
     user: AuthUser,
   ): Promise<FlightResponseDto> {
-    const current = await this.flights.findById(id).lean().exec();
-    if (!current) throw new NotFoundException('Flight not found');
-    assertModeratorOf(user, ProviderType.AIRLINE, current.airlineId);
+    const current = await this.findAssignedFlight(id, user);
     if (
       current.status !== FlightStatus.SCHEDULED ||
       current.departureTime.getTime() < Date.now()
@@ -180,6 +181,69 @@ export class FlightsService implements OnModuleInit {
       await this.notifyScheduleChange(response, id);
     }
     return response;
+  }
+
+  async cancel(
+    id: Types.ObjectId,
+    reason: string | undefined,
+    user: AuthUser,
+  ): Promise<FlightResponseDto> {
+    const current = await this.findAssignedFlight(id, user);
+    const now = new Date(Date.now());
+    if (
+      current.status !== FlightStatus.SCHEDULED ||
+      current.departureTime < now
+    ) {
+      throw new ConflictException(
+        'Only upcoming scheduled flights can be cancelled',
+      );
+    }
+
+    const cancelled = await this.flights
+      .findOneAndUpdate(
+        {
+          _id: id,
+          airlineId: current.airlineId,
+          status: FlightStatus.SCHEDULED,
+          departureTime: { $gte: now },
+        },
+        { $set: { status: FlightStatus.CANCELLED } },
+        { returnDocument: 'after', runValidators: true },
+      )
+      .lean()
+      .exec();
+    if (!cancelled) {
+      throw new ConflictException(
+        'Flight is no longer eligible for cancellation',
+      );
+    }
+
+    const response = this.toResponse(cancelled);
+    // Booking updates, hold release, refunds and passenger notifications belong
+    // to the existing listener. Only the caller that changed status dispatches it.
+    try {
+      const listeners = await this.events.emitAsync(
+        APP_CONSTANTS.EVENTS.FLIGHT_CANCELLED,
+        { flightId: response.id, ...(reason !== undefined && { reason }) },
+      );
+      if (listeners.length === 0) {
+        this.logger.warn(
+          `No cancellation listener registered for flight ${response.id}`,
+        );
+      }
+    } catch {
+      this.logger.error(
+        `Cancellation event failed after saving flight ${response.id}`,
+      );
+    }
+    return response;
+  }
+
+  private async findAssignedFlight(id: Types.ObjectId, user: AuthUser) {
+    const flight = await this.flights.findById(id).lean().exec();
+    if (!flight) throw new NotFoundException('Flight not found');
+    assertModeratorOf(user, ProviderType.AIRLINE, flight.airlineId);
+    return flight;
   }
 
   private async applySchedulePatch(

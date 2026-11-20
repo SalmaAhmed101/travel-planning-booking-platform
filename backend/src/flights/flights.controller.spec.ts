@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
+import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
 import { JwtService } from '@nestjs/jwt';
 import { getModelToken } from '@nestjs/mongoose';
 import { PassportModule } from '@nestjs/passport';
@@ -22,6 +23,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { JwtStrategy } from '../auth/strategies/jwt.strategy';
 import { FlightBooking } from '../bookings/schemas/flight-booking.schema';
+import { APP_CONSTANTS } from '../common/constants/app.constants';
 import {
   AccountStatus,
   BookingStatus,
@@ -45,6 +47,7 @@ const arrId = new Types.ObjectId();
 const path = '/api/flights';
 const flightId = new Types.ObjectId();
 const flightPath = `${path}/${flightId.toHexString()}`;
+const cancelPath = `${flightPath}/cancel`;
 const alternativeAirportId = new Types.ObjectId();
 const cabinId = new Types.ObjectId();
 const cabinsPath = `${path}/${flightId.toHexString()}/cabins`;
@@ -146,10 +149,12 @@ describe('Flights HTTP endpoints', () => {
   const findFlight = jest.fn();
   const writeCabins = jest.fn();
   const writeSchedule = jest.fn();
+  const writeCancellation = jest.fn();
   const cabinExists = jest.fn();
   const bookingExists = jest.fn();
   const recipients = jest.fn();
   const notify = jest.fn();
+  let emitCancellation: jest.SpiedFunction<EventEmitter2['emitAsync']>;
 
   function projectedQuery(exec: () => Promise<unknown>) {
     const lean = () => ({ exec });
@@ -162,6 +167,7 @@ describe('Flights HTTP endpoints', () => {
       imports: [
         FlightsModule,
         PassportModule,
+        EventEmitterModule.forRoot(),
         ConfigModule.forRoot({
           isGlobal: true,
           ignoreEnvFile: true,
@@ -207,11 +213,15 @@ describe('Flights HTTP endpoints', () => {
           changes: { $set?: object },
           options: unknown,
         ) =>
-          projectedQuery(() =>
-            changes.$set && 'departureTime' in changes.$set
-              ? writeSchedule(filter, changes, options)
-              : writeCabins(filter, changes, options),
-          ),
+          projectedQuery(() => {
+            if (changes.$set && 'status' in changes.$set) {
+              return writeCancellation(filter, changes, options);
+            }
+            if (changes.$set && 'departureTime' in changes.$set) {
+              return writeSchedule(filter, changes, options);
+            }
+            return writeCabins(filter, changes, options);
+          }),
         exists: cabinExists,
       })
       .overrideProvider(getModelToken(FlightBooking.name))
@@ -225,6 +235,7 @@ describe('Flights HTTP endpoints', () => {
       .useValue({ notify })
       .compile();
 
+    emitCancellation = jest.spyOn(module.get(EventEmitter2), 'emitAsync');
     app = module.createNestApplication();
     app.setGlobalPrefix('api');
     app.use(cookieParser());
@@ -255,6 +266,11 @@ describe('Flights HTTP endpoints', () => {
       .mockResolvedValue({ id: airlineId.toHexString(), isActive: true });
     findFlight.mockReset().mockResolvedValue(existingFlight);
     writeCabins.mockReset();
+    writeCancellation.mockReset().mockResolvedValue({
+      ...existingFlight,
+      status: FlightStatus.CANCELLED,
+    });
+    emitCancellation.mockReset().mockResolvedValue([undefined]);
     writeSchedule
       .mockReset()
       .mockImplementation(
@@ -625,6 +641,185 @@ describe('Flights HTTP endpoints', () => {
         'departureAirportId',
         'departureDateTime',
       ]);
+    });
+  });
+
+  describe('FLT-06 flight cancellation', () => {
+    const cancelledFlight = {
+      ...existingFlight,
+      status: FlightStatus.CANCELLED,
+    };
+    const requestCancellation = (
+      body: object = { confirm: true },
+      user = assigned,
+    ) =>
+      request(app.getHttpServer())
+        .post(cancelPath)
+        .set('Cookie', cookie(user))
+        .send(body);
+
+    it('persists CANCELLED and dispatches the agreed event afterwards', async () => {
+      const { body } = await requestCancellation({
+        confirm: true,
+        reason: ' Aircraft maintenance ',
+      }).expect(200);
+
+      expect(body).toMatchObject({
+        id: flightId.toHexString(),
+        flightNumber: existingFlight.flightNumber,
+        status: FlightStatus.CANCELLED,
+      });
+      expect(writeCancellation).toHaveBeenCalledWith(
+        {
+          _id: flightId,
+          airlineId,
+          status: FlightStatus.SCHEDULED,
+          departureTime: { $gte: new Date(Date.now()) },
+        },
+        { $set: { status: FlightStatus.CANCELLED } },
+        { returnDocument: 'after', runValidators: true },
+      );
+      expect(emitCancellation).toHaveBeenCalledWith(
+        APP_CONSTANTS.EVENTS.FLIGHT_CANCELLED,
+        { flightId: flightId.toHexString(), reason: 'Aircraft maintenance' },
+      );
+      expect(writeCancellation.mock.invocationCallOrder[0]).toBeLessThan(
+        emitCancellation.mock.invocationCallOrder[0],
+      );
+      expect(notify).not.toHaveBeenCalled();
+    });
+
+    it('accepts omitted reasons and returns 409 on retry without dispatching again', async () => {
+      await requestCancellation().expect(200);
+      findFlight.mockResolvedValue(cancelledFlight);
+      await requestCancellation().expect(409);
+      expect(writeCancellation).toHaveBeenCalledTimes(1);
+      expect(emitCancellation).toHaveBeenCalledTimes(1);
+      expect(emitCancellation).toHaveBeenCalledWith(
+        APP_CONSTANTS.EVENTS.FLIGHT_CANCELLED,
+        { flightId: flightId.toHexString() },
+      );
+    });
+
+    it('lets only the winner of simultaneous conditional writes dispatch effects', async () => {
+      writeCancellation
+        .mockResolvedValueOnce(cancelledFlight)
+        .mockResolvedValueOnce(null);
+
+      const responses = await Promise.all([
+        requestCancellation(),
+        requestCancellation(),
+      ]);
+
+      expect(responses.map((response) => response.status).sort()).toEqual([
+        200, 409,
+      ]);
+      expect(writeCancellation).toHaveBeenCalledTimes(2);
+      expect(emitCancellation).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the saved status on downstream failure and denies replay', async () => {
+      const log = jest
+        .spyOn(Logger.prototype, 'error')
+        .mockImplementation(() => {});
+      try {
+        emitCancellation.mockRejectedValue(
+          new Error('Booking consumer failed'),
+        );
+
+        const { body } = await requestCancellation().expect(200);
+        expect(body.status).toBe(FlightStatus.CANCELLED);
+        expect(log).toHaveBeenCalledWith(
+          expect.stringContaining('after saving flight'),
+        );
+
+        findFlight.mockResolvedValue(cancelledFlight);
+        await requestCancellation().expect(409);
+        expect(emitCancellation).toHaveBeenCalledTimes(1);
+      } finally {
+        log.mockRestore();
+      }
+    });
+
+    it('denies requests without ownership or the active moderator role', async () => {
+      await request(app.getHttpServer())
+        .post(cancelPath)
+        .send({ confirm: true })
+        .expect(401);
+      await requestCancellation({ confirm: true }, suspended).expect(401);
+      await requestCancellation({ confirm: true }, admin).expect(403);
+      await requestCancellation(
+        { confirm: true },
+        otherAirlineModerator,
+      ).expect(404);
+      expect(writeCancellation).not.toHaveBeenCalled();
+      expect(emitCancellation).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when there is no flight to cancel', async () => {
+      findFlight.mockResolvedValue(null);
+      await requestCancellation().expect(404);
+      expect(writeCancellation).not.toHaveBeenCalled();
+      expect(emitCancellation).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { status: FlightStatus.CANCELLED },
+      { status: FlightStatus.DEPARTED },
+      { departureTime: new Date('2026-11-30T12:00:00Z') },
+    ])(
+      'returns 409 with no effects for an ineligible flight (%#)',
+      async (overrides) => {
+        findFlight.mockResolvedValue({ ...existingFlight, ...overrides });
+        await requestCancellation().expect(409);
+        expect(writeCancellation).not.toHaveBeenCalled();
+        expect(emitCancellation).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      {},
+      { confirm: false },
+      { confirm: 'true' },
+      { confirm: true, reason: null },
+      { confirm: true, reason: '  ' },
+      { confirm: true, reason: 'x'.repeat(501) },
+      { confirm: true, status: FlightStatus.DEPARTED },
+    ])('validates confirmation and the request body (%#)', async (body) => {
+      await requestCancellation(body).expect(400);
+      expect(writeCancellation).not.toHaveBeenCalled();
+      expect(emitCancellation).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 for a malformed flight ID before dispatching', async () => {
+      await request(app.getHttpServer())
+        .post(`${path}/invalid/cancel`)
+        .set('Cookie', cookie(assigned))
+        .send({ confirm: true })
+        .expect(400);
+      expect(writeCancellation).not.toHaveBeenCalled();
+      expect(emitCancellation).not.toHaveBeenCalled();
+    });
+
+    it('documents the cancellation body, status codes, and auth in Swagger', () => {
+      const spec = SwaggerModule.createDocument(
+        app,
+        new DocumentBuilder().addCookieAuth(ACCESS_COOKIE).build(),
+      );
+      const operation = spec.paths['/api/flights/{id}/cancel']?.post;
+      expect(operation?.summary).toContain('FLT-06');
+      expect(operation?.security).toContainEqual({ cookie: [] });
+      expect(Object.keys(operation?.responses ?? {})).toEqual(
+        expect.arrayContaining(['200', '400', '401', '403', '404', '409']),
+      );
+      const schema = spec.components?.schemas?.CancelFlightDto;
+      expect(schema).toMatchObject({
+        required: ['confirm'],
+        properties: {
+          confirm: { type: 'boolean', example: true },
+          reason: { type: 'string', maxLength: 500 },
+        },
+      });
     });
   });
 
