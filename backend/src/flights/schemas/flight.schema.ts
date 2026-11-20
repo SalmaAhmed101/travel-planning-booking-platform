@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { Airline } from '../../airlines/schemas/airline.schema';
 import { FlightStatus } from '../../common/enums';
 import { Airport } from '../../reference-data/schemas/reference-data.schema';
+import { FlightCabin, FlightCabinSchema } from './flight-cabin.schema';
 
 @Schema({ timestamps: true })
 export class Flight {
@@ -34,6 +35,9 @@ export class Flight {
     required: true,
   })
   status: FlightStatus;
+
+  @Prop({ type: [FlightCabinSchema], default: [] })
+  cabins: FlightCabin[];
 }
 
 export const FlightSchema = SchemaFactory.createForClass(Flight);

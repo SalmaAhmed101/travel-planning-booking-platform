@@ -6,6 +6,8 @@ import {
   AirportSchema,
 } from '../reference-data/schemas/reference-data.schema';
 import { FlightSearchService } from './flight-search.service';
+import { FlightCabinsController } from './flight-cabins.controller';
+import { FlightCabinsService } from './flight-cabins.service';
 import { FlightsController } from './flights.controller';
 import { FlightsService } from './flights.service';
 import { Flight, FlightSchema } from './schemas/flight.schema';
@@ -18,8 +20,8 @@ import { Flight, FlightSchema } from './schemas/flight.schema';
       { name: Airport.name, schema: AirportSchema },
     ]),
   ],
-  controllers: [FlightsController],
-  providers: [FlightSearchService, FlightsService],
+  controllers: [FlightsController, FlightCabinsController],
+  providers: [FlightSearchService, FlightsService, FlightCabinsService],
   exports: [FlightSearchService],
 })
 export class FlightsModule {}
