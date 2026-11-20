@@ -87,3 +87,19 @@ fails; hotel search uses the city group's dates with check-out the day
 after the last day; flight search goes through one adapter function so
 Member 3's final DTO only needs a change in one place.
 ================================================
+================================================
+Date: 2026-11-19
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-26
+
+Prompt: Pasted Member 3's SearchFlightsDto and asked help to align my itinerary
+flight lookup with it (round trip, passenger types, cabin, price filter,
+sorting).
+
+How the output was used: Replaced the lookup DTO and service. The flight
+search needs airport codes, so the first city of the itinerary is resolved
+to an airport code from the airports reference data (read-only), unless the
+user passes a destination. All of Member 3's field names live in one
+adapter function, and their validation errors pass through unchanged.
+================================================
