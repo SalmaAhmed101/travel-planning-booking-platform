@@ -30,6 +30,7 @@ import {
   BookingStatus,
   CabinClass,
   FlightStatus,
+  PassengerType,
   ProviderType,
   Role,
   Visibility,
@@ -176,6 +177,7 @@ describe('Flights HTTP endpoints', () => {
   const airportFilter = jest.fn();
   const aggregateSearch = jest.fn();
   const aggregateDetails = jest.fn();
+  const passengerFlights = jest.fn();
   const getPolicy = jest.fn();
   const findAirline = jest.fn();
   const findFlight = jest.fn();
@@ -244,11 +246,16 @@ describe('Flights HTTP endpoints', () => {
         aggregate: (pipeline: PipelineStage[]) => ({
           exec: () => {
             const [firstStage] = pipeline;
-            return firstStage &&
+            if (
+              firstStage &&
               '$match' in firstStage &&
               '_id' in firstStage.$match
-              ? aggregateDetails(pipeline)
-              : aggregateSearch(pipeline);
+            ) {
+              return firstStage.$match._id instanceof Types.ObjectId
+                ? aggregateDetails(pipeline)
+                : passengerFlights(pipeline);
+            }
+            return aggregateSearch(pipeline);
           },
         }),
         findById: () => projectedQuery(findFlight),
@@ -313,6 +320,7 @@ describe('Flights HTTP endpoints', () => {
     airportFilter.mockReset();
     aggregateSearch.mockReset().mockResolvedValue([{ data: [], count: [] }]);
     aggregateDetails.mockReset().mockResolvedValue([]);
+    passengerFlights.mockReset().mockResolvedValue([]);
     getPolicy.mockReset().mockResolvedValue({ cancellationTiers: [] });
     findAirline
       .mockReset()
@@ -1673,6 +1681,304 @@ describe('Flights HTTP endpoints', () => {
           },
         },
       });
+    });
+  });
+
+  describe('FLT-19 passenger details', () => {
+    const bookingPath = '/api/flight-bookings';
+    const outboundCabin = {
+      id: cabinId.toHexString(),
+      cabinClass: CabinClass.ECONOMY,
+      availableSeats: 2,
+      currency: 'USD',
+      price: 200,
+      freeBaggageCount: 1,
+      maxBagWeightKg: 23,
+    };
+    const outbound = { ...existingFlight, cabins: [outboundCabin] };
+    const returnCabin = {
+      ...outboundCabin,
+      id: new Types.ObjectId().toHexString(),
+      maxBagWeightKg: 20,
+    };
+    const inbound = {
+      ...existingFlight,
+      _id: new Types.ObjectId(),
+      departureAirportId: arrId,
+      arrivalAirportId: depId,
+      departureTime: new Date('2027-07-04T08:00:00Z'),
+      arrivalTime: new Date('2027-07-04T13:00:00Z'),
+      departureLocalDate: '2027-07-04',
+      cabins: [returnCabin],
+    };
+    const selection = {
+      outbound: { flightId: flightId.toHexString(), cabinId: outboundCabin.id },
+      return: { flightId: inbound._id.toHexString(), cabinId: returnCabin.id },
+    };
+    const adult = {
+      firstName: 'Demo',
+      lastName: 'Traveler',
+      dateOfBirth: '1988-01-01',
+      type: PassengerType.ADULT,
+      passportNumber: 'TEST_DOCUMENT',
+    };
+    const child = {
+      ...adult,
+      dateOfBirth: '2019-01-01',
+      type: PassengerType.CHILD,
+    };
+    const infant = {
+      ...adult,
+      dateOfBirth: '2026-02-01',
+      type: PassengerType.INFANT,
+    };
+
+    beforeEach(() => {
+      passengerFlights.mockResolvedValue([outbound, inbound]);
+      getPolicy.mockResolvedValue({
+        baggagePolicy: {
+          extraBagFee: 35,
+          maxExtraBags: 2,
+          maxExtraWeightKg: 45,
+          extraKgFee: 99,
+          currency: 'USD',
+        },
+      });
+    });
+
+    function submit(body: object) {
+      return request(app.getHttpServer())
+        .post(bookingPath)
+        .set('Cookie', cookie(traveler))
+        .send(body);
+    }
+
+    it('validates a one-way party and returns only counts, allowance, and the fee', async () => {
+      const { body } = await submit({
+        outbound: selection.outbound,
+        passengers: [
+          { ...adult, outboundExtraBagWeightsKg: [23] },
+          child,
+          infant,
+        ],
+      }).expect(200);
+      expect(body).toEqual({
+        outbound: {
+          ...selection.outbound,
+          freeBaggageCount: 1,
+          maxBagWeightKg: 23,
+        },
+        passengerCount: 3,
+        seatedPassengers: 2,
+        baggageFee: 35,
+        currency: 'USD',
+      });
+      expect(getPolicy).toHaveBeenCalledWith(
+        'airline',
+        airlineId.toHexString(),
+      );
+    });
+
+    it('checks each traveler on each leg and charges the flat bag fee', async () => {
+      const { body } = await submit({
+        ...selection,
+        passengers: [
+          {
+            ...adult,
+            outboundExtraBagWeightsKg: [23],
+            returnExtraBagWeightsKg: [20, 18],
+          },
+          { ...child, returnExtraBagWeightsKg: [12] },
+        ],
+      }).expect(200);
+      expect(body.return).toEqual({
+        ...selection.return,
+        freeBaggageCount: 1,
+        maxBagWeightKg: 20,
+      });
+      expect(body.baggageFee).toBe(140);
+      expect(getPolicy).toHaveBeenCalledTimes(1);
+    });
+
+    it('accepts no extras without a configured baggage policy', async () => {
+      getPolicy.mockResolvedValue({ baggagePolicy: null });
+      const { body } = await submit({
+        outbound: selection.outbound,
+        passengers: [adult],
+      }).expect(200);
+      expect(body.baggageFee).toBe(0);
+      expect(getPolicy).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { name: 'empty party', passengers: [] },
+      { name: 'no adults', passengers: [child] },
+      { name: 'more infants than adults', passengers: [adult, infant, infant] },
+      { name: 'blank name', passengers: [{ ...adult, firstName: '   ' }] },
+      {
+        name: 'missing document',
+        passengers: [{ ...adult, passportNumber: undefined }],
+      },
+      {
+        name: 'missing date of birth',
+        passengers: [{ ...adult, dateOfBirth: undefined }],
+      },
+      {
+        name: 'impossible date',
+        passengers: [{ ...adult, dateOfBirth: '1988-02-30' }],
+      },
+      {
+        name: 'type does not match age',
+        passengers: [{ ...adult, dateOfBirth: '2020-01-01' }],
+      },
+      {
+        name: 'birth date in the future',
+        passengers: [adult, { ...infant, dateOfBirth: '2027-01-01' }],
+      },
+      {
+        name: 'non-positive bag weight',
+        passengers: [{ ...adult, outboundExtraBagWeightsKg: [0] }],
+      },
+      {
+        name: 'string bag weight',
+        passengers: [{ ...adult, outboundExtraBagWeightsKg: ['5'] }],
+      },
+      {
+        name: 'too many bags',
+        passengers: [{ ...adult, outboundExtraBagWeightsKg: [1, 1, 1] }],
+      },
+      {
+        name: 'overweight outbound bag',
+        passengers: [{ ...adult, outboundExtraBagWeightsKg: [23.1] }],
+      },
+      {
+        name: 'return bags on a one-way booking',
+        passengers: [{ ...adult, returnExtraBagWeightsKg: [1] }],
+      },
+    ])('rejects invalid submission with $name', async ({ passengers }) => {
+      const { text } = await submit({
+        outbound: selection.outbound,
+        passengers,
+      }).expect(400);
+      expect(text).not.toContain('TEST_DOCUMENT');
+    });
+
+    it.each([
+      ['2025-07-03', infant],
+      ['2015-07-03', child],
+    ] as const)(
+      'rejects a passenger whose type changes between legs',
+      async (dateOfBirth, passenger) => {
+        const { body } = await submit({
+          ...selection,
+          passengers: [adult, { ...passenger, dateOfBirth }],
+        }).expect(400);
+        expect(body.message).toContain('Passenger 2 type does not match');
+      },
+    );
+
+    it('checks the return cabin weight limit, even when the outbound limit is higher', async () => {
+      await submit({
+        ...selection,
+        passengers: [{ ...adult, returnExtraBagWeightsKg: [21] }],
+      }).expect(400);
+    });
+
+    it('requires enough seats in the selected cabin on both legs', async () => {
+      passengerFlights.mockResolvedValue([
+        outbound,
+        {
+          ...inbound,
+          cabins: [{ ...returnCabin, availableSeats: 1 }, outboundCabin],
+        },
+      ]);
+      await submit({ ...selection, passengers: [adult, child, infant] }).expect(
+        409,
+      );
+    });
+
+    it.each([
+      {
+        name: 'a different airline',
+        changes: { airlineId: new Types.ObjectId() },
+      },
+      {
+        name: 'a different cabin class',
+        changes: {
+          cabins: [{ ...returnCabin, cabinClass: CabinClass.BUSINESS }],
+        },
+      },
+      {
+        name: 'an airport outside the reverse route',
+        changes: { arrivalAirportId: alternativeAirportId },
+      },
+      {
+        name: 'an invalid UTC sequence',
+        changes: { departureTime: outbound.arrivalTime },
+      },
+    ])('rejects a return leg with $name', async ({ changes }) => {
+      passengerFlights.mockResolvedValue([
+        outbound,
+        { ...inbound, ...changes },
+      ]);
+      await submit({ ...selection, passengers: [adult] }).expect(400);
+    });
+
+    it('rejects a cabin from another flight and a missing flight', async () => {
+      await submit({
+        outbound: { ...selection.outbound, cabinId: returnCabin.id },
+        passengers: [adult],
+      }).expect(404);
+      passengerFlights.mockResolvedValue([outbound]);
+      await submit({ ...selection, passengers: [adult] }).expect(404);
+    });
+
+    it('requires traveler authentication and rejects client-supplied references or fees', async () => {
+      const body = { outbound: selection.outbound, passengers: [adult] };
+      await request(app.getHttpServer())
+        .post(bookingPath)
+        .send(body)
+        .expect(401);
+      await request(app.getHttpServer())
+        .post(bookingPath)
+        .set('Cookie', cookie(assigned))
+        .send(body)
+        .expect(403);
+      await submit({
+        ...body,
+        bookingId: new Types.ObjectId().toHexString(),
+        holdId: new Types.ObjectId().toHexString(),
+        userId: new Types.ObjectId().toHexString(),
+        baggageFee: 0,
+      }).expect(400);
+      expect(passengerFlights).not.toHaveBeenCalled();
+    });
+
+    it('documents the redacted 200 response without identifying examples', () => {
+      const spec = SwaggerModule.createDocument(
+        app,
+        new DocumentBuilder().addCookieAuth('access_token').build(),
+      );
+      expect(spec.paths[bookingPath]?.post?.responses?.['200']).toMatchObject({
+        content: {
+          'application/json': {
+            schema: {
+              $ref: '#/components/schemas/FlightPassengerDetailsResponseDto',
+            },
+          },
+        },
+      });
+      expect(spec.components?.schemas?.FlightBookingPassengerDto).toMatchObject(
+        {
+          properties: {
+            passportNumber: { writeOnly: true },
+            dateOfBirth: { writeOnly: true },
+          },
+        },
+      );
+      expect(
+        JSON.stringify(spec.components?.schemas?.FlightBookingPassengerDto),
+      ).not.toContain('TEST_DOCUMENT');
     });
   });
 

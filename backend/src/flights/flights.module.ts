@@ -15,6 +15,8 @@ import {
 import { FlightCabinsController } from './flight-cabins.controller';
 import { FlightCabinsService } from './flight-cabins.service';
 import { FlightDetailsService } from './flight-details.service';
+import { FlightPassengerDetailsController } from './flight-passenger-details.controller';
+import { FlightPassengerDetailsService } from './flight-passenger-details.service';
 import { FlightSearchController } from './flight-search.controller';
 import { FlightSearchService } from './flight-search.service';
 import { FlightsController } from './flights.controller';
@@ -37,13 +39,15 @@ import { Flight, FlightSchema } from './schemas/flight.schema';
     FlightsController,
     FlightCabinsController,
     FlightSearchController,
+    FlightPassengerDetailsController,
   ],
   providers: [
     FlightSearchService,
     FlightDetailsService,
+    FlightPassengerDetailsService,
     FlightsService,
     FlightCabinsService,
   ],
-  exports: [FlightSearchService],
+  exports: [FlightSearchService, FlightPassengerDetailsService],
 })
 export class FlightsModule {}
