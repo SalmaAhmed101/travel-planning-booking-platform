@@ -7,6 +7,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { DateTime } from 'luxon';
 import { Model, Types } from 'mongoose';
+import type { ClientSession } from 'mongoose';
 import { Airline } from '../airlines/schemas/airline.schema';
 import { PassengerType } from '../common/enums';
 import { PoliciesService } from '../policies/policies.service';
@@ -82,6 +83,7 @@ export class FlightPassengerDetailsService {
   // Reuse before quoting or reserving seats. The prepared passengers contain private data.
   async prepare(
     dto: SubmitFlightPassengerDetailsDto,
+    session?: ClientSession,
   ): Promise<PreparedFlightPassengerDetails> {
     const counts = { ADULT: 0, CHILD: 0, INFANT: 0 };
     for (const { type } of dto.passengers) counts[type] += 1;
@@ -103,28 +105,28 @@ export class FlightPassengerDetailsService {
       flightIds.push(returnId);
     }
 
-    const flights = await this.flights
-      .aggregate<FlightBookingRow>([
-        {
-          $match: { _id: { $in: flightIds }, ...upcomingScheduledFlight(now) },
+    const flightQuery = this.flights.aggregate<FlightBookingRow>([
+      {
+        $match: { _id: { $in: flightIds }, ...upcomingScheduledFlight(now) },
+      },
+      ...activeFlightAirline(this.airlines.collection.name),
+      {
+        $project: {
+          airlineId: 1,
+          airline: 1,
+          flightNumber: 1,
+          status: 1,
+          departureAirportId: 1,
+          arrivalAirportId: 1,
+          departureTime: 1,
+          arrivalTime: 1,
+          departureLocalDate: 1,
+          cabins: flightCabinProjection(true),
         },
-        ...activeFlightAirline(this.airlines.collection.name),
-        {
-          $project: {
-            airlineId: 1,
-            airline: 1,
-            flightNumber: 1,
-            status: 1,
-            departureAirportId: 1,
-            arrivalAirportId: 1,
-            departureTime: 1,
-            arrivalTime: 1,
-            departureLocalDate: 1,
-            cabins: flightCabinProjection(true),
-          },
-        },
-      ])
-      .exec();
+      },
+    ]);
+    if (session) flightQuery.session(session);
+    const flights = await flightQuery.exec();
     const seatedPassengers = adults + children;
     const outbound = this.selectLeg(
       flights,
@@ -182,6 +184,7 @@ export class FlightPassengerDetailsService {
       passengers,
       { adults, children, infants },
       extraBagFeeMinor,
+      session,
     );
     return {
       outbound,
@@ -200,13 +203,15 @@ export class FlightPassengerDetailsService {
     passengers: PassengerDetails[],
     passengerBreakdown: FlightPassengerBreakdownDto,
     extraBagFeeMinor: number,
+    session?: ClientSession,
   ): Promise<FlightBookingSummaryDto> {
     const { departureAirportId, arrivalAirportId } = outbound.flight;
-    const airports = await this.airports
+    const airportQuery = this.airports
       .find({ _id: { $in: [departureAirportId, arrivalAirportId] } })
       .select('_id iata_code name time_zone')
-      .lean<FlightReadAirport[]>()
-      .exec();
+      .lean<FlightReadAirport[]>();
+    if (session) airportQuery.session(session);
+    const airports = await airportQuery.exec();
     const origin = airports.find((airport) =>
       departureAirportId.equals(airport._id),
     );

@@ -13,6 +13,10 @@ export class Airline {
 
   @Prop({ required: true, default: true })
   isActive: boolean;
+
+  // Gives seat reservations a write conflict with provider status changes.
+  @Prop({ type: Number, select: false })
+  reservationRevision?: number;
 }
 
 export const AirlineSchema = SchemaFactory.createForClass(Airline);

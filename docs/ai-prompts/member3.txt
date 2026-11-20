@@ -1602,3 +1602,30 @@ diff checks. On isolated Atlas, verified totals of USD 455 for one leg and
 USD 895.90 for the round trip, rejected a client-supplied total, and
 confirmed the preview creates neither a hold nor a booking.
 ================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-22
+Prompt:
+Implement **FLT-22** for Member 3. Add **`POST /api/flight-bookings/hold`** so an authenticated traveler can reserve seats for **10 minutes** and receive a **Pending Payment** booking.
+
+1. **Confirm the booking handoff.** Read the FLT-22 workbook entry and inspect FLT-19/21, the existing hold and inventory code, and Member 5’s booking, payment, and expiry contracts. Reuse the validated itinerary, passenger seat demand, and server-calculated pricing. Use the agreed booking write interface so this endpoint creates exactly one Pending Payment booking for a successful hold. Preserve the same-airline and same-cabin-class rules for round trips.
+2. **Make the reservation all-or-nothing.** Recheck airline activation, flight status, departure time, selected cabins, and seat availability when reserving. Use conditional MongoDB writes within the project’s transaction pattern so the hold, all leg counters, and the Pending Payment booking commit together. If the return leg has too few seats, or creating the booking fails, the outbound seats must remain available. Set and enforce the 10-minute expiry using server time.
+3. **Make retries and state transitions safe.** Reuse the project’s request idempotency contract if one exists. A retry of the same operation must avoid creating a second booking or reserving seats twice. Keep the team’s `FlightInventoryService.commitHold`, `releaseHold`, and `releaseBooked` interfaces compatible with Member 5’s callers. Ensure confirmation, expiry, and cancellation can’t apply conflicting inventory changes or release the same seats twice. Check the FLT-05 and FLT-06 integration points for races with an airport change or cancellation. Flag any missing cross-module contract that prevents an end-to-end guarantee.
+4. **Verify against real MongoDB.** In an isolated test database that supports transactions, send two simultaneous requests for the last available seat and verify that exactly one hold and one booking persist. Test round-trip rollback when the second leg fails, rollback on booking-write failure, retry behavior, and the expiry boundary. Verify confirmation versus expiry if Member 5’s flow is available. Run the relevant FLT-19/21 regressions and the backend build.
+5. **Document the demo.** Update Swagger and give me a copy-paste request using test data. Show which fields in the actual **Server response** prove the hold succeeded, including the booking ID, Pending Payment status, and expiry timestamp.
+
+Keep edits within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with a short report of the transaction boundary, which concurrency tests actually ran against MongoDB, and any handoff still needed from Member 5.
+
+
+How the output was used:
+Implemented a ten-minute seat hold and one Pending Payment booking in
+one MongoDB transaction. Reused passenger and pricing validation and
+added traveler-scoped idempotency and transactional inventory changes.
+Kept Member 5?s existing calls and exposed a shared session for their
+booking status transitions to join the inventory transaction.
+Passed 257 regression tests and the backend build. On isolated Atlas,
+verified last-seat contention, retry pricing, both rollback paths, the
+expiry boundary, repeated inventory transitions, and flight cancellation
+during a reservation. Captured the authenticated Swagger 201 response.
+================================================

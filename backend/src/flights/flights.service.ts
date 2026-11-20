@@ -146,6 +146,7 @@ export class FlightsService implements OnModuleInit {
       arrivalTime: current.arrivalTime,
       departureLocalDate: current.departureLocalDate,
       ...(airportsChanged && {
+        hasBooking: { $ne: true },
         $nor: [
           { 'cabins.bookedSeats': { $gt: 0 } },
           { 'cabins.heldSeats': { $gt: 0 } },
