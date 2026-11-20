@@ -240,7 +240,7 @@ export class FlightsService implements OnModuleInit {
     return response;
   }
 
-  private async findAssignedFlight(id: Types.ObjectId, user: AuthUser) {
+  async findAssignedFlight(id: Types.ObjectId, user: AuthUser) {
     const flight = await this.flights.findById(id).lean().exec();
     if (!flight) throw new NotFoundException('Flight not found');
     assertModeratorOf(user, ProviderType.AIRLINE, flight.airlineId);

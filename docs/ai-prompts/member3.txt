@@ -1629,3 +1629,29 @@ verified last-seat contention, retry pricing, both rollback paths, the
 expiry boundary, repeated inventory transitions, and flight cancellation
 during a reservation. Captured the authenticated Swagger 201 response.
 ================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-29
+Prompt:
+Implement **FLT-29** for Member 3 using the two routes in the team split:
+
+- **`GET /api/flights/:id/bookings`** — list bookings for the selected flight.
+- **`GET /api/flights/:id/passengers/export`** — download the passenger list as CSV.
+
+1. **Confirm the data contract.** Read FLT-29 in the workbook and inspect Member 5’s booking model and available read interface. Confirm which booking statuses, fields, CSV columns, and pagination rules apply. Include bookings where the selected flight is the **return leg** if the model stores outbound and return references separately. Use the actual booking records and keep changes to Member 5’s code within their ownership.
+2. **Enforce airline ownership on both routes.** Only an authenticated airline moderator assigned to the flight’s airline can access its bookings or passenger export. Derive the assignment from trusted server-side data. Validate the flight ID and apply the project’s existing error conventions. Return only the booking and passenger fields required by FLT-29.
+3. **Generate a usable CSV.** Use the required columns and a predictable filename. Set the CSV content type and download headers. Handle commas, quotes, line breaks, and non-ASCII names correctly. Protect user-entered text fields from being interpreted as spreadsheet formulas. Document what the export returns when there are no eligible passengers.
+4. **Test and hand off.** Cover the assigned moderator, cross-airline denial on **both** routes, outbound and return-leg bookings, empty results, and CSV headers and escaping. Run the relevant tests, backend build, and `git diff --check`. Document both routes in Swagger and give me exact steps to capture the actual booking-list response and download the CSV using **fictional passenger data**.
+
+Keep edits within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the booking statuses and CSV columns used, the tests actually run, and any Member 5 integration blocker.
+
+How the output was used:
+Added the assigned-moderator list and passenger CSV for Confirmed and
+Cancelled bookings on either leg. Used fixed 10-row pages and current
+cabin availability. Output UTF-8 CSV with spreadsheet formula escaping
+and kept document numbers and dates of birth out of both responses.
+Passed 263 targeted tests. On isolated Atlas, verified both legs,
+pagination, remaining seats, cross-airline denial, and streaming CSV
+escaping. Captured the authenticated Swagger response and downloaded CSV.
+================================================
