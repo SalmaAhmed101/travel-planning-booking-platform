@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Types } from 'mongoose';
+import { InjectConnection } from '@nestjs/mongoose';
+import { Connection, Types } from 'mongoose';
 import { FlightSearchService } from '../flights/flight-search.service';
 import { HotelSearchService } from '../hotels/hotel-search.service';
 import { SearchHotelsDto } from '../hotels/dto/search-hotels.dto';
@@ -11,33 +12,46 @@ import {
 import { ItineraryLean, buildCityGroups, buildDays } from './itinerary.mapper';
 import { addDays, isValidDateOnly } from './utils/date.util';
 
+// The input type is read straight from Member 3's method, so if they change a field
+// TypeScript tells us at build time.
+type FlightSearchInput = Parameters<FlightSearchService['search']>[0];
+
 // ─────────────────────────────────────────────────────────────────────────────
-// ADAPTER for Member 3's FlightSearchService.search(dto).
-// Their service is still a stub, so these field names are my best guess. When Member 3
-// finalises their DTO, ONLY this function needs to change.
+// ADAPTER for Member 3's FlightSearchService.search(dto) (their SearchFlightsDto).
+// This is the ONLY place that knows their field names. Optional fields are only
+// included when the user actually sent them.
 // ─────────────────────────────────────────────────────────────────────────────
-function buildFlightSearchDto(params: {
+function buildFlightSearchDto(p: {
   origin: string;
-  destination?: string;
-  destinationCity: string;
+  destination: string;
   departureDate: string;
+  returnDate?: string;
   adults: number;
   children: number;
   infants: number;
   cabinClass?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sortBy?: string;
+  order?: string;
   page?: number;
-}) {
-  return {
-    origin: params.origin,
-    destination: params.destination, // airport code, if the user gave one
-    destinationCity: params.destinationCity, // city key of the first city of the itinerary
-    departureDate: params.departureDate,
-    adults: params.adults,
-    children: params.children,
-    infants: params.infants,
-    cabinClass: params.cabinClass,
-    page: params.page ?? 1,
+}): FlightSearchInput {
+  const dto: Record<string, unknown> = {
+    origin: p.origin,
+    destination: p.destination,
+    departureDate: p.departureDate,
+    adults: p.adults,
+    children: p.children,
+    infants: p.infants,
+    page: p.page ?? 1,
   };
+  if (p.returnDate) dto.returnDate = p.returnDate;
+  if (p.cabinClass) dto.cabinClass = p.cabinClass;
+  if (p.minPrice !== undefined) dto.minPrice = p.minPrice;
+  if (p.maxPrice !== undefined) dto.maxPrice = p.maxPrice;
+  if (p.sortBy) dto.sortBy = p.sortBy;
+  if (p.order) dto.order = p.order;
+  return dto as unknown as FlightSearchInput;
 }
 
 @Injectable()
@@ -46,6 +60,7 @@ export class ItineraryLookupsService {
     private readonly itinerariesService: ItinerariesService,
     private readonly hotelSearch: HotelSearchService,
     private readonly flightSearch: FlightSearchService,
+    @InjectConnection() private readonly connection: Connection,
   ) {}
 
   // ───────────── ITN-25: hotels for a city group ─────────────
@@ -138,33 +153,100 @@ export class ItineraryLookupsService {
     }
     const firstCity = days[0].city;
 
+    // Light checks only; Member 3's service does the full validation
     const departureDate = query.departureDate ?? it.startDate;
     if (!isValidDateOnly(departureDate)) {
       throw new BadRequestException(
         'departureDate must be a real date in YYYY-MM-DD format',
       );
     }
+    if (query.returnDate !== undefined) {
+      if (!isValidDateOnly(query.returnDate)) {
+        throw new BadRequestException(
+          'returnDate must be a real date in YYYY-MM-DD format',
+        );
+      }
+      if (query.returnDate < departureDate) {
+        throw new BadRequestException(
+          'returnDate must not be before departureDate',
+        );
+      }
+    }
+    if (
+      query.minPrice !== undefined &&
+      query.maxPrice !== undefined &&
+      query.minPrice > query.maxPrice
+    ) {
+      throw new BadRequestException(
+        'minPrice must not be greater than maxPrice',
+      );
+    }
+
+    // Destination: the airport the user chose, or an airport of the first city
+    let destination = query.destination;
+    let candidateAirports: string[] = [];
+    let destinationSource: 'query' | 'first-city-airports' = 'query';
+    if (!destination) {
+      const resolved = await this.resolveDestination(firstCity);
+      destination = resolved.code;
+      candidateAirports = resolved.candidates;
+      destinationSource = 'first-city-airports';
+    }
 
     const searchDto = buildFlightSearchDto({
       origin: query.origin,
-      destination: query.destination,
-      destinationCity: firstCity,
+      destination,
       departureDate,
+      returnDate: query.returnDate,
       adults: query.adults ?? 1,
       children: query.children ?? 0,
       infants: query.infants ?? 0,
       cabinClass: query.cabinClass,
+      minPrice: query.minPrice,
+      maxPrice: query.maxPrice,
+      sortBy: query.sortBy,
+      order: query.order,
       page: query.page,
     });
 
-    // Member 3's service (currently a stub that returns an empty page)
+    // Member 3's service (FLT-11, FLT-12, FLT-15). Its validation errors pass through.
     const results = await this.flightSearch.search(searchDto);
 
     return {
       itineraryId: String(it._id),
       firstCity,
-      searchedFor: searchDto, // shows exactly what was sent to the flight search
+      destinationSource,
+      candidateAirports, // other airports of that city, if you want to try a different one
+      searchedFor: searchDto, // exactly what was sent to the flight search
       results,
     };
+  }
+
+  // ───────────── helpers ─────────────
+
+  // READ-ONLY lookup in the airports reference data (Member 1's collection):
+  // which airport codes belong to this city? The field names are tolerant on purpose
+  // (city_id / cityId / city and iataCode / iata_code / code) until the schema is confirmed.
+  private async resolveDestination(
+    city: string,
+  ): Promise<{ code: string; candidates: string[] }> {
+    const docs = await this.connection
+      .collection('airports')
+      .find({ $or: [{ city_id: city }, { cityId: city }, { city }] })
+      .toArray();
+
+    const codes = docs
+      .map((d: any) =>
+        String(d.iataCode ?? d.iata_code ?? d.code ?? '').toUpperCase(),
+      )
+      .filter((c) => /^[A-Z]{3}$/.test(c));
+    const candidates = [...new Set(codes)].sort();
+
+    if (candidates.length === 0) {
+      throw new BadRequestException(
+        `No airport found for the first city "${city}". Pass destination=<3-letter airport code>.`,
+      );
+    }
+    return { code: candidates[0], candidates };
   }
 }

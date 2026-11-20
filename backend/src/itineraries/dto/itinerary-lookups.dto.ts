@@ -1,19 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import {
-  IsEnum,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  Matches,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsEnum, IsIn, IsInt, IsNumber, IsOptional, Matches, Max, Min } from 'class-validator';
 import { CabinClass } from '../../common/enums';
 import { HotelSortBy, SortOrder } from '../../hotels/dto/search-hotels.dto';
 
 const upperTrim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toUpperCase() : value;
+
+// Same values as Member 3's FlightSearchSortBy / FlightSearchSortOrder
+export const FLIGHT_SORT_BY = ['price', 'duration', 'departureTime'] as const;
+export const FLIGHT_SORT_ORDER = ['asc', 'desc'] as const;
 
 // ───────────── ITN-25: hotels for one city group ─────────────
 
@@ -85,43 +81,41 @@ export class ItineraryHotelsQueryDto {
   page?: number;
 }
 
-// ───────────── ITN-26: flights to the first city ─────────────
+// ───────────── ITN-26: flights to the first city (reuses FLT-11/12/15) ─────────────
 
 export class ItineraryFlightsQueryDto {
-  @ApiProperty({
-    example: 'LHR',
-    description: 'Departure airport code (3 letters, IATA)',
-  })
+  @ApiProperty({ example: 'DXB', description: 'Departure airport code (3 letters, IATA)' })
   @Transform(upperTrim)
-  @Matches(/^[A-Z]{3}$/, {
-    message: 'origin must be a 3-letter airport code like LHR',
-  })
+  @Matches(/^[A-Z]{3}$/, { message: 'origin must be a 3-letter airport code like DXB' })
   origin: string;
 
   @ApiPropertyOptional({
     example: 'CAI',
     description:
-      'Arrival airport code. If empty, the first city of the itinerary is used.',
+      'Arrival airport code. If empty, an airport of the FIRST CITY of the itinerary is used.',
   })
   @IsOptional()
   @Transform(upperTrim)
-  @Matches(/^[A-Z]{3}$/, {
-    message: 'destination must be a 3-letter airport code like CAI',
-  })
+  @Matches(/^[A-Z]{3}$/, { message: 'destination must be a 3-letter airport code like CAI' })
   destination?: string;
 
   @ApiPropertyOptional({
     example: '2026-12-01',
-    description:
-      'Departure date, YYYY-MM-DD. Defaults to the itinerary start date.',
+    description: 'Outbound date, YYYY-MM-DD. Defaults to the itinerary start date.',
   })
   @IsOptional()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
-    message: 'departureDate must be in YYYY-MM-DD format',
-  })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'departureDate must be in YYYY-MM-DD format' })
   departureDate?: string;
 
-  @ApiPropertyOptional({ default: 1 })
+  @ApiPropertyOptional({
+    example: '2026-12-08',
+    description: 'Add this to search a round trip (the return flies back to the origin).',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'returnDate must be in YYYY-MM-DD format' })
+  returnDate?: string;
+
+  @ApiPropertyOptional({ default: 1, description: 'Travelers aged 12 or older (at least 1)' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -129,7 +123,7 @@ export class ItineraryFlightsQueryDto {
   @Max(9)
   adults?: number;
 
-  @ApiPropertyOptional({ default: 0 })
+  @ApiPropertyOptional({ default: 0, description: 'Travelers aged 2 to 11' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -137,7 +131,7 @@ export class ItineraryFlightsQueryDto {
   @Max(9)
   children?: number;
 
-  @ApiPropertyOptional({ default: 0 })
+  @ApiPropertyOptional({ default: 0, description: 'Travelers under 2 (cannot outnumber adults)' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -150,7 +144,31 @@ export class ItineraryFlightsQueryDto {
   @IsEnum(CabinClass)
   cabinClass?: CabinClass;
 
-  @ApiPropertyOptional({ default: 1 })
+  @ApiPropertyOptional({ example: 100, description: 'Minimum price per seated passenger' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ allowNaN: false, allowInfinity: false, maxDecimalPlaces: 2 })
+  @Min(0)
+  minPrice?: number;
+
+  @ApiPropertyOptional({ example: 250, description: 'Maximum price per seated passenger' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ allowNaN: false, allowInfinity: false, maxDecimalPlaces: 2 })
+  @Min(0)
+  maxPrice?: number;
+
+  @ApiPropertyOptional({ enum: FLIGHT_SORT_BY, default: 'departureTime' })
+  @IsOptional()
+  @IsIn(FLIGHT_SORT_BY as unknown as string[])
+  sortBy?: (typeof FLIGHT_SORT_BY)[number];
+
+  @ApiPropertyOptional({ enum: FLIGHT_SORT_ORDER, default: 'asc' })
+  @IsOptional()
+  @IsIn(FLIGHT_SORT_ORDER as unknown as string[])
+  order?: (typeof FLIGHT_SORT_ORDER)[number];
+
+  @ApiPropertyOptional({ default: 1, description: '10 results per page' })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
