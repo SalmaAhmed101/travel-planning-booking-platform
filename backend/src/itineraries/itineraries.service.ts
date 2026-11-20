@@ -13,12 +13,14 @@ import { Itinerary } from './schemas/itinerary.schema';
 import { Activity } from './schemas/activity.schema';
 import { BudgetEntry } from './schemas/budget-entry.schema';
 import { TransportCost } from './schemas/transport-cost.schema';
+import { ItineraryBookingLink } from './schemas/itinerary-booking-link.schema';
 import { CreateItineraryDto } from './dto/create-itinerary.dto';
 import { UpdateItineraryDto } from './dto/update-itinerary.dto';
 import { AddDayDto, ReorderDaysDto, UpdateDayDto } from './dto/day.dto';
 import { ListItinerariesQueryDto } from './dto/list-itineraries-query.dto';
 import {
   ActivityLean,
+  BookingLinkLean,
   BudgetLean,
   ItineraryLean,
   TransportCostLean,
@@ -58,6 +60,8 @@ export class ItinerariesService {
     private readonly budgetModel: Model<BudgetEntry>,
     @InjectModel(TransportCost.name)
     private readonly transportModel: Model<TransportCost>,
+    @InjectModel(ItineraryBookingLink.name)
+    private readonly bookingLinkModel: Model<ItineraryBookingLink>,
   ) {}
 
   // ───────────────────────── helpers ─────────────────────────
@@ -100,25 +104,35 @@ export class ItinerariesService {
     }
   }
 
-  // Loads the children (activities, budgets, transport costs) and builds the full detail
+  // Loads the children (activities, budgets, transport costs, booking links) and builds the
+  // full OWNER detail
   private async buildDetail(it: ItineraryLean) {
-    const [activities, budgetEntries, transportCosts] = await Promise.all([
-      this.activityModel.find({ itineraryId: it._id }).lean(),
-      this.budgetModel
-        .find({ itineraryId: it._id })
-        .sort({ createdAt: 1, _id: 1 })
-        .lean(),
-      this.transportModel
-        .find({ itineraryId: it._id })
-        .sort({ createdAt: 1, _id: 1 })
-        .lean(),
-    ]);
+    const [activities, budgetEntries, transportCosts, bookingLinks] =
+      await Promise.all([
+        this.activityModel.find({ itineraryId: it._id }).lean(),
+        this.budgetModel
+          .find({ itineraryId: it._id })
+          .sort({ createdAt: 1, _id: 1 })
+          .lean(),
+        this.transportModel
+          .find({ itineraryId: it._id })
+          .sort({ createdAt: 1, _id: 1 })
+          .lean(),
+        this.bookingLinkModel
+          .find({ itineraryId: it._id })
+          .sort({ createdAt: 1, _id: 1 })
+          .lean(),
+      ]);
 
-    return toItineraryResponse(it, {
-      activities: activities as unknown as ActivityLean[],
-      budgetEntries: budgetEntries as unknown as BudgetLean[],
-      transportCosts: transportCosts as unknown as TransportCostLean[],
-    });
+    return toItineraryResponse(
+      it,
+      {
+        activities: activities as unknown as ActivityLean[],
+        budgetEntries: budgetEntries as unknown as BudgetLean[],
+        transportCosts: transportCosts as unknown as TransportCostLean[],
+      },
+      bookingLinks as unknown as BookingLinkLean[],
+    );
   }
 
   // Deletes matching activities AND their image files from disk
@@ -194,7 +208,7 @@ export class ItinerariesService {
     );
   }
 
-  // Full detail: days (with activities + budget entries), city groups, transport costs
+  // Full detail: days (with activities, budget entries, bookings), city groups, transport costs
   async getMine(id: Types.ObjectId, userId: string) {
     const it = await this.loadOwned(id, userId);
     return this.buildDetail(it);
@@ -299,10 +313,11 @@ export class ItinerariesService {
       { $pull: { days: { _id: dayId } } },
     );
 
-    // Cascade: this day's activities (and their image files) and budget entries go with it
+    // Cascade: this day's activities (and their image files), budget entries and booking links
     await Promise.all([
       this.deleteActivitiesWithFiles({ itineraryId: it._id, dayId }),
       this.budgetModel.deleteMany({ itineraryId: it._id, dayId }),
+      this.bookingLinkModel.deleteMany({ itineraryId: it._id, dayId }),
     ]);
 
     return this.getMine(it._id, userId);
@@ -336,7 +351,7 @@ export class ItinerariesService {
 
   // ───────────────────── Contract methods ─────────────────────
   // These return RAW database objects (with _id and ownerId).
-  // Member 7 uses all four; my own Batch 2 services use getOwned.
+  // Member 7 uses all four; my own services use getOwned.
 
   // Public + not hidden, otherwise null
   async getPublic(id: string): Promise<any> {
@@ -373,6 +388,7 @@ export class ItinerariesService {
     await Promise.all([
       this.budgetModel.deleteMany({ itineraryId: _id }),
       this.transportModel.deleteMany({ itineraryId: _id }),
+      this.bookingLinkModel.deleteMany({ itineraryId: _id }),
     ]);
     await this.itineraryModel.deleteOne({ _id });
   }

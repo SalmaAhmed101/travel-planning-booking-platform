@@ -59,6 +59,18 @@ export interface TransportCostLean {
   createdAt?: Date;
 }
 
+// ITN-27 (bonus): a confirmed booking attached to a day
+export interface BookingLinkLean {
+  _id: Types.ObjectId;
+  itineraryId: Types.ObjectId;
+  dayId: Types.ObjectId;
+  bookingType: string;
+  bookingId: Types.ObjectId;
+  status?: string;
+  reference?: string;
+  createdAt?: Date;
+}
+
 export interface ItineraryExtras {
   activities?: ActivityLean[];
   budgetEntries?: BudgetLean[];
@@ -110,6 +122,19 @@ export function toTransportCostResponse(t: TransportCostLean) {
     currency: t.currency,
     description: t.description ?? null,
     createdAt: t.createdAt,
+  };
+}
+
+export function toBookingLinkResponse(l: BookingLinkLean) {
+  return {
+    id: String(l._id),
+    itineraryId: String(l.itineraryId),
+    dayId: String(l.dayId),
+    bookingType: l.bookingType,
+    bookingId: String(l.bookingId),
+    status: l.status ?? null, // status when it was attached
+    reference: l.reference ?? null,
+    attachedAt: l.createdAt,
   };
 }
 
@@ -168,9 +193,12 @@ export function buildCityGroups(days: ReturnType<typeof buildDays>) {
 }
 
 // Full detail response. `extras` are the children loaded by the service.
+// `bookingLinks` is only passed for the OWNER's view: when it is left out (public view),
+// the days carry no "bookings" key at all, so booking info is never exposed publicly.
 export function toItineraryResponse(
   it: ItineraryLean,
   extras: ItineraryExtras = {},
+  bookingLinks?: BookingLinkLean[],
 ) {
   const baseDays = buildDays(it);
   const activities = extras.activities ?? [];
@@ -186,6 +214,13 @@ export function toItineraryResponse(
     budgetEntries: budgetEntries
       .filter((b) => String(b.dayId) === day.id)
       .map(toBudgetResponse),
+    ...(bookingLinks
+      ? {
+          bookings: bookingLinks
+            .filter((l) => String(l.dayId) === day.id)
+            .map(toBookingLinkResponse),
+        }
+      : {}),
   }));
 
   return {

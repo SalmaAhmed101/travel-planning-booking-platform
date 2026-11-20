@@ -10,6 +10,9 @@ import { PublicItinerariesController } from './public-itineraries.controller';
 import { PublicItinerariesService } from './public-itineraries.service';
 import { ItineraryLookupsController } from './itinerary-lookups.controller';
 import { ItineraryLookupsService } from './itinerary-lookups.service';
+import { ItineraryBookingsController } from './itinerary-bookings.controller';
+import { ItineraryBookingsService } from './itinerary-bookings.service';
+import { BookingLookupService } from './booking-lookup.service';
 import { ActivitiesController } from './activities.controller';
 import { ActivitiesService } from './activities.service';
 import { BudgetsController } from './budgets.controller';
@@ -25,6 +28,10 @@ import {
   TransportCost,
   TransportCostSchema,
 } from './schemas/transport-cost.schema';
+import {
+  ItineraryBookingLink,
+  ItineraryBookingLinkSchema,
+} from './schemas/itinerary-booking-link.schema';
 
 @Module({
   imports: [
@@ -37,12 +44,14 @@ import {
       { name: Activity.name, schema: ActivitySchema },
       { name: BudgetEntry.name, schema: BudgetEntrySchema },
       { name: TransportCost.name, schema: TransportCostSchema },
+      { name: ItineraryBookingLink.name, schema: ItineraryBookingLinkSchema },
     ]),
   ],
   controllers: [
     PublicItinerariesController, // public/search and public/:id before the :id routes
     ItinerariesController,
     ItineraryLookupsController,
+    ItineraryBookingsController,
     ActivitiesController,
     BudgetsController,
     BudgetSummaryController,
@@ -52,6 +61,8 @@ import {
     ItinerariesService,
     PublicItinerariesService,
     ItineraryLookupsService,
+    ItineraryBookingsService,
+    BookingLookupService,
     ActivitiesService,
     BudgetsService,
     BudgetSummaryService,
