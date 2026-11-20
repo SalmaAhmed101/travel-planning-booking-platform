@@ -23,8 +23,16 @@ export class Post {
   tags: string[];
 
   // BLG-10 (added now so the schema doesn't change later)
-  @Prop({ type: [{ url: { type: String, required: true } }], default: [] })
-  images: { _id?: Types.ObjectId; url: string }[];
+   @Prop({
+    type: [
+      {
+        url: { type: String, required: true },
+        filename: { type: String, required: true },
+      },
+    ],
+    default: [],
+  })
+  images: { _id?: Types.ObjectId; url: string; filename: string }[];
 
   // GEN-10: admin can hide a post
   @Prop({ type: Boolean, default: false })
