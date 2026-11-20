@@ -1684,7 +1684,7 @@ describe('Flights HTTP endpoints', () => {
     });
   });
 
-  describe('FLT-19 passenger details', () => {
+  describe('FLT-19 passenger details and FLT-21 booking summary', () => {
     const bookingPath = '/api/flight-bookings';
     const outboundCabin = {
       id: cabinId.toHexString(),
@@ -1695,15 +1695,19 @@ describe('Flights HTTP endpoints', () => {
       freeBaggageCount: 1,
       maxBagWeightKg: 23,
     };
-    const outbound = { ...existingFlight, cabins: [outboundCabin] };
+    const airline = { name: 'Example Airlines', code: 'M3' };
+    const outbound = { ...existingFlight, airline, cabins: [outboundCabin] };
     const returnCabin = {
       ...outboundCabin,
       id: new Types.ObjectId().toHexString(),
+      price: 159.95,
+      freeBaggageCount: 2,
       maxBagWeightKg: 20,
     };
     const inbound = {
-      ...existingFlight,
+      ...outbound,
       _id: new Types.ObjectId(),
+      flightNumber: 'MS544',
       departureAirportId: arrId,
       arrivalAirportId: depId,
       departureTime: new Date('2027-07-04T08:00:00Z'),
@@ -1753,8 +1757,8 @@ describe('Flights HTTP endpoints', () => {
         .send(body);
     }
 
-    it('validates a one-way party and returns only counts, allowance, and the fee', async () => {
-      const { body } = await submit({
+    it('previews the one-way party total without exposing passenger identity', async () => {
+      const { body, text } = await submit({
         outbound: selection.outbound,
         passengers: [
           { ...adult, outboundExtraBagWeightsKg: [23] },
@@ -1762,24 +1766,45 @@ describe('Flights HTTP endpoints', () => {
           infant,
         ],
       }).expect(200);
-      expect(body).toEqual({
+      expect(body).toMatchObject({
         outbound: {
           ...selection.outbound,
+          airline,
+          flightNumber: 'MS543',
+          departureAirport: { iataCode: 'CAI', timeZone: 'Africa/Cairo' },
+          arrivalAirport: { iataCode: 'LHR', timeZone: 'Europe/London' },
+          departureTime: '2027-07-01T11:00:00.000Z',
+          departureLocalTime: '2027-07-01T14:00:00+03:00',
+          cabinClass: CabinClass.ECONOMY,
           freeBaggageCount: 1,
           maxBagWeightKg: 23,
+          extraBaggage: [{ passengerNumber: 1, bagWeightsKg: [23] }],
+          cabinFare: 200,
+          infantFare: 20,
+          basePrice: 420,
+          baggageFee: 35,
         },
+        tripType: 'ONE_WAY',
+        passengerBreakdown: { adults: 1, children: 1, infants: 1 },
         passengerCount: 3,
         seatedPassengers: 2,
+        basePrice: 420,
         baggageFee: 35,
+        totalAmount: 455,
         currency: 'USD',
       });
+      expect(body).not.toHaveProperty('return');
+      expect(body).not.toHaveProperty('bookingId');
+      expect(text).not.toMatch(
+        /passportNumber|TEST_DOCUMENT|dateOfBirth|firstName|lastName/,
+      );
       expect(getPolicy).toHaveBeenCalledWith(
         'airline',
         airlineId.toHexString(),
       );
     });
 
-    it('checks each traveler on each leg and charges the flat bag fee', async () => {
+    it('uses both cabin fares and baggage allowances for a round trip', async () => {
       const { body } = await submit({
         ...selection,
         passengers: [
@@ -1789,14 +1814,38 @@ describe('Flights HTTP endpoints', () => {
             returnExtraBagWeightsKg: [20, 18],
           },
           { ...child, returnExtraBagWeightsKg: [12] },
+          infant,
         ],
       }).expect(200);
-      expect(body.return).toEqual({
-        ...selection.return,
-        freeBaggageCount: 1,
-        maxBagWeightKg: 20,
+      expect(body).toMatchObject({
+        tripType: 'ROUND_TRIP',
+        passengerBreakdown: { adults: 1, children: 1, infants: 1 },
+        outbound: {
+          cabinFare: 200,
+          basePrice: 420,
+          freeBaggageCount: 1,
+          baggageFee: 35,
+        },
+        return: {
+          ...selection.return,
+          flightNumber: 'MS544',
+          departureAirport: { iataCode: 'LHR' },
+          arrivalAirport: { iataCode: 'CAI' },
+          freeBaggageCount: 2,
+          maxBagWeightKg: 20,
+          extraBaggage: [
+            { passengerNumber: 1, bagWeightsKg: [20, 18] },
+            { passengerNumber: 2, bagWeightsKg: [12] },
+          ],
+          cabinFare: 159.95,
+          infantFare: 16,
+          basePrice: 335.9,
+          baggageFee: 105,
+        },
+        basePrice: 755.9,
+        baggageFee: 140,
+        totalAmount: 895.9,
       });
-      expect(body.baggageFee).toBe(140);
       expect(getPolicy).toHaveBeenCalledTimes(1);
     });
 
@@ -1807,7 +1856,32 @@ describe('Flights HTTP endpoints', () => {
         passengers: [adult],
       }).expect(200);
       expect(body.baggageFee).toBe(0);
+      expect(body.basePrice).toBe(200);
+      expect(body.totalAmount).toBe(200);
+      expect(body.outbound.extraBaggage).toEqual([]);
       expect(getPolicy).not.toHaveBeenCalled();
+    });
+
+    it('rejects client-supplied prices before loading any fare', async () => {
+      await submit({
+        outbound: selection.outbound,
+        passengers: [adult],
+        basePrice: 0.01,
+        totalAmount: 0.01,
+        currency: 'XXX',
+      }).expect(400);
+      expect(passengerFlights).not.toHaveBeenCalled();
+    });
+
+    it('rejects an invalid stored fare or a missing itinerary airport', async () => {
+      const submission = { outbound: selection.outbound, passengers: [adult] };
+      passengerFlights.mockResolvedValue([
+        { ...outbound, cabins: [{ ...outboundCabin, price: 0 }] },
+      ]);
+      await submit(submission).expect(409);
+      passengerFlights.mockResolvedValue([outbound]);
+      airportRows.mockResolvedValue([rowFixtures[0]]);
+      await submit(submission).expect(404);
     });
 
     it.each([
@@ -1963,7 +2037,7 @@ describe('Flights HTTP endpoints', () => {
         content: {
           'application/json': {
             schema: {
-              $ref: '#/components/schemas/FlightPassengerDetailsResponseDto',
+              $ref: '#/components/schemas/FlightBookingSummaryDto',
             },
           },
         },

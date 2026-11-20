@@ -13,7 +13,7 @@ import {
 import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '../common/enums';
 import {
-  FlightPassengerDetailsResponseDto,
+  FlightBookingSummaryDto,
   SubmitFlightPassengerDetailsDto,
 } from './dto/flight-passenger-details.dto';
 import { FlightPassengerDetailsService } from './flight-passenger-details.service';
@@ -30,14 +30,14 @@ export class FlightPassengerDetailsController {
   @HttpCode(HttpStatus.OK)
   @Roles(Role.USER)
   @ApiOperation({
-    summary: 'Validate passenger details and extra baggage (FLT-19)',
+    summary: 'Review the flight booking summary (FLT-19, FLT-21)',
     description:
-      'Validates passenger details, flight and cabin selections, and extra baggage before the seat-hold step. Use fictional traveler data when testing this route.',
+      'Validates the passenger and baggage submission and previews the full party price before the seat-hold step. Adults and children pay the selected cabin fare for each leg. Infants pay 10% per leg, rounded to cents. The booking price is saved during the hold step. Use fictional traveler data when testing this route.',
   })
   @ApiOkResponse({
-    type: FlightPassengerDetailsResponseDto,
+    type: FlightBookingSummaryDto,
     description:
-      'Validated selections, passenger counts, and the extra-baggage fee.',
+      'Itinerary, selected cabins, passenger counts, baggage breakdown, and the total price preview.',
   })
   @ApiBadRequestResponse({
     description: 'Invalid passenger details, itinerary, or baggage selection.',
@@ -51,11 +51,11 @@ export class FlightPassengerDetailsController {
   })
   @ApiConflictResponse({
     description:
-      'Current seat availability, cabin currency, or the baggage policy prevents submission.',
+      'Current seats, cabin fares, or the baggage policy prevent the booking preview.',
   })
   submit(
     @Body() dto: SubmitFlightPassengerDetailsDto,
-  ): Promise<FlightPassengerDetailsResponseDto> {
+  ): Promise<FlightBookingSummaryDto> {
     return this.passengerDetails.submit(dto);
   }
 }
