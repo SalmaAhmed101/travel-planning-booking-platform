@@ -1330,3 +1330,39 @@ operations for both endpoints. Ran 131 targeted tests and verified concurrent
 creation and capacity updates against isolated MongoDB. Captured the actual
 Swagger 201 and 200 responses for the same cabin.
 ================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-05
+Prompt:
+Implement **FLT-05 — Edit scheduled flights** for Member 3 of the Travel Planning and Booking Platform.
+
+### 1. Confirm the editing rules
+
+Read the FLT-05 workbook entry and inspect the existing FLT-03 flight creation code and FLT-04 cabin PATCH. Confirm which fields can be changed, what restrictions apply when bookings or active holds exist, and who must be notified when flight times change. Use the workbook and existing team contracts. If a missing rule materially affects booked passengers or the API, raise that specific question and continue the work it doesn’t block.
+
+### 2. Implement the update
+
+- **`PATCH /api/flights/:id`** — allow an airline moderator to edit a `SCHEDULED` flight belonging to their assigned airline. Validate the ID, use the trusted server-side assignment, and accept only explicitly editable fields. Preserve omitted fields and reject protected fields such as airline ownership, status, and inventory counters.
+- **Validate the resulting schedule.** Apply the patch to the current values before checking the final schedule. Reuse FLT-03’s airport validation and local-to-UTC conversion for changed date-times. Validate departure and arrival together, recalculate the origin-local departure date when affected, and keep the database uniqueness constraint in force. Return the project’s conflict response if the edit would create a duplicate flight. If changing airports is allowed, confirm how unchanged date-times are handled when their airport time zone changes.
+- **Protect concurrent edits.** Enforce the scheduled-state restriction when saving. If the update depends on a previously read schedule or inventory value, ensure a concurrent update cannot invalidate the checks before the write. Reuse **`PATCH /api/flights/:id/cabins/:cabinId`** for cabin edits and apply only the FLT-05 rules that belong there. Preserve FLT-04’s booked/held seat protections.
+- **Notify affected customers.** Use the existing `NotificationsService` and the agreed booking lookup or integration contract. Notify the required recipients after a successful edit that actually changes the persisted departure or arrival time. An unchanged time, a rejected edit, or an unrelated field change should not send a schedule-change notification. Follow the project’s established handling for a notification failure after the flight has been saved.
+
+### 3. Verify and hand off
+
+Test a successful partial edit, cross-airline denial, editing a non-scheduled flight, invalid times, duplicate conflicts, and the workbook’s booking or hold restrictions. Verify that a real time change triggers the correct notification and an unchanged or rejected update triggers none. Run the FLT-03 and FLT-04 regression tests, the backend build, lint, and `git diff --check`. Report any shared Jest dependency that still affects a clean checkout.
+
+Document the PATCH route in Swagger with its actual request fields and response codes. Give me a **copy-paste request body** that updates an existing scheduled test flight so I can capture the actual **`200` Server response** with the updated UTC timestamp.
+
+Keep changes within Member 3’s owned code and follow the repo’s
+
+
+How the output was used:
+Used to implement schedule edits, conditional MongoDB writes, confirmed-booking
+notifications, and Swagger documentation for FLT-05. The follow-up decisions
+require a local time with each changed airport and block airport changes while
+an active seat hold exists. Ran 161 targeted FLT-05, FLT-04, FLT-03, and FLT-01
+tests, the backend build and lint, and the Git diff checks. Verified schedule
+edits, notification recipients, booking and hold restrictions, duplicate
+conflicts, and racing updates in an isolated MongoDB Atlas database.
+================================================

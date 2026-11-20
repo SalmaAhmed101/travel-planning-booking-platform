@@ -1,5 +1,6 @@
 import {
   type INestApplication,
+  Logger,
   NotFoundException,
   ValidationPipe,
 } from '@nestjs/common';
@@ -20,13 +21,17 @@ import { ACCESS_COOKIE } from '../auth/auth.constants';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { JwtStrategy } from '../auth/strategies/jwt.strategy';
+import { FlightBooking } from '../bookings/schemas/flight-booking.schema';
 import {
   AccountStatus,
+  BookingStatus,
   CabinClass,
   FlightStatus,
   ProviderType,
   Role,
 } from '../common/enums';
+import { Notification } from '../notifications/schemas/notification.schema';
+import { NotificationsService } from '../notifications/notifications.service';
 import { Airport } from '../reference-data/schemas/reference-data.schema';
 import { User } from '../users/schemas/user.schema';
 import { FlightsModule } from './flights.module';
@@ -39,6 +44,8 @@ const depId = new Types.ObjectId();
 const arrId = new Types.ObjectId();
 const path = '/api/flights';
 const flightId = new Types.ObjectId();
+const flightPath = `${path}/${flightId.toHexString()}`;
+const alternativeAirportId = new Types.ObjectId();
 const cabinId = new Types.ObjectId();
 const cabinsPath = `${path}/${flightId.toHexString()}/cabins`;
 const cabinPath = `${cabinsPath}/${cabinId.toHexString()}`;
@@ -59,7 +66,19 @@ const payload = {
 const rowFixtures = [
   { _id: depId, time_zone: 'Africa/Cairo' },
   { _id: arrId, time_zone: 'Europe/London' },
+  { _id: alternativeAirportId, time_zone: 'Asia/Dubai' },
 ];
+const existingFlight = {
+  _id: flightId,
+  airlineId,
+  flightNumber: 'MS543',
+  status: FlightStatus.SCHEDULED,
+  departureAirportId: depId,
+  arrivalAirportId: arrId,
+  departureTime: new Date('2027-07-01T11:00:00Z'),
+  arrivalTime: new Date('2027-07-01T16:20:00Z'),
+  departureLocalDate: '2027-07-01',
+};
 
 function account(
   role: Role,
@@ -126,10 +145,15 @@ describe('Flights HTTP endpoints', () => {
   const findAirline = jest.fn();
   const findFlight = jest.fn();
   const writeCabins = jest.fn();
+  const writeSchedule = jest.fn();
   const cabinExists = jest.fn();
+  const bookingExists = jest.fn();
+  const recipients = jest.fn();
+  const notify = jest.fn();
 
   function projectedQuery(exec: () => Promise<unknown>) {
-    return { select: () => ({ lean: () => ({ exec }) }) };
+    const lean = () => ({ exec });
+    return { lean, select: () => ({ lean }) };
   }
 
   beforeAll(async () => {
@@ -178,10 +202,27 @@ describe('Flights HTTP endpoints', () => {
         create,
         createIndexes,
         findById: () => projectedQuery(findFlight),
-        findOneAndUpdate: (...args: unknown[]) =>
-          projectedQuery(() => writeCabins(...args)),
+        findOneAndUpdate: (
+          filter: unknown,
+          changes: { $set?: object },
+          options: unknown,
+        ) =>
+          projectedQuery(() =>
+            changes.$set && 'departureTime' in changes.$set
+              ? writeSchedule(filter, changes, options)
+              : writeCabins(filter, changes, options),
+          ),
         exists: cabinExists,
       })
+      .overrideProvider(getModelToken(FlightBooking.name))
+      .useValue({
+        exists: bookingExists,
+        distinct: (...args: unknown[]) => ({ exec: () => recipients(...args) }),
+      })
+      .overrideProvider(getModelToken(Notification.name))
+      .useValue({})
+      .overrideProvider(NotificationsService)
+      .useValue({ notify })
       .compile();
 
     app = module.createNestApplication();
@@ -212,11 +253,20 @@ describe('Flights HTTP endpoints', () => {
     findAirline
       .mockReset()
       .mockResolvedValue({ id: airlineId.toHexString(), isActive: true });
-    findFlight
-      .mockReset()
-      .mockResolvedValue({ airlineId, status: FlightStatus.SCHEDULED });
+    findFlight.mockReset().mockResolvedValue(existingFlight);
     writeCabins.mockReset();
+    writeSchedule
+      .mockReset()
+      .mockImplementation(
+        async (_filter, update: { $set: Partial<typeof existingFlight> }) => ({
+          ...existingFlight,
+          ...update.$set,
+        }),
+      );
     cabinExists.mockReset();
+    bookingExists.mockReset().mockResolvedValue(null);
+    recipients.mockReset().mockResolvedValue([]);
+    notify.mockReset().mockResolvedValue(undefined);
   });
 
   it('creates a flight for the signed-in airline and returns the persisted UTC values', async () => {
@@ -337,6 +387,245 @@ describe('Flights HTTP endpoints', () => {
     expect(Object.keys(operation?.responses ?? {})).toEqual(
       expect.arrayContaining(['201', '400', '401', '403', '404', '409']),
     );
+  });
+
+  describe('FLT-05 flight edits', () => {
+    const laterDeparture = { departureDateTime: '2027-07-01T15:00:00' };
+    const changeOrigin = {
+      departureAirportId: alternativeAirportId.toHexString(),
+      departureDateTime: '2027-07-02T00:10:00',
+      arrivalDateTime: '2027-07-01T22:00:00',
+    };
+    const legs = { $or: [{ flightId }, { returnFlightId: flightId }] };
+    const patchFlight = (body: object, user = assigned) =>
+      request(app.getHttpServer())
+        .patch(flightPath)
+        .set('Cookie', cookie(user))
+        .send(body);
+
+    it('saves a partial local-time edit and notifies confirmed booking owners on either leg', async () => {
+      const users = [new Types.ObjectId(), new Types.ObjectId()];
+      recipients.mockResolvedValue(users);
+
+      const { body } = await patchFlight(laterDeparture).expect(200);
+
+      expect(body).toMatchObject({
+        id: flightId.toHexString(),
+        airlineId: airlineId.toHexString(),
+        flightNumber: existingFlight.flightNumber,
+        departureAirportId: depId.toHexString(),
+        arrivalAirportId: arrId.toHexString(),
+        departureTime: '2027-07-01T12:00:00.000Z',
+        arrivalTime: existingFlight.arrivalTime.toISOString(),
+        departureLocalDate: '2027-07-01',
+      });
+      expect(writeSchedule).toHaveBeenCalledWith(
+        expect.objectContaining({
+          _id: flightId,
+          airlineId,
+          status: FlightStatus.SCHEDULED,
+          departureAirportId: depId,
+          arrivalAirportId: arrId,
+          departureTime: {
+            $eq: existingFlight.departureTime,
+            $gte: new Date(Date.now()),
+          },
+          arrivalTime: existingFlight.arrivalTime,
+          departureLocalDate: existingFlight.departureLocalDate,
+        }),
+        {
+          $set: {
+            departureAirportId: depId,
+            arrivalAirportId: arrId,
+            departureTime: new Date(body.departureTime),
+            arrivalTime: existingFlight.arrivalTime,
+            departureLocalDate: '2027-07-01',
+          },
+        },
+        { returnDocument: 'after', runValidators: true },
+      );
+      expect(bookingExists).not.toHaveBeenCalled();
+      expect(recipients).toHaveBeenCalledWith('userId', {
+        ...legs,
+        status: BookingStatus.CONFIRMED,
+      });
+      expect(notify).toHaveBeenCalledTimes(2);
+      for (const user of users) {
+        expect(notify).toHaveBeenCalledWith(
+          user.toHexString(),
+          'FLIGHT_SCHEDULE_CHANGED',
+          expect.objectContaining({
+            flightId: flightId.toHexString(),
+            departureTime: body.departureTime,
+            arrivalTime: body.arrivalTime,
+          }),
+        );
+      }
+      expect(writeSchedule.mock.invocationCallOrder[0]).toBeLessThan(
+        notify.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('uses the new origin time zone and recomputes the local departure date', async () => {
+      const { body } = await patchFlight(changeOrigin).expect(200);
+      expect(body).toMatchObject({
+        departureAirportId: alternativeAirportId.toHexString(),
+        departureTime: '2027-07-01T20:10:00.000Z',
+        departureLocalDate: '2027-07-02',
+      });
+      expect(bookingExists).toHaveBeenCalledWith(legs);
+    });
+
+    it.each([
+      { departureDateTime: payload.departureDateTime },
+      {
+        departureAirportId: alternativeAirportId.toHexString(),
+        departureDateTime: '2027-07-01T15:00:00',
+      },
+    ])(
+      'skips notification when the saved times are unchanged (%#)',
+      async (body) => {
+        await patchFlight(body).expect(200);
+        expect(recipients).not.toHaveBeenCalled();
+        expect(notify).not.toHaveBeenCalled();
+      },
+    );
+
+    it('returns the saved edit if notification delivery fails', async () => {
+      const warn = jest
+        .spyOn(Logger.prototype, 'warn')
+        .mockImplementation(() => {});
+      try {
+        recipients.mockResolvedValue([new Types.ObjectId()]);
+        notify.mockRejectedValue(new Error('Temporary delivery failure'));
+        const { body } = await patchFlight(laterDeparture).expect(200);
+        expect(body.departureTime).toBe('2027-07-01T12:00:00.000Z');
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringContaining('delivery failed'),
+        );
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it('rejects an airport change when a booking exists on either leg, regardless of status', async () => {
+      bookingExists.mockResolvedValue({ _id: new Types.ObjectId() });
+      const { body } = await patchFlight(changeOrigin).expect(409);
+      expect(body.message).toContain('after a booking exists');
+      expect(bookingExists).toHaveBeenCalledWith(legs);
+      expect(writeSchedule).not.toHaveBeenCalled();
+      expect(notify).not.toHaveBeenCalled();
+    });
+
+    it('checks booked and held seats in the airport-changing write', async () => {
+      writeSchedule.mockResolvedValue(null);
+      const { body } = await patchFlight(changeOrigin).expect(409);
+      expect(body.message).toContain('booked or held seats');
+      expect(writeSchedule.mock.calls[0][0]).toMatchObject({
+        $nor: [
+          { 'cabins.bookedSeats': { $gt: 0 } },
+          { 'cabins.heldSeats': { $gt: 0 } },
+        ],
+      });
+      expect(recipients).not.toHaveBeenCalled();
+    });
+
+    it('returns 409 without notifying if the schedule or status changed before saving', async () => {
+      writeSchedule.mockResolvedValue(null);
+      await patchFlight(laterDeparture).expect(409);
+      expect(recipients).not.toHaveBeenCalled();
+    });
+
+    it('translates a database uniqueness violation to 409 without notifying', async () => {
+      writeSchedule.mockRejectedValue(
+        new mongo.MongoServerError({ code: 11000, errmsg: 'duplicate' }),
+      );
+      const { body } = await patchFlight(laterDeparture).expect(409);
+      expect(body.message).toContain('departure-local date');
+      expect(recipients).not.toHaveBeenCalled();
+    });
+
+    it('uses the same access and identifier conventions as the cabin route', async () => {
+      await request(app.getHttpServer())
+        .patch(flightPath)
+        .send(laterDeparture)
+        .expect(401);
+      await patchFlight(laterDeparture, admin).expect(403);
+      await patchFlight(laterDeparture, otherAirlineModerator).expect(404);
+      await request(app.getHttpServer())
+        .patch(`${path}/invalid`)
+        .set('Cookie', cookie(assigned))
+        .send(laterDeparture)
+        .expect(400);
+      expect(writeSchedule).not.toHaveBeenCalled();
+      expect(recipients).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { status: FlightStatus.CANCELLED },
+      { status: FlightStatus.DEPARTED },
+      { departureTime: new Date('2026-11-30T12:00:00Z') },
+    ])(
+      'rejects a flight that is no longer scheduled (%#)',
+      async (overrides) => {
+        findFlight.mockResolvedValue({ ...existingFlight, ...overrides });
+        await patchFlight(laterDeparture).expect(409);
+        expect(writeSchedule).not.toHaveBeenCalled();
+        expect(recipients).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      {},
+      { departureDateTime: null },
+      { departureDateTime: '2027-07-01T15:00:00Z' },
+      { departureDateTime: '2027-02-30T15:00:00' },
+      { departureDateTime: '2026-11-30T15:00:00' },
+      { departureDateTime: '2027-07-01T20:00:00' },
+      { arrivalDateTime: '2027-07-01T12:00:00' },
+      { departureAirportId: alternativeAirportId.toHexString() },
+      { arrivalAirportId: alternativeAirportId.toHexString() },
+      { ...laterDeparture, departureAirportId: arrId.toHexString() },
+      { ...laterDeparture, airlineId: airlineId.toHexString() },
+      { ...laterDeparture, flightNumber: 'MS999' },
+      { ...laterDeparture, status: FlightStatus.CANCELLED },
+      { ...laterDeparture, bookedSeats: 0 },
+      { ...laterDeparture, cabins: [] },
+    ])('rejects invalid or protected edits %j', async (body) => {
+      await patchFlight(body).expect(400);
+      expect(writeSchedule).not.toHaveBeenCalled();
+      expect(recipients).not.toHaveBeenCalled();
+    });
+
+    it('reports a missing replacement airport as 404', async () => {
+      airportRows.mockResolvedValue(rowFixtures.slice(0, 2));
+      await patchFlight(changeOrigin).expect(404);
+      expect(writeSchedule).not.toHaveBeenCalled();
+    });
+
+    it('documents the update route, allowed properties, and status codes', () => {
+      const spec = SwaggerModule.createDocument(
+        app,
+        new DocumentBuilder().addCookieAuth(ACCESS_COOKIE).build(),
+      );
+      const operation = spec.paths['/api/flights/{id}']?.patch;
+      expect(operation?.summary).toContain('FLT-05');
+      expect(operation?.security).toContainEqual({ cookie: [] });
+      expect(Object.keys(operation?.responses ?? {})).toEqual(
+        expect.arrayContaining(['200', '400', '401', '403', '404', '409']),
+      );
+      const schema = spec.components?.schemas?.UpdateFlightDto;
+      expect(
+        Object.keys(
+          schema && 'properties' in schema ? (schema.properties ?? {}) : {},
+        ).sort(),
+      ).toEqual([
+        'arrivalAirportId',
+        'arrivalDateTime',
+        'departureAirportId',
+        'departureDateTime',
+      ]);
+    });
   });
 
   describe('FLT-04 cabin routes', () => {
