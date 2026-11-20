@@ -5,6 +5,21 @@ import { FlightStatus } from '../../common/enums';
 import { Airport } from '../../reference-data/schemas/reference-data.schema';
 import { FlightCabin, FlightCabinSchema } from './flight-cabin.schema';
 
+@Schema({ _id: false })
+class FlightSeatAssignment {
+  @Prop({ type: Types.ObjectId, required: true })
+  holdId: Types.ObjectId;
+
+  @Prop({ type: Types.ObjectId, required: true })
+  cabinId: Types.ObjectId;
+
+  @Prop({ type: Number, required: true, min: 1 })
+  passengerNumber: number;
+
+  @Prop({ type: Number, required: true, min: 1 })
+  slot: number;
+}
+
 @Schema({ timestamps: true })
 export class Flight {
   @Prop({ required: true, trim: true, uppercase: true })
@@ -38,6 +53,12 @@ export class Flight {
 
   @Prop({ type: [FlightCabinSchema], default: [] })
   cabins: FlightCabin[];
+
+  @Prop({
+    type: [SchemaFactory.createForClass(FlightSeatAssignment)],
+    select: false,
+  })
+  seatAssignments?: FlightSeatAssignment[];
 
   // A flight's airports remain fixed after its first booking, even after release.
   @Prop({ type: Boolean, select: false })

@@ -157,6 +157,9 @@ export class FlightInventoryService {
               ['cabins.$.' + counter]: -hold.seats,
               ...(confirm && { 'cabins.$.bookedSeats': hold.seats }),
             },
+            ...(!confirm && {
+              $pull: { seatAssignments: { holdId: hold._id } },
+            }),
           },
           { session },
         )

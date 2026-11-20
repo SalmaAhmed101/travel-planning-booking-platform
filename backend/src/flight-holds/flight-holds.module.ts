@@ -11,6 +11,8 @@ import { FlightHold, FlightHoldSchema } from './flight-hold.schema';
 import { FlightHoldsController } from './flight-holds.controller';
 import { FlightHoldsService } from './flight-holds.service';
 import { FlightInventoryService } from './flight-inventory.service';
+import { FlightSeatSelectionController } from './flight-seat-selection.controller';
+import { FlightSeatSelectionService } from './flight-seat-selection.service';
 
 @Module({
   imports: [
@@ -22,8 +24,12 @@ import { FlightInventoryService } from './flight-inventory.service';
       { name: Airline.name, schema: AirlineSchema },
     ]),
   ],
-  controllers: [FlightHoldsController],
-  providers: [FlightHoldsService, FlightInventoryService],
+  controllers: [FlightHoldsController, FlightSeatSelectionController],
+  providers: [
+    FlightHoldsService,
+    FlightInventoryService,
+    FlightSeatSelectionService,
+  ],
   exports: [FlightInventoryService],
 })
 export class FlightHoldsModule {}
