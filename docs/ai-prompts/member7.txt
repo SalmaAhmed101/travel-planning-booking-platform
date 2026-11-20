@@ -41,3 +41,12 @@ Related Requirement: HTL-23, HTL-24
 Prompt: Help me implement hotel reviews for my Member 7 part: review a completed stay (create, edit, delete my own), list a hotel's reviews with rating stats, and keep the hotel's average rating in sync.
 How the output was used: Used the generated review schema, DTOs, service, controller and module, connected them to the bookings and hotels services, fixed the types to match the project, and tested all cases in Swagger (create, duplicate, invalid rating, not completed stay, stats, edit, delete, ownership, public access).
 ================================================
+
+================================================
+Date: 2026-11-20
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-09, GEN-10
+Prompt: Help me implement reporting and admin moderation for my Member 7 part: users report posts, comments, reviews and itineraries once per item, admins list and resolve reports, and admins hide or delete content.
+How the output was used: Used the generated report schema, DTOs, services, controller and module, connected them to the posts, reviews, itineraries and audit services, fixed the types to match the project, and tested all cases in Swagger (duplicate report, validation, unknown content, admin-only access, resolve, hide and unhide, delete, public visibility, logged-out access).
+================================================
