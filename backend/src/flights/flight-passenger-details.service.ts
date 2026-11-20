@@ -11,34 +11,35 @@ import { Airline } from '../airlines/schemas/airline.schema';
 import { PassengerType } from '../common/enums';
 import { PoliciesService } from '../policies/policies.service';
 import type { BaggagePolicy } from '../policies/schemas/policy.schema';
+import { Airport } from '../reference-data/schemas/reference-data.schema';
 import type {
   FlightBookingLegDto,
-  FlightPassengerDetailsResponseDto,
+  FlightBookingSummaryDto,
+  FlightPassengerBreakdownDto,
   SubmitFlightPassengerDetailsDto,
 } from './dto/flight-passenger-details.dto';
 import type { FlightSearchCabinDto } from './dto/search-flights.dto';
 import {
   activeFlightAirline,
   flightCabinProjection,
+  toFlightScheduleResponse,
   upcomingScheduledFlight,
 } from './flight-read.util';
-import { FLIGHT_PRICE_MINOR_UNITS } from './flight-search-price.util';
+import type { FlightReadAirport, FlightScheduleRow } from './flight-read.util';
+import {
+  FLIGHT_PRICE_MINOR_UNITS,
+  isFlightSearchPrice,
+} from './flight-search-price.util';
 import { Flight } from './schemas/flight.schema';
 
 type SelectedCabin = FlightSearchCabinDto & {
   freeBaggageCount: number;
   maxBagWeightKg: number;
 };
-type FlightBookingRow = Pick<
-  Flight,
-  | 'airlineId'
-  | 'departureAirportId'
-  | 'arrivalAirportId'
-  | 'departureTime'
-  | 'arrivalTime'
-  | 'departureLocalDate'
-> & {
-  _id: Types.ObjectId;
+type FlightBookingRow = FlightScheduleRow & {
+  departureAirportId: Types.ObjectId;
+  arrivalAirportId: Types.ObjectId;
+  airline: FlightBookingSummaryDto['outbound']['airline'];
   cabins: SelectedCabin[];
 };
 type SelectedLeg = { flight: FlightBookingRow; cabin: SelectedCabin };
@@ -51,6 +52,7 @@ type ExtraBaggagePolicy = Pick<
   BaggagePolicy,
   'extraBagFee' | 'maxExtraBags' | 'currency'
 >;
+type LegSummary = FlightBookingSummaryDto['outbound'];
 
 export interface PreparedFlightPassengerDetails {
   outbound: SelectedLeg;
@@ -59,52 +61,36 @@ export interface PreparedFlightPassengerDetails {
   seatedPassengers: number;
   baggageFee: number;
   currency: string;
+  summary: FlightBookingSummaryDto;
 }
 
 @Injectable()
 export class FlightPassengerDetailsService {
   constructor(
     @InjectModel(Flight.name) private readonly flights: Model<Flight>,
+    @InjectModel(Airport.name) private readonly airports: Model<Airport>,
     @InjectModel(Airline.name) private readonly airlines: Model<Airline>,
     private readonly policies: PoliciesService,
   ) {}
 
   async submit(
     dto: SubmitFlightPassengerDetailsDto,
-  ): Promise<FlightPassengerDetailsResponseDto> {
-    const prepared = await this.prepare(dto);
-    const summarize = ({ flight, cabin }: SelectedLeg) => ({
-      flightId: flight._id.toHexString(),
-      cabinId: cabin.id,
-      freeBaggageCount: cabin.freeBaggageCount,
-      maxBagWeightKg: cabin.maxBagWeightKg,
-    });
-    return {
-      outbound: summarize(prepared.outbound),
-      ...(prepared.return && { return: summarize(prepared.return) }),
-      passengerCount: prepared.passengers.length,
-      seatedPassengers: prepared.seatedPassengers,
-      baggageFee: prepared.baggageFee,
-      currency: prepared.currency,
-    };
+  ): Promise<FlightBookingSummaryDto> {
+    return (await this.prepare(dto)).summary;
   }
 
   // Reuse before quoting or reserving seats. The prepared passengers contain private data.
   async prepare(
     dto: SubmitFlightPassengerDetailsDto,
   ): Promise<PreparedFlightPassengerDetails> {
-    const adults = dto.passengers.filter(
-      ({ type }) => type === PassengerType.ADULT,
-    ).length;
-    const infants = dto.passengers.filter(
-      ({ type }) => type === PassengerType.INFANT,
-    ).length;
+    const counts = { ADULT: 0, CHILD: 0, INFANT: 0 };
+    for (const { type } of dto.passengers) counts[type] += 1;
+    const { ADULT: adults, CHILD: children, INFANT: infants } = counts;
     if (adults === 0 || infants > adults) {
       throw new BadRequestException(
         'At least one adult is required, and infants cannot outnumber adults',
       );
     }
-    const seatedPassengers = dto.passengers.length - infants;
     const now = new Date(Date.now());
     const flightIds = [new Types.ObjectId(dto.outbound.flightId)];
     if (dto.return) {
@@ -126,6 +112,9 @@ export class FlightPassengerDetailsService {
         {
           $project: {
             airlineId: 1,
+            airline: 1,
+            flightNumber: 1,
+            status: 1,
             departureAirportId: 1,
             arrivalAirportId: 1,
             departureTime: 1,
@@ -136,6 +125,7 @@ export class FlightPassengerDetailsService {
         },
       ])
       .exec();
+    const seatedPassengers = adults + children;
     const outbound = this.selectLeg(
       flights,
       dto.outbound,
@@ -181,13 +171,129 @@ export class FlightPassengerDetailsService {
       },
     );
 
-    const baggageFee = await this.baggageFee(passengers, outbound, returnLeg);
+    const extraBagFeeMinor = await this.getExtraBagFeeMinor(
+      passengers,
+      outbound,
+      returnLeg,
+    );
+    const summary = await this.buildSummary(
+      outbound,
+      returnLeg,
+      passengers,
+      { adults, children, infants },
+      extraBagFeeMinor,
+    );
     return {
       outbound,
       ...(returnLeg && { return: returnLeg }),
       passengers,
       seatedPassengers,
-      baggageFee,
+      baggageFee: summary.baggageFee,
+      currency: summary.currency,
+      summary,
+    };
+  }
+
+  private async buildSummary(
+    outbound: SelectedLeg,
+    returnLeg: SelectedLeg | undefined,
+    passengers: PassengerDetails[],
+    passengerBreakdown: FlightPassengerBreakdownDto,
+    extraBagFeeMinor: number,
+  ): Promise<FlightBookingSummaryDto> {
+    const { departureAirportId, arrivalAirportId } = outbound.flight;
+    const airports = await this.airports
+      .find({ _id: { $in: [departureAirportId, arrivalAirportId] } })
+      .select('_id iata_code name time_zone')
+      .lean<FlightReadAirport[]>()
+      .exec();
+    const origin = airports.find((airport) =>
+      departureAirportId.equals(airport._id),
+    );
+    const destination = airports.find((airport) =>
+      arrivalAirportId.equals(airport._id),
+    );
+    if (!origin || !destination)
+      throw new NotFoundException('A selected flight airport is unavailable');
+
+    const seatedPassengers =
+      passengerBreakdown.adults + passengerBreakdown.children;
+    const summarizeLeg = (
+      { flight, cabin }: SelectedLeg,
+      departure: FlightReadAirport,
+      arrival: FlightReadAirport,
+      baggageField: 'outboundExtraBagWeightsKg' | 'returnExtraBagWeightsKg',
+    ) => {
+      if (!isFlightSearchPrice(cabin.price) || cabin.price === 0) {
+        throw new ConflictException('The selected cabin fare is unavailable');
+      }
+      const cabinFareMinor = Math.round(cabin.price * FLIGHT_PRICE_MINOR_UNITS);
+      const infantFareMinor = Math.round(cabinFareMinor / 10);
+      const basePriceMinor =
+        seatedPassengers * cabinFareMinor +
+        passengerBreakdown.infants * infantFareMinor;
+      const extraBaggage = passengers.flatMap((passenger, index) => {
+        const bagWeightsKg = passenger[baggageField];
+        return bagWeightsKg.length
+          ? [{ passengerNumber: index + 1, bagWeightsKg }]
+          : [];
+      });
+      const baggageFeeMinor =
+        extraBagFeeMinor *
+        extraBaggage.reduce(
+          (count, { bagWeightsKg }) => count + bagWeightsKg.length,
+          0,
+        );
+      const { id: flightId, ...schedule } = toFlightScheduleResponse(
+        flight,
+        departure,
+        arrival,
+      );
+      const leg: LegSummary = {
+        ...schedule,
+        airline: flight.airline,
+        flightId,
+        cabinId: cabin.id,
+        cabinClass: cabin.cabinClass,
+        freeBaggageCount: cabin.freeBaggageCount,
+        maxBagWeightKg: cabin.maxBagWeightKg,
+        extraBaggage,
+        cabinFare: cabinFareMinor / FLIGHT_PRICE_MINOR_UNITS,
+        infantFare: infantFareMinor / FLIGHT_PRICE_MINOR_UNITS,
+        basePrice: basePriceMinor / FLIGHT_PRICE_MINOR_UNITS,
+        baggageFee: baggageFeeMinor / FLIGHT_PRICE_MINOR_UNITS,
+      };
+      return { leg, basePriceMinor, baggageFeeMinor };
+    };
+
+    const first = summarizeLeg(
+      outbound,
+      origin,
+      destination,
+      'outboundExtraBagWeightsKg',
+    );
+    const second =
+      returnLeg &&
+      summarizeLeg(returnLeg, destination, origin, 'returnExtraBagWeightsKg');
+    const basePriceMinor = first.basePriceMinor + (second?.basePriceMinor ?? 0);
+    const baggageFeeMinor =
+      first.baggageFeeMinor + (second?.baggageFeeMinor ?? 0);
+    const totalMinor = basePriceMinor + baggageFeeMinor;
+    if (!Number.isSafeInteger(totalMinor)) {
+      throw new ConflictException(
+        'The booking total exceeds the supported price range',
+      );
+    }
+    return {
+      outbound: first.leg,
+      ...(second && { return: second.leg }),
+      tripType: second ? 'ROUND_TRIP' : 'ONE_WAY',
+      passengerBreakdown,
+      passengerCount: passengers.length,
+      seatedPassengers,
+      basePrice: basePriceMinor / FLIGHT_PRICE_MINOR_UNITS,
+      baggageFee: baggageFeeMinor / FLIGHT_PRICE_MINOR_UNITS,
+      totalAmount: totalMinor / FLIGHT_PRICE_MINOR_UNITS,
       currency: outbound.cabin.currency,
     };
   }
@@ -275,7 +381,7 @@ export class FlightPassengerDetailsService {
     }
   }
 
-  private async baggageFee(
+  private async getExtraBagFeeMinor(
     passengers: PassengerDetails[],
     outbound: SelectedLeg,
     returnLeg?: SelectedLeg,
@@ -333,7 +439,7 @@ export class FlightPassengerDetailsService {
         );
       }
     });
-    return feeMinor / FLIGHT_PRICE_MINOR_UNITS;
+    return bagFeeMinor;
   }
 
   private validateBagWeights(

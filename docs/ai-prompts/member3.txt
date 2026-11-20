@@ -1576,3 +1576,29 @@ diff checks. Used an isolated Atlas database to verify traveler login,
 one-way and round-trip validation, saved airline baggage fees, and held
 seat availability without creating a booking or reserving seats.
 ================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-21
+Prompt:
+Implement **FLT-21** for Member 3. Extend the existing **`POST /api/flight-bookings`** flow to return the booking summary the traveler reviews before payment.
+
+1. **Confirm the summary contract.** Read the FLT-21 workbook entry and inspect the FLT-19 implementation and Member 5’s booking/payment contract. Confirm the required response fields and whether totals come from a saved booking price snapshot or a server-calculated preview at this stage. Use the existing flow and preserve FLT-19’s request contract.
+2. **Build the summary from validated data.** Reuse FLT-19’s passenger and baggage validation. Return the required itinerary, cabin, passenger breakdown, included and extra baggage, base fare, applicable charges, currency, and final total. Calculate amounts on the server from the authoritative fares and policies. For round trips, use each leg’s actual cabin fare and baggage allowance while preserving the agreed same-airline and same-cabin-class rules. Apply the workbook’s pricing rules for each passenger type.
+3. **Keep the booking handoff consistent.** Make sure the summary total can be passed to the later booking and payment steps through the existing contract. If a price is already locked, use the locked amount. Keep seat reservation and Pending Payment booking creation in FLT-22, and payment handling in Member 5’s scope. Protect any referenced booking or hold with the existing ownership checks.
+4. **Verify and document.** Test a one-way summary, a round trip with different fares by leg, extra-baggage charges, and an attempt to submit an incorrect client total if the contract accepts one. Run the FLT-19 regression tests and backend build. Update Swagger and give me a copy-paste request with fictional passenger data and the expected price breakdown so I can screenshot the actual **Server response**.
+
+Keep edits within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the pricing rules used, the tests actually run, and any handoff needed for FLT-22 or Member 5.
+
+
+How the output was used:
+Extended the FLT-19 response with an itinerary, passenger breakdown,
+per-leg baggage and fares, and the server-calculated total. Used the
+selected cabin fare for adults and children and 10% per infant per leg.
+Kept the request contract unchanged and matched the Pending Payment
+price fields for FLT-22 to save during the hold.
+Passed 257 targeted tests, the backend build, lint, formatting, and Git
+diff checks. On isolated Atlas, verified totals of USD 455 for one leg and
+USD 895.90 for the round trip, rejected a client-supplied total, and
+confirmed the preview creates neither a hold nor a booking.
+================================================
