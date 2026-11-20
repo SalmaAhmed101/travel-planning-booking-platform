@@ -29,6 +29,22 @@ The **Travel Planning & Booking Platform** is a full-stack web application built
 - **External Test Keys:** Stripe test-mode secret & webhook keys, FXRatesAPI key
 
 ---
+## Local Setup
+
+```bash
+git clone https://github.com/SalmaAhmed101/travel-planning-booking-platform.git
+cd travel-planning-booking-platform
+cp .env.example .env        # fill in MongoDB URI, JWT secrets, admin, Stripe and FX keys
+cd backend
+npm install
+npm run start:dev
+```
+
+- API: http://localhost:3000/api
+- Swagger UI: http://localhost:3000/api/docs
+- The admin account is created on first start from ADMIN_EMAIL / ADMIN_PASSWORD in `.env`.
+- Running locally over http: set `COOKIE_SECURE=false` in `.env`, otherwise browsers may drop the login cookies.
+---
 
 ## Team: `<Structa>`
 
