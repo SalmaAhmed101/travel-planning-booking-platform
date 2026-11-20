@@ -186,6 +186,10 @@ describe('Flights HTTP endpoints', () => {
   const writeCancellation = jest.fn();
   const cabinExists = jest.fn();
   const bookingExists = jest.fn();
+  const findBookingRows = jest.fn();
+  const pageBookingRows = jest.fn();
+  const streamBookingRows = jest.fn();
+  const countBookingRows = jest.fn();
   const recipients = jest.fn();
   const notify = jest.fn();
   let emitCancellation: jest.SpiedFunction<EventEmitter2['emitAsync']>;
@@ -279,6 +283,24 @@ describe('Flights HTTP endpoints', () => {
       .useValue({
         exists: bookingExists,
         distinct: (...args: unknown[]) => ({ exec: () => recipients(...args) }),
+        find: (filter: object, projection: string) => {
+          findBookingRows(filter, projection);
+          return {
+            sort: (order: object) => ({
+              skip: (skip: number) => ({
+                limit: (limit: number) => ({
+                  lean: () => ({
+                    exec: () => pageBookingRows(skip, limit, order),
+                  }),
+                }),
+              }),
+              lean: () => ({ cursor: () => streamBookingRows() }),
+            }),
+          };
+        },
+        countDocuments: (filter: object) => ({
+          exec: () => countBookingRows(filter),
+        }),
       })
       .overrideProvider(getModelToken(Notification.name))
       .useValue({})
@@ -342,6 +364,13 @@ describe('Flights HTTP endpoints', () => {
       );
     cabinExists.mockReset();
     bookingExists.mockReset().mockResolvedValue(null);
+    findBookingRows.mockReset();
+    pageBookingRows.mockReset().mockResolvedValue([]);
+    countBookingRows.mockReset().mockResolvedValue(0);
+    streamBookingRows.mockReset().mockImplementation(() => ({
+      close: jest.fn(),
+      async *[Symbol.asyncIterator]() {},
+    }));
     recipients.mockReset().mockResolvedValue([]);
     notify.mockReset().mockResolvedValue(undefined);
   });
@@ -1679,6 +1708,193 @@ describe('Flights HTTP endpoints', () => {
           'application/json': {
             schema: { $ref: '#/components/schemas/FlightDetailsDto' },
           },
+        },
+      });
+    });
+  });
+
+  describe('FLT-29 flight bookings and passenger export', () => {
+    const listPath = flightPath + '/bookings';
+    const exportPath = flightPath + '/passengers/export';
+    const first = {
+      flightId,
+      bookingReference: 'FLT-DEMO1',
+      status: BookingStatus.CONFIRMED,
+      cabinClass: CabinClass.ECONOMY,
+      passengers: [
+        {
+          firstName: 'ليلى, "Demo"',
+          lastName: 'Traveler\nTwo',
+          seatNumber: '12A',
+          type: PassengerType.ADULT,
+          passportNumber: 'TEST_SECRET',
+          dateOfBirth: '1988-01-01',
+        },
+        { firstName: 'Demo', lastName: 'Infant', type: PassengerType.INFANT },
+      ],
+    };
+    const returning = {
+      ...first,
+      flightId: new Types.ObjectId(),
+      returnFlightId: flightId,
+      bookingReference: 'FLT-DEMO2',
+      status: BookingStatus.CANCELLED,
+      passengers: [{ firstName: '  =1+1', lastName: '＋2', seatNumber: '23B' }],
+    };
+    const csvHeader =
+      'bookingReference,status,cabinClass,firstName,lastName,seatNumber\r\n';
+    const filter = {
+      airlineId,
+      status: { $in: [BookingStatus.CONFIRMED, BookingStatus.CANCELLED] },
+      $or: [{ flightId }, { returnFlightId: flightId }],
+    };
+
+    function get(route: string, moderator = assigned) {
+      return request(app.getHttpServer())
+        .get(route)
+        .set('Cookie', cookie(moderator));
+    }
+
+    it('lists both legs with fixed pagination, seat counts, and only the required fields', async () => {
+      findFlight.mockResolvedValue({
+        ...existingFlight,
+        cabins: [
+          {
+            cabinClass: CabinClass.ECONOMY,
+            seatCount: 10,
+            heldSeats: 2,
+            bookedSeats: 3,
+          },
+        ],
+      });
+      pageBookingRows.mockResolvedValue([first, returning]);
+      countBookingRows.mockResolvedValue(12);
+      const result = await get(listPath + '?page=2')
+        .expect(200)
+        .expect('Cache-Control', 'private, no-store');
+
+      expect(result.body).toEqual({
+        items: [
+          {
+            bookingReference: 'FLT-DEMO1',
+            cabinClass: CabinClass.ECONOMY,
+            status: BookingStatus.CONFIRMED,
+            seats: 1,
+            passengers: [
+              {
+                firstName: first.passengers[0].firstName,
+                lastName: first.passengers[0].lastName,
+                seatNumber: '12A',
+              },
+              { firstName: 'Demo', lastName: 'Infant', seatNumber: null },
+            ],
+          },
+          {
+            bookingReference: 'FLT-DEMO2',
+            cabinClass: CabinClass.ECONOMY,
+            status: BookingStatus.CANCELLED,
+            seats: 1,
+            passengers: [
+              { firstName: '  =1+1', lastName: '＋2', seatNumber: null },
+            ],
+          },
+        ],
+        cabins: [{ cabinClass: CabinClass.ECONOMY, availableSeats: 5 }],
+        total: 12,
+        page: 2,
+        pageSize: 10,
+        totalPages: 2,
+      });
+      expect(pageBookingRows).toHaveBeenCalledWith(10, 10, {
+        createdAt: -1,
+        _id: -1,
+      });
+      expect(findBookingRows).toHaveBeenCalledWith(
+        filter,
+        expect.not.stringMatching(/passportNumber|dateOfBirth|userId/),
+      );
+      expect(countBookingRows).toHaveBeenCalledWith(filter);
+    });
+
+    it.each([listPath, exportPath])(
+      'denies non-owners and validates the flight ID on %s',
+      async (route) => {
+        await get(route, otherAirlineModerator).expect(404);
+        await get(route, admin).expect(403);
+        await request(app.getHttpServer()).get(route).expect(401);
+        await get(route.replace(flightId.toHexString(), 'bad-id')).expect(400);
+        findFlight.mockResolvedValue(null);
+        await get(route).expect(404);
+        expect(findBookingRows).not.toHaveBeenCalled();
+      },
+    );
+
+    it('returns an empty page and a header-only CSV', async () => {
+      const result = await get(listPath).expect(200);
+      expect(result.body).toEqual({
+        items: [],
+        cabins: [],
+        total: 0,
+        page: 1,
+        pageSize: 10,
+        totalPages: 0,
+      });
+      const file = await get(exportPath).expect(200);
+      expect(file.text).toBe('\uFEFF' + csvHeader);
+      await get(listPath + '?page=0').expect(400);
+      await get(listPath + '?page=1.5').expect(400);
+    });
+
+    it('downloads UTF-8 escaped CSV for all qualifying passengers and closes its cursor', async () => {
+      const close = jest.fn();
+      streamBookingRows.mockReturnValue({
+        close,
+        async *[Symbol.asyncIterator]() {
+          yield first;
+          yield returning;
+        },
+      });
+      const file = await get(exportPath)
+        .expect(200)
+        .expect('Content-Type', 'text/csv; charset=utf-8')
+        .expect('Cache-Control', 'private, no-store')
+        .expect(
+          'Content-Disposition',
+          `attachment; filename="flight-${flightId.toHexString()}-passengers.csv"`,
+        );
+      expect(file.text).toBe(
+        '\uFEFF' +
+          csvHeader +
+          'FLT-DEMO1,CONFIRMED,ECONOMY,"ليلى, ""Demo""","Traveler\nTwo",12A\r\n' +
+          'FLT-DEMO1,CONFIRMED,ECONOMY,Demo,Infant,\r\n' +
+          "FLT-DEMO2,CANCELLED,ECONOMY,'  =1+1,'＋2,\r\n",
+      );
+      expect(findBookingRows).toHaveBeenCalledWith(filter, expect.any(String));
+      expect(close).toHaveBeenCalledTimes(1);
+      expect(pageBookingRows).not.toHaveBeenCalled();
+    });
+
+    it('documents both FLT-29 routes and their 200 content', () => {
+      const spec = SwaggerModule.createDocument(
+        app,
+        new DocumentBuilder().addCookieAuth(ACCESS_COOKIE).build(),
+      );
+      expect(
+        spec.paths['/api/flights/{id}/bookings']?.get?.responses['200'],
+      ).toMatchObject({
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/FlightBookingsResponseDto' },
+          },
+        },
+      });
+      expect(
+        spec.paths['/api/flights/{id}/passengers/export']?.get?.responses[
+          '200'
+        ],
+      ).toMatchObject({
+        content: {
+          'text/csv': { schema: { type: 'string', format: 'binary' } },
         },
       });
     });

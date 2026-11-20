@@ -13,6 +13,8 @@ import {
   AirportSchema,
 } from '../reference-data/schemas/reference-data.schema';
 import { FlightCabinsController } from './flight-cabins.controller';
+import { FlightBookingListController } from './flight-booking-list.controller';
+import { FlightBookingListService } from './flight-booking-list.service';
 import { FlightCabinsService } from './flight-cabins.service';
 import { FlightDetailsService } from './flight-details.service';
 import { FlightPassengerDetailsController } from './flight-passenger-details.controller';
@@ -40,6 +42,7 @@ import { Flight, FlightSchema } from './schemas/flight.schema';
     FlightCabinsController,
     FlightSearchController,
     FlightPassengerDetailsController,
+    FlightBookingListController,
   ],
   providers: [
     FlightSearchService,
@@ -47,6 +50,7 @@ import { Flight, FlightSchema } from './schemas/flight.schema';
     FlightPassengerDetailsService,
     FlightsService,
     FlightCabinsService,
+    FlightBookingListService,
   ],
   exports: [FlightSearchService, FlightPassengerDetailsService],
 })
