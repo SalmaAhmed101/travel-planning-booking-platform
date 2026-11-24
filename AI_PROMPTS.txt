@@ -1,14 +1,2392 @@
-All ai-prompts will be merged during release
+AI PROMPTS LOG - Travel Planning & Booking Platform - Milestone 1
+Combined from docs/ai-prompts/ (one section per member)
+
+
+######################################################
+######## Member 1 (Team Leader)
+######################################################
 
 ================================================
-AI PROMPT LOG TEMPLATE (COPY BLOCK BELOW)
-================================================
-Date: YYYY-MM-DD
-Student: Member Name
-Tool: ChatGPT / Gemini / Claude / Deepseek (specify tool name)
-Related Requirement: 
+Date: 2026-11-05
+Student: Member 1 (Team Leader)
+Tool: Gemini
+Related Requirement: GEN-12, ACC-14, ACC-19
 Prompt:
+Help me set up the NestJS backend scaffold, configure main.ts (CORS, ValidationPipe, Swagger, cookie-parser), update app.module.ts with all 26 feature modules, and set up shared baseline files (roles enum, custom decorators, pagination DTO).
+
+How the output was used:
+Used the output to bootstrap the NestJS backend directory structure, configure global application pipes and middleware, register all 26 team module shells, and establish the shared common baseline for role-based authorization and pagination.
+================================================
+================================================
+Date: 2026-11-05
+Student: Salma (Member 1 / Team Leader)
+Tool: Gemini
+Related Requirement: FLT-02, Section 5.1
+Prompt:
+
+Verified `Mock Data.xlsx` against project Section 5.1 and resolved reference data seeding format (CSV files for Countries, Cities, Airports, Attractions). Adjusted Mongoose schemas (`city_id`, `country_code`, `iata_code`, `time_zone`, `attraction_id`) to map 1:1 with CSV headers. Built `ReferenceDataService` using `csv-parser` and `onModuleInit` for automatic, idempotent seeding. Added `ReferenceDataController` exposing `/api/airports`, `/api/cities`, and `/api/countries`. Fixed `UnknownDependenciesException` by registering `MongooseModule.forRootAsync` in `AppModule` and configured `ConfigModule` to load root `.env` (`../.env`). Resolved MongoDB Atlas connection issues (`ECONNREFUSED` DNS and `bad auth` credentials).
 
 How the output was used:
 
+1. Processed `Mock Data.xlsx` into individual CSV files under `backend/src/reference-data/seeds/`.
+2. Updated schemas in `backend/src/reference-data/schemas/reference-data.schema.ts`.
+3. Created `ReferenceDataService` and `ReferenceDataController` for idempotent CSV seeding and search endpoints (FLT-02).
+4. Configured `AppModule` for database connection and environment loading.
+5. Successfully initialized backend server with populated MongoDB Atlas reference collections.
+================================================
+================================================
+Date: 2026-11-06
+Student: Salma (Member 1 / Team Leader)
+Tool: Gemini
+Related Requirement: GEN-05, GEN-11, ACC-06, ACC-11, FLT-04, FLT-30, PAY-03
+Prompt:
+
+Reviewed and implemented the shared foundation in `src/common/`:
+- Configured domain enums: `Role`, `AccountStatus`, `BookingStatus`, `FlightStatus`, `CabinClass`, `PassengerType`, `ProviderType`, `BookingType`, `RefundStatus`, `PostStatus`, `Visibility`, `BudgetCategory`, `ReportTargetType`, `ReportStatus`, and `NotificationType`.
+- Defined system constants in `app.constants.ts` (`HOLD_MINUTES`, `PAGE_SIZE`, `SESSION_IDLE_MINUTES`, `LOCKOUT_ATTEMPTS`, `LOCKOUT_MINUTES`, `MAX_ITINERARY_DAYS`, `PLATFORM_CURRENCY`).
+- Implemented pagination utilities (`PaginationQueryDto` and `paginate()` helper).
+- Verified security utilities and decorators (`ParseObjectIdPipe`, `@Public()`, `@Roles()`, `@CurrentUser()`, `@ModeratorOf()`, and `assertOwner()` ownership helper returning 404).
+
+How the output was used:
+
+1. Generated domain enums using string literal values for MongoDB and API response compatibility.
+2. Centralized application-wide operational constants in `src/common/constants/app.constants.ts`.
+3. Validated proper directory layout in `src/common/` (`constants/`, `decorators/`, `dto/`, `enums/`, `pipes/`, `utils/`) prior to initiating feature module development.
+================================================
+================================================
+Date: 2026-11-06
+Student: Salma
+Tool: Gemini
+Related Requirement: ACC-18, ACC-19
+Prompt:
+How to structure AuthModule and UsersModule for seeding admin accounts (ACC-18) and configuring httpOnly cookie JWT extraction for GET /api/auth/me (ACC-19) while resolving relative import errors across NestJS modules?
+
+How the output was used:
+Implemented AdminSeederService to automatically seed system admin credentials on module init. Configured JwtStrategy to extract tokens from req.cookies.jwt, wired up GET /api/auth/me with @CurrentUser() decorator, and fixed TypeScript relative path imports across backend modules.
+================================================
+================================================
+Date: 2026-11-06
+Student: Salma
+Tool: Gemini
+Related Requirement: ACC-19, ACC-04
+Prompt:
+How to fix 404 routing errors on NestJS Swagger UI at /api/docs with global prefix 'api', verify Swagger interactive endpoint testing, and customize JwtAuthGuard handleRequest method to throw 401 Unauthorized for unauthenticated cookie-based requests.
+How the output was used:
+Used the response to correct the Swagger route setup in main.ts, resolve duplicate code blocks, confirm active endpoints in Swagger UI, and verify the JwtAuthGuard exception structure.
+================================================
+================================================
+Date: 2026-11-06
+Student: Salma
+Tool: Gemini
+Related Requirement: ACC-19, ACC-04
+Prompt:
+Configured .gitignore to properly untrack tsconfig.build.tsbuildinfo and prevent local NestJS build artifacts from cluttering git status.
+How the output was used:
+Updated .gitignore and untracked build artifacts to enable clean feature branch commits.
+================================================
+================================================
+Date: 2026-11-07
+Student: Student Name
+Tool: ChatGPT / Gemini
+Related Requirement: GEN-07, GEN-08, GEN-12, ACC-04, ACC-19
+Prompt:
+How to resolve Multer type issues, implement RolesGuard, enforce strict ISO currency extraction from Countries.csv for GET /api/currencies, and configure JwtAuthGuard with HttpOnly cookie handling in NestJS?
+
+How the output was used:
+Used the response to set up UploadsService file validation, implement RolesGuard, populate reference currencies from seeded MongoDB data, configure cookie-parser in main.ts, and enable JwtAuthGuard session validation in AuthController.
+================================================
+================================================
+Date: 2026-11-07
+Student: Salma (Team Leader)
+Tool: Gemini
+Related Requirement: GEN-07, GEN-08, GEN-12, ACC-04
+Prompt:
+How do I fix git tracking for src/uploads while keeping dynamic user files ignored, resolve missing Injectable imports on service stubs, and correctly push/commit our team repository changes?
+
+How the output was used:
+Used the response to update root .gitignore rules (backend/uploads/* vs src/uploads/), import Injectable into notifications.service.ts, verify service stubs for parallel team development, and stage/commit backend changes.
+================================================
+================================================
+Date: 2026-11-15
+Student: Salma Ahmed
+Tool: Gemini
+Related Requirement: GEN-07, GEN-12, Setup & Cross-Module Contracts
+Prompt:
+Fix the NestJS setup blockers before turning on the global JwtAuthGuard: add @Public() to ReferenceDataController and AppController, fix the duplicate /api/api/admin/audit-logs prefix in AuditController and export AuditService in AuditModule, query 'currency' instead of 'currencyCode' in ReferenceDataService.getCurrencies(), and provide/export the cross-module service stubs (AirlinesService, FlightSearchService, FlightInventoryService, BookingsService, PoliciesService, ItinerariesService, NotificationsService) with owner comments.
+How the output was used:
+Applied @Public() on reference-data and root controllers, updated AuditController route to 'admin/audit-logs' and wired AuditModule, fixed getCurrencies() to query the 'currency' field, and added/exported all cross-module service stubs with owner comments. Verified build passes and tested GET /api/currencies (200) and GET /api/admin/audit-logs (403 guard check) in Swagger UI.
+================================================
+================================================
+Date: 2026-11-16
+Student: Salma Ahmed
+Tool: Gemini
+Related Requirement: GEN-01-B (Bonus)
+Prompt:
+Implement the optional SMTP Mailer bonus (GEN-01-B) inside backend/src/mail/ with MailService.send(to, template, data) using nodemailer and ConfigService, graceful console fallback when SMTP credentials are omitted, and @Global() MailModule exported for Member 2 and Member 7.
+How the output was used:
+Created MailService and @Global() MailModule in backend/src/mail/, installed nodemailer and @types/nodemailer, wired MailModule into AppModule, and documented SMTP placeholder variables in .env.example. Verified clean build and startup.
+================================================
+
+
+
+######################################################
+######## Member 2
+######################################################
+
+================================================
+Date: 2026-11-14
+Student: Logien 
+Tool: Claude
+Related Requirement: General (project analysis)
+Prompt:
+I uploaded the project description, the requirements Excel sheet, the labs, the team split PDF and our repo zip and asked: "Go through all these files and make sure the team split covers all the functionalities mentioned in the description. I'm Member 2, so tell me if I can start working, if I have to wait for anyone, and if anyone is waiting for my work."
+
+How the output was used:
+Claude confirmed every requirement ID and endpoint in the description is assigned in the split. It showed me which of my requirements depend on other members (Member 5 bookings, Member 3 airlines, Member 7 notifications) and that everyone is waiting on my login and guards to test their endpoints. It also found problems in the setup (empty AuditModule, missing service stubs, reference routes not public, currency field bug), which I sent to Salma (team leader) to fix.
+================================================
+Date: 2026-11-14
+Student: Logien
+Tool: Claude
+Related Requirement: ACC-01 to ACC-19
+Prompt:
+"Would that be aligned to the pull requests I am required to make? Section my role into pull requests."
+
+How the output was used:
+Claude explained the PR rules from the description (feature/<requirement-id>-<description> branches, small PRs into develop, reviewed by the leader) and split my part into 8 PRs ordered by dependency, starting with the auth core because the other members need it first. I am following this plan.
+================================================
+
+Date: 2026-11-15
+Student: Logien
+Tool: Claude
+Related Requirement: ACC-19, ACC-06, ACC-10, ACC-11, GEN-13
+Prompt:
+"Let's start implementing the first PR together. Give me the files and commands step by step and explain them."
+
+How the output was used:
+Claude gave me the code for feature/ACC-19-auth-core in 4 commits: the extended User schema (phone, currency, consent, lockout, refresh token, last activity, moderator provider link), the JWT config read from .env at runtime, the session check with 30-minute inactivity expiry, and the global guards (login, roles, moderator ownership). It explained two bugs in the old auth code that I fixed: the JWT secret was read before .env loaded, and RolesGuard checked a field (isSuspended) that doesn't exist. I pasted the files myself and ran the TypeScript check before every commit.
+================================================
+Date: 2026-11-15
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-01, ACC-04, ACC-05, ACC-19
+Prompt:
+"Let's start with the second PR." (register and login)
+
+How the output was used:
+Claude gave me the register and login code in 3 commits: the register DTO (password at least 8 characters with a letter and a digit, consent required, email lowercased so duplicates are caught), the login with a 15-minute lockout after 5 wrong passwords, and the access and refresh tokens sent only in httpOnly cookies. I learned why login shows the same error for a wrong email and a wrong password (so attackers can't find which emails exist), and why the account status is only revealed after the correct password. I tested register, duplicate email, weak password, login, /auth/me and the lockout in Swagger.
+================================================
+Date: 2026-11-15
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-13, ACC-07a, ACC-08, GEN-07
+Prompt:
+"Okay, let's work on PR 3." (admin creates moderators, admin password reset, change password)
+
+How the output was used:
+Claude explained that moderators and reset accounts get a temporary password they must change at next login, so the change-password endpoint (ACC-08) had to be in the same PR, otherwise a new moderator would be stuck. It gave me the code for change password, creating a hotel or airline moderator linked to exactly one provider, and the admin password reset, with both admin actions written to the audit log without the password. Airline moderators return 404 until Member 3 builds airlines, because the airline stub returns null. I tested the full flow in Swagger: created a test hotel and a moderator, logged in with the temporary password, was blocked until I changed it, then had normal access.
+================================================
+Date: 2026-11-16
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-06, ACC-19
+Prompt:
+"Help me build the next PR." (logout and refresh)
+
+How the output was used:
+Claude gave me the logout and refresh code. Logout clears both cookies and deletes the stored refresh token hash so the session can't be renewed. Refresh rotates the refresh token, so an old or stolen one stops working after one use, and it refuses to refresh a session with no activity for 30 minutes. Logout is public so a user whose access token already expired can still log out. Because PR 3 had changed the same files, Claude merged the changes into the current versions. I tested login, refresh, logout and refresh-after-logout in Swagger.
+================================================
+Date: 2026-11-16
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-09, ACC-11, ACC-12
+Prompt:
+"Check that all my tasks till now are done and then build me the next PR." (profile endpoints)
+
+How the output was used:
+Claude checked my repo against everything from PRs 1 to 4 and confirmed it matched, then gave me GET/PATCH/DELETE /users/me. Editing only accepts name, phone and preferred currency (any other field like role or email is rejected), the currency must be one of the supported ones, and nothing is saved if any field is invalid. Self-deactivation is only for registered users, is blocked while BookingsService reports upcoming confirmed bookings (Member 5's method, a stub for now), and logs the user out. Claude noticed this PR doesn't touch PR 4's files, so I could branch from develop without waiting for PR 4. I tested viewing, editing and deactivating a throwaway account in Swagger.
+================================================
+Date: 2026-11-16
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-14, GEN-05
+Prompt:
+Write the NestJS endpoint GET /api/admin/accounts for an admin to list all
+accounts (name, email, role, status, registration date), 10 per page, newest
+first, with a case-insensitive search by name or email and filters by role
+and status. The search text must be escaped so special characters can't break
+the query, and passwords and tokens must never be returned.
+How the output was used:
+Used the AdminAccountsQueryDto, the listAccounts service method with the
+shared paginate helper, the escapeRegex helper and the controller route.
+Tested the list, page 2, search by name and email, role and status filters
+and invalid values (400) in Swagger.
+================================================
+Date: 2026-11-16
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, ACC-16, GEN-07, GEN-01
+Prompt:
+Write the NestJS endpoints PATCH /api/admin/accounts/:id/suspend and
+PATCH /api/admin/accounts/:id/reactivate for an admin to suspend and
+reactivate users and moderators. A suspended account must be logged out
+immediately and unable to log in. Admin accounts can't be suspended (403),
+suspending twice or reactivating an active or self-deactivated account
+returns 409. Save the action and optional reason in the audit log and send
+the account an in-app notification without failing the request if the
+notification fails.
+How the output was used:
+Used the SuspendAccountDto, the suspendAccount and reactivateAccount service
+methods (conditional updates so two admins can't suspend at the same time),
+the audit and notify helpers, NotificationsModule in the admin module and the
+two controller routes. Tested suspending a user (403 ACCOUNT_SUSPENDED on
+login), suspending twice (409), and reactivating (login works again) in Swagger.
+================================================
+================================================
+Date: 2026-11-16
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, GEN-01, GEN-07
+Prompt:
+Write the NestJS endpoints PATCH /api/admin/providers/:type/:id/deactivate and
+/reactivate for admins, where type is hotel or airline. Deactivation must be
+separate from suspending the moderator account and must keep Confirmed bookings
+valid. Return 409 if the provider is already in that state and 404 if it does
+not exist. Use HotelsService.setActive and the AirlinesService.setActive stub,
+notify the provider's moderators and the users with Confirmed bookings through
+NotificationsService, and write an audit log entry with the provider name.
+How the output was used:
+Used the setProviderActive method in the admin service, the two controller
+routes with ParseEnumPipe for the type, and the new audit and notification
+types in the admin constants. Tested deactivate, deactivate again (409),
+reactivate, the hotel disappearing from search, airline (404 until Member 3),
+bad id (400) and normal user (403) in Swagger.
+================================================
+Date: 2026-11-16
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-17, GEN-05
+Prompt:
+Write the NestJS endpoint GET /api/admin/bookings for admins: a read-only list
+of all flight and hotel bookings with optional filters type, status, from and
+to dates, paginated 10 per page. Validate the filters with class-validator
+using the shared BookingType and BookingStatus enums, treat a date-only "to"
+as the end of that day, return 400 if from is after to, and pass the filters
+to the BookingsService.findForAdmin contract.
+How the output was used:
+Used the AdminBookingsQueryDto, the listBookings method in the admin service
+and the controller route. Tested the list with no filters, with all filters,
+from after to (400), invalid status and date (400) and normal user (403) in
+Swagger. The list is empty until Member 5 implements findForAdmin.
+
+######################################################
+######## Member 3
+######################################################
+
+================================================
+Date: 2026-11-19
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-01, GEN-08, ACC-15
+Prompt:
+\# FLT-01 — Airline Profiles\
+\## Senior Backend Engineering Implementation Specification\
+\
+Act as a Senior Backend Engineer, NestJS Architect, MongoDB/Mongoose Specialist, Application Security Engineer, and Software Quality Engineer.\
+\
+You are implementing a university software engineering project: \*\*Travel Planning and Booking Platform\*\*.\
+\
+I am Member 3 (Flights). I am responsible exclusively for the Flights vertical slice.\
+\
+Your task is to implement \*\*FLT-01: Airline Profiles\*\* with production-quality engineering standards, following the existing repository architecture and the team's ownership agreements.\
+\
+Do not rush into writing code. First understand the existing codebase, identify the established conventions, inspect the dependencies, and determine how the other modules integrate with yours.\
+\
+The goal is not merely to make the endpoints work. The implementation must be secure, maintainable, testable, consistent with the project architecture, and integration-ready for the other six team members.\
+\
+\---\
+\
+\# PHASE 1 — REQUIREMENTS AND CODEBASE AUDIT\
+\
+Before changing anything:\
+\
+1\. Inspect the complete backend directory structure.\
+2\. Inspect the existing \`airlines/\` module and all its files.\
+3\. Inspect the existing \`flights/\` and \`flight-holds/\` modules only where needed to understand integration conventions.\
+4\. Inspect \`app.module.ts\` and determine whether AirlinesModule is already registered.\
+5\. Inspect existing MongoDB/Mongoose schema conventions.\
+6\. Inspect existing DTO conventions and validation decorators.\
+7\. Inspect existing authentication guards, role guards, decorators, and the authenticated user's request structure.\
+8\. Inspect how administrators and moderators are represented in the User model.\
+9\. Inspect how Member 2 implements or plans to implement moderator-provider assignments.\
+10\. Inspect Swagger configuration and existing API documentation conventions.\
+11\. Inspect existing exception handling and response conventions.\
+12\. Inspect existing test configuration and testing patterns.\
+13\. Inspect the package.json scripts and installed dependencies.\
+\
+Check for an existing official requirements workbook in the repository. If available, inspect the FLT-01 requirement and its acceptance criteria.\
+\
+\*\*Important:\*\* The official requirements workbook is authoritative for detailed business requirements.\
+\
+Do not invent airline profile fields, required fields, validation limits, or public-read permissions.\
+\
+If the repository and available requirements do not establish an important business decision, identify it explicitly before implementation rather than silently guessing.\
+\
+\## Architectural constraints\
+\
+Follow these ownership rules strictly:\
+\
+My ownership:\
+\- backend/src/airlines/\
+\- backend/src/flights/\
+\- backend/src/flight-holds/\
+\
+Do not modify:\
+\- auth/\
+\- users/\
+\- admin/\
+\- common/\
+\- config/\
+\- app.module.ts\
+\- main.ts\
+\- package.json\
+\- package-lock.json\
+\- any other member's folders\
+\
+Shared infrastructure and module registration are owned by Member 1.\
+\
+If an integration requires changes outside my ownership, identify the required change and request the responsible member to implement it. Do not independently modify their files.\
+\
+Do not install additional dependencies without approval from Member 1.\
+\
+Do not introduce circular module dependencies.\
+\
+\---\
+\
+\# PHASE 2 — DESIGN THE AIRLINE DATA MODEL\
+\
+Implement the Airline Mongoose schema following the existing project conventions.\
+\
+Requirements:\
+\
+1\. Use a clearly defined schema class and appropriate Mongoose decorators.\
+2\. Use timestamps consistently with the existing project.\
+3\. Apply appropriate schema validation.\
+4\. Define appropriate field types.\
+5\. Define required fields and optional fields according to the authoritative requirements.\
+6\. Apply sensible normalization where justified by the requirements.\
+7\. Avoid storing unnecessary duplicated data.\
+8\. Use appropriate indexes only where they provide a real benefit.\
+9\. Ensure the schema supports future integration with flights, airline moderators, and provider management.\
+\
+\### Critical integration requirement: isActive\
+\
+The Airline schema MUST contain:\
+\
+\`isActive: boolean\`\
+\
+\- Default value: \`true\`.\
+\- Must be available immediately in the initial schema.\
+\- Must not require a future migration for Member 2's ACC-15 functionality.\
+\- Must not be confused with moderator account status.\
+\
+A deactivated airline must remain stored in the database.\
+\
+Deactivation must not delete flights, bookings, or historical records.\
+\
+Existing confirmed bookings must remain valid when an airline is deactivated.\
+\
+\### Schema design rules\
+\
+\- Do not embed unrelated entities unnecessarily.\
+\- Use references where entities have independent lifecycles.\
+\- Avoid accepting MongoDB internal fields from API clients.\
+\- Do not expose internal implementation details in API responses.\
+\- Prevent accidental modification of protected fields.\
+\
+Before coding, briefly explain the proposed schema and the reasoning behind its important design decisions.\
+\
+\---\
+\
+\# PHASE 3 — REQUEST DTOs AND VALIDATION\
+\
+Create:\
+\
+\- CreateAirlineDto\
+\- UpdateAirlineDto\
+\
+Follow the existing validation architecture.\
+\
+\### CreateAirlineDto\
+\
+Implement validation for every required creation field according to the official requirements.\
+\
+Use appropriate validation decorators, such as:\
+\
+\- IsString\
+\- IsNotEmpty\
+\- IsOptional\
+\- IsBoolean, where appropriate\
+\- MaxLength, where the requirements define or justify a limit\
+\- IsUrl, only if a URL field is required\
+\- other appropriate validators\
+\
+Do not introduce arbitrary restrictions unsupported by the requirements.\
+\
+\### UpdateAirlineDto\
+\
+Use partial update semantics.\
+\
+Requirements:\
+\
+1\. Only explicitly editable profile fields may be updated.\
+2\. Never allow clients to modify MongoDB internal fields.\
+3\. Never allow arbitrary mass assignment.\
+4\. Do not allow moderators to modify \`isActive\`.\
+5\. Do not allow changes to moderator assignments through this endpoint.\
+6\. Do not allow modification of protected ownership or system fields.\
+7\. Reject malformed data and invalid types.\
+\
+Follow the application's existing validation pipe configuration.\
+\
+If the application uses whitelist and forbidNonWhitelisted, make sure the DTOs work correctly with it.\
+\
+Do not modify global validation configuration.\
+\
+\---\
+\
+\# PHASE 4 — AIRLINES SERVICE\
+\
+Implement a clean, maintainable AirlinesService.\
+\
+It must contain the database operations required by FLT-01 and the existing integration contracts.\
+\
+At minimum, support:\
+\
+1\. Create an airline.\
+2\. Find an airline by its MongoDB ObjectId.\
+3\. Update an airline's editable profile fields.\
+4\. Change airline active status.\
+5\. Provide any existing service methods that other modules already depend on.\
+\
+\### findOne()\
+\
+If the existing codebase contains a findOne placeholder, replace it with a real implementation.\
+\
+\- Validate the identifier through the existing request validation mechanism.\
+\- Return the airline when found.\
+\- Throw an appropriate NotFoundException when it does not exist.\
+\- Never return null silently when the caller expects a valid airline.\
+\
+\### setActive()\
+\
+Implement:\
+\
+\`AirlinesService.setActive(id, isActive)\`\
+\
+This is a cross-module contract required by Member 2.\
+\
+Requirements:\
+\
+\- Update only the airline's active status.\
+\- Return a meaningful result.\
+\- Handle missing airline IDs properly.\
+\- Never delete the airline.\
+\- Never delete or modify confirmed bookings.\
+\- Never modify moderator account status.\
+\- Keep the method compatible with Member 2's provider deactivation/reactivation implementation.\
+\
+Check the existing stub signature before implementing it. Preserve the established contract whenever possible.\
+\
+Export AirlinesService from AirlinesModule.\
+\
+\### Service design\
+\
+\- Controllers must not contain database logic.\
+\- Keep business logic inside the service.\
+\- Use dependency injection correctly.\
+\- Avoid unnecessary database queries.\
+\- Use lean queries for read-only operations when appropriate.\
+\- Use explicit update fields instead of passing arbitrary request objects to MongoDB.\
+\- Handle Mongoose errors consistently with the existing application architecture.\
+\
+\---\
+\
+\# PHASE 5 — AIRLINES CONTROLLER\
+\
+Implement the following endpoints exactly:\
+\
+\### 1. Create airline\
+\
+POST /api/airlines\
+\
+Authorization:\
+\- Administrator only.\
+\
+Behavior:\
+\- Validate the request body.\
+\- Create the airline.\
+\- Set isActive to true by default.\
+\- Return the created airline using the project's response conventions.\
+\- Return HTTP 201.\
+\
+\### 2. Retrieve airline profile\
+\
+GET /api/airlines/:id\
+\
+Authorization:\
+\- Determine the appropriate read permissions from the official requirements and existing application access model.\
+\- Do not assume that profile visibility is public or administrator-only without evidence.\
+\- Ensure sensitive internal information is never exposed.\
+\
+Behavior:\
+\- Validate the ObjectId using ParseObjectIdPipe.\
+\- Retrieve the airline.\
+\- Return HTTP 200.\
+\- Return HTTP 404 when it does not exist.\
+\
+\### 3. Update airline profile\
+\
+PATCH /api/airlines/:id\
+\
+Authorization:\
+\- Airline moderator assigned to the requested airline.\
+\- Enforce administrator/moderator rules according to the exact FLT-01 requirements.\
+\- Do not grant every moderator access to every airline.\
+\
+CRITICAL SECURITY REQUIREMENT:\
+\
+The moderator's airline assignment must be verified on the backend using the authenticated user's trusted server-side identity and assignment information.\
+\
+Never trust:\
+\- airlineId supplied in the request body;\
+\- moderatorId supplied by the client;\
+\- role information supplied by the client;\
+\- any client-controlled ownership information.\
+\
+The backend must verify that the authenticated moderator is assigned to the exact airline identified by the route parameter.\
+\
+If Moderator A belongs to Airline A, Moderator A must not be able to update Airline B by changing the URL.\
+\
+Return:\
+\- HTTP 200 on success.\
+\- HTTP 400 for invalid request data.\
+\- HTTP 401 for unauthenticated requests.\
+\- HTTP 403 for authenticated users without the necessary permissions.\
+\- HTTP 404 for nonexistent airline IDs.\
+\
+Follow the existing application's exception conventions.\
+\
+\---\
+\
+\# PHASE 6 — AUTHORIZATION AND SECURITY REVIEW\
+\
+Treat authorization as a critical part of this feature.\
+\
+Implement authorization using the existing authentication and role-based authorization architecture.\
+\
+Do not introduce a second authentication system.\
+\
+Do not duplicate guards or invent new user identity structures.\
+\
+Inspect how Member 2's moderator assignment is represented and reuse that established structure.\
+\
+The following security cases must be addressed:\
+\
+1\. Unauthenticated user attempts to create an airline.\
+2\. Regular user attempts to create an airline.\
+3\. Airline moderator attempts to create an airline.\
+4\. Airline moderator attempts to update their assigned airline.\
+5\. Airline moderator attempts to update another airline.\
+6\. Suspended moderator attempts to update an airline.\
+7\. Deactivated airline remains in the database.\
+8\. Moderator attempts to change isActive through PATCH.\
+9\. Moderator attempts to change the airline assignment.\
+10\. Client attempts mass assignment of protected database fields.\
+\
+Never rely on frontend restrictions.\
+\
+All security checks must be enforced server-side.\
+\
+Avoid leaking internal database errors, stack traces, or sensitive information through API responses.\
+\
+\---\
+\
+\# PHASE 7 — SWAGGER DOCUMENTATION\
+\
+Document every endpoint using the existing Swagger conventions.\
+\
+Include:\
+\
+\- Operation summaries.\
+\- Requirement identifier FLT-01.\
+\- Request body DTOs.\
+\- Response DTO/schema where the project uses them.\
+\- Authentication requirements.\
+\- Required roles.\
+\- Relevant HTTP response codes.\
+\- Useful examples.\
+\
+Make the documentation accurately reflect the implemented behavior.\
+\
+Do not document functionality that has not been implemented.\
+\
+\---\
+\
+\# PHASE 8 — TESTING\
+\
+Do not consider the feature complete merely because the server starts.\
+\
+Write meaningful automated tests following the existing testing architecture.\
+\
+\### Unit tests\
+\
+AirlinesService:\
+\
+\- Successfully creates an airline.\
+\- Retrieves an existing airline.\
+\- Throws NotFoundException for a missing airline.\
+\- Successfully updates permitted fields.\
+\- Rejects attempts to update protected fields.\
+\- Successfully deactivates an airline.\
+\- Successfully reactivates an airline.\
+\- Does not modify unrelated airline fields during setActive.\
+\
+\### Controller / integration tests\
+\
+Test:\
+\
+\- Admin can create an airline.\
+\- Unauthorized users cannot create an airline.\
+\- Valid GET request retrieves an airline.\
+\- Invalid ObjectId returns a clear validation error.\
+\- Missing airline returns 404.\
+\- Assigned moderator can update their airline.\
+\- Moderator from another airline receives 403.\
+\- Suspended moderator is denied.\
+\- Attempts to modify isActive through PATCH are rejected.\
+\- Attempts to modify ownership information are rejected.\
+\- Invalid DTO input is rejected.\
+\
+Use mocks for unit tests and the project's established integration-testing strategy for HTTP tests.\
+\
+Do not make tests pass by weakening authorization or validation.\
+\
+\---\
+\
+\# PHASE 9 — CODE QUALITY AND ENGINEERING STANDARDS\
+\
+Apply the following standards:\
+\
+1\. Follow NestJS best practices.\
+2\. Use dependency injection correctly.\
+3\. Use TypeScript strict typing.\
+4\. Avoid \`any\` unless genuinely necessary and justified.\
+5\. Avoid duplicated logic.\
+6\. Keep controllers thin.\
+7\. Keep services focused.\
+8\. Use DTOs instead of accepting arbitrary objects.\
+9\. Use meaningful names.\
+10\. Keep responsibilities separated.\
+11\. Avoid unnecessary abstractions.\
+12\. Follow the existing Prettier and ESLint configuration.\
+13\. Avoid changing unrelated files.\
+14\. Do not suppress TypeScript errors.\
+15\. Do not use \`@ts-ignore\` to hide problems.\
+16\. Do not leave TODOs or fake implementations.\
+17\. Do not return hardcoded or mocked production data.\
+18\. Do not silently swallow exceptions.\
+19\. Do not introduce breaking changes to existing module contracts.\
+20\. Preserve compatibility with the other members' services.\
+\
+Prefer simple, explicit, maintainable code over unnecessary architectural complexity.\
+\
+Do not introduce patterns, libraries, or abstractions just to make the implementation appear more sophisticated.\
+\
+\---\
+\
+\# PHASE 10 — VERIFICATION AND FINAL REPORT\
+\
+After implementation:\
+\
+1\. Run the relevant unit tests.\
+2\. Run integration tests where available.\
+3\. Run the project's build command.\
+4\. Run TypeScript checks where configured.\
+5\. Run ESLint on your owned files.\
+6\. Run Prettier checks on your owned files.\
+7\. Fix all errors introduced by your changes.\
+8\. Inspect the Git diff.\
+9\. Confirm no files belonging to other members were modified.\
+10\. Confirm all three endpoints are registered and visible in Swagger.\
+11\. Verify that AirlinesService is exported for cross-module integration.\
+12\. Verify that \`isActive\` is present and defaults to true.\
+13\. Verify that moderator ownership checks cannot be bypassed.\
+\
+Do not claim a test passed unless you actually executed it and inspected the result.\
+\
+If a test cannot run because of missing infrastructure, report that honestly and explain what is needed.\
+\
+\### Final report format\
+\
+When finished, provide:\
+\
+\*\*1. Implementation summary\*\*\
+\- What was implemented.\
+\- Files created.\
+\- Files modified.\
+\
+\*\*2. API summary\*\*\
+\- HTTP method.\
+\- Endpoint.\
+\- Authorization.\
+\- Request and response behavior.\
+\
+\*\*3. Database design\*\*\
+\- Airline fields.\
+\- Indexes.\
+\- Relationships.\
+\- Active status behavior.\
+\
+\*\*4. Security\*\*\
+\- How moderator ownership is verified.\
+\- How protected fields are handled.\
+\- How unauthorized access is prevented.\
+\
+\*\*5. Testing\*\*\
+\- Tests executed.\
+\- Results.\
+\- Build and lint results.\
+\- Any outstanding failures.\
+\
+\*\*6. Integration\*\*\
+\- How Member 2 can use AirlinesService.setActive().\
+\- How the airline data model supports moderator assignments.\
+\- Any integration contracts that need confirmation from other members.\
+\
+\*\*7. Outstanding issues\*\*\
+\- Missing requirements.\
+\- Unavailable dependencies.\
+\- Any decisions requiring team confirmation.\
+\
+\### Final instructions\
+\
+Work exclusively on FLT-01.\
+\
+Do not start FLT-03 or any other flight requirement.\
+\
+Do not modify another member's files.\
+\
+Do not modify shared infrastructure.\
+\
+Do not guess missing business requirements.\
+\
+Do not skip testing.\
+\
+Do not claim completion until implementation and verification are actually finished.\
+\
+Your priority is correctness, security, maintainability, and compatibility with the complete Travel Planning and Booking Platform.\
+\
+Begin with PHASE 1. Report your findings and proposed implementation plan before making any changes. Then proceed with implementation once all necessary requirements and integration contracts are established.
+
+How the output was used:
+Used to audit the backend and the official workbook, establish the FLT-01
+contract, and implement the Airline schema, DTOs, service, and Swagger
+endpoints. The implementation included moderator ownership checks, logo
+uploads, and the setActive integration for Member 2. Service and HTTP
+tests and the backend build were run.
+================================================
+Date: 2026-11-19
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-01
+Prompt:
+Admin and assigned airline moderator (Recommended)
+Require name and code, logo optional (Recommended)
+
+How the output was used:
+Used to restrict profile retrieval to admins and the assigned airline
+moderator and to require name and code at creation while allowing an
+airline to be created without a logo.
+================================================
+Date: 2026-11-19
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-01, GEN-08, ACC-15
+Prompt:
+Review your FLT-01 implementation against the decisions we made. Fix confirmed issues, run the pending verification, and keep feature edits inside `backend/src/airlines/`.
+
+1. **Check GET authorization.** `GET /api/airlines/:id` is available to admins and the assigned airline moderator. For a well-formed ID outside the moderator’s assignment, return `403` before querying MongoDB for the airline. For an authorized lookup with no matching airline, return `404`. Preserve `400` for malformed IDs and `401` for unauthenticated requests. If the repo documents a shared convention requiring `404` for out-of-scope reads, cite the relevant file and explain the conflict. Otherwise, align the controller, HTTP tests, and Swagger with the `403` decision.
+2. **Run the real MongoDB workflow.** Start the backend using the repo’s existing local or test setup. Verify that an admin can create an airline with `name` and `code` and no logo, that the assigned moderator can retrieve and edit it, and that another moderator is denied. Confirm the edits persist and that `setActive()` changes the stored status. Use test data and report any infrastructure blocker precisely.
+3. **Verify logo serving and replacement.** Upload a valid logo and open the returned `logoUrl`. Replace the logo and verify the new URL works. Check failure handling so a failed database update preserves the current logo and cleans up the newly uploaded file. Review overlapping replacements for cleanup that could delete the current logo. Fix any issue you confirm and add a focused regression test where needed.
+4. **Check Swagger authentication and the Jest dependency.** Try one authenticated Swagger request using the normal login flow. Report whether the `jwt` versus `access_token` mismatch affects that request and identify the shared file Member 1 would need to update. Check whether the earlier Jest setup is tracked and explain what must land for the tests to run on a clean checkout. Preserve existing working-tree changes.
+5. **Verify the airline code contract.** Check the workbook and existing repo conventions for uniqueness or format requirements. Enforce them if established and report the evidence either way.
+
+Rerun the relevant tests, build, and lint after any edits. Finish with a short report listing what changed, what passed, which checks used real MongoDB, and any remaining blockers or team handoffs.
+
+How the output was used:
+Used to change out-of-scope GET requests to 403 and align Swagger and
+the HTTP tests. Confirmed write rejections now clean up the staged logo.
+The live Atlas and Swagger checks verified moderation, persisted status,
+logo serving, failed-write cleanup, and overlapping replacements.
+All 55 tests, the build, TypeScript, Oxlint, and Prettier passed.
+================================================
+Date: 2026-11-19
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-03
+Prompt:
+\# FLT-03 — Create Flights\
+\## Senior Backend Engineering Implementation Specification\
+\
+Act as a Senior Backend Engineer, NestJS Architect, MongoDB/Mongoose Specialist, Time-Zone Engineering Expert, Application Security Engineer, and Software Quality Engineer.\
+\
+You are implementing a university software engineering project:\
+\
+\*\*Travel Planning and Booking Platform — Software Project I, Winter 2026.\*\*\
+\
+I am Member 3 (Flights), responsible exclusively for the Flights vertical slice.\
+\
+Your task is to implement:\
+\
+\*\*FLT-03: Create Flight\*\*\
+\
+The objective is to allow an authenticated airline moderator to create a flight belonging to their assigned airline, validate all flight information, correctly convert departure and arrival times into UTC using the respective airport time zones, and persist the flight safely in MongoDB.\
+\
+This is not simply a CRUD operation. Flight scheduling and time-zone correctness are critical because other features depend on this data.\
+\
+Your implementation must follow professional software engineering standards: correctness, security, maintainability, testability, performance, and compatibility with the other team members' modules.\
+\
+Do not rush into coding. First inspect the existing codebase, understand the architecture, and establish the integration contracts.\
+\
+\---\
+\
+\# PHASE 1 — REQUIREMENTS AND CODEBASE AUDIT\
+\
+Before modifying anything:\
+\
+1\. Inspect the complete backend directory structure.\
+2\. Inspect the existing \`flights/\` module and all its files.\
+3\. Inspect the existing \`airlines/\` module and its schema and service.\
+4\. Inspect the existing flight schema, if one already exists.\
+5\. Inspect \`FlightsModule\` and determine whether it is already registered.\
+6\. Inspect the Airline schema and understand how airline ownership is represented.\
+7\. Inspect the existing authentication guards, role guards, decorators, and authenticated request structure.\
+8\. Inspect how airline moderator assignments are stored and retrieved.\
+9\. Inspect the existing airport reference-data schema/model.\
+10\. Inspect the FLT-02 airport reference data and identify how airport IDs and IANA time zones are represented.\
+11\. Inspect Member 1's existing \`TimeUtil.localToUtc()\` implementation and its exact method signature.\
+12\. Inspect existing DTO validation conventions.\
+13\. Inspect existing MongoDB indexing conventions.\
+14\. Inspect existing error handling and exception conventions.\
+15\. Inspect Swagger configuration and documentation conventions.\
+16\. Inspect existing testing architecture and test scripts.\
+17\. Inspect the package.json scripts and installed dependencies.\
+18\. Inspect any existing flight creation placeholders or stubs.\
+\
+Check whether the official requirements workbook is available. If it is, inspect FLT-03 and its acceptance criteria.\
+\
+\### Important architectural constraints\
+\
+My ownership:\
+\
+\- \`backend/src/airlines/\`\
+\- \`backend/src/flights/\`\
+\- \`backend/src/flight-holds/\`\
+\
+Do not modify:\
+\
+\- \`auth/\`\
+\- \`users/\`\
+\- \`admin/\`\
+\- \`common/\`\
+\- \`config/\`\
+\- \`reference-data/\`\
+\- \`database/\`\
+\- \`app.module.ts\`\
+\- \`main.ts\`\
+\- \`package.json\`\
+\- \`package-lock.json\`\
+\- any other member's folders.\
+\
+Member 1 owns shared infrastructure, airport reference data, TimeUtil, and module registration.\
+\
+You may consume shared services and reference data using the existing architecture, but must not independently modify their implementations.\
+\
+Do not install additional dependencies without Member 1's approval.\
+\
+Do not introduce circular module dependencies.\
+\
+\### First action\
+\
+Before coding, provide:\
+\
+\- Existing architecture findings.\
+\- Existing flight schema findings.\
+\- Airport model and timezone findings.\
+\- Authentication and ownership findings.\
+\- TimeUtil method signature and behavior.\
+\- Proposed request DTO.\
+\- Proposed flight schema changes.\
+\- Proposed indexes.\
+\- Testing strategy.\
+\- Any missing requirements or decisions requiring clarification.\
+\
+Do not silently invent missing business rules.\
+\
+\---\
+\
+\# PHASE 2 — FLIGHT DATA MODEL\
+\
+Implement or extend the Flight Mongoose schema following the project's existing conventions.\
+\
+The flight must be associated with:\
+\
+1\. An airline.\
+2\. A departure airport.\
+3\. An arrival airport.\
+\
+\### Required FLT-03 information\
+\
+The creation request must support:\
+\
+\- Flight number.\
+\- Departure airport.\
+\- Arrival airport.\
+\- Departure date-time.\
+\- Arrival date-time.\
+\
+The database must store:\
+\
+\- Flight number.\
+\- Airline reference.\
+\- Departure airport reference.\
+\- Arrival airport reference.\
+\- Departure date-time in UTC.\
+\- Arrival date-time in UTC.\
+\- Appropriate timestamps.\
+\
+Use the actual field naming conventions already established in the project.\
+\
+\### Schema requirements\
+\
+1\. Use proper Mongoose schema decorators.\
+2\. Use ObjectId references where appropriate.\
+3\. Apply required-field validation.\
+4\. Use appropriate indexes.\
+5\. Use timestamps consistently.\
+6\. Avoid unnecessary duplication of airport and airline data.\
+7\. Do not store client-supplied airline ownership.\
+8\. Do not store local date-times as though they were UTC.\
+9\. Ensure departure and arrival UTC values are actual Date objects in MongoDB.\
+10\. Keep the schema compatible with the future FLT-04, FLT-05, FLT-06, and FLT-30 requirements.\
+\
+\### Important: Future schema compatibility\
+\
+The team's schema-freeze agreement means future-required fields should be considered now.\
+\
+Inspect the official requirements and existing design to determine which additional flight fields must be established upfront for:\
+\
+\- Cabin inventory.\
+\- Flight status.\
+\- Seat availability.\
+\- Booked and held inventory.\
+\- Flight search.\
+\
+Do not implement those future features in FLT-03.\
+\
+Do not invent fields without justification. Report any schema decisions that require agreement with the team.\
+\
+\---\
+\
+\# PHASE 3 — CREATE FLIGHT DTO AND VALIDATION\
+\
+Create:\
+\
+\`CreateFlightDto\`\
+\
+Follow the existing project DTO architecture.\
+\
+\### Required fields\
+\
+\- \`flightNumber\`\
+\- \`departureAirportId\`\
+\- \`arrivalAirportId\`\
+\- \`departureDateTime\`\
+\- \`arrivalDateTime\`\
+\
+\### Validation requirements\
+\
+1\. Flight number must be a non-empty string.\
+2\. Apply reasonable length and normalization rules based on the requirements and existing conventions.\
+3\. Airport IDs must be valid MongoDB ObjectId strings.\
+4\. Departure date-time must be valid.\
+5\. Arrival date-time must be valid.\
+6\. Reject missing required fields.\
+7\. Reject incorrect data types.\
+8\. Reject unexpected properties using the existing validation architecture.\
+9\. Never accept \`airlineId\` as a trusted ownership field.\
+10\. Never accept MongoDB internal fields from the client.\
+\
+\### Important date-time input contract\
+\
+Inspect the existing project date-time conventions first.\
+\
+The airport's IANA timezone must determine the meaning of the submitted local date-time.\
+\
+The API must not silently interpret a local airport time as UTC or as the server's local timezone.\
+\
+If the existing conventions permit it, document an unambiguous local date-time format such as:\
+\
+\`YYYY-MM-DDTHH:mm:ss\`\
+\
+The client must not be allowed to override the airport's timezone by supplying an arbitrary timezone.\
+\
+If the existing TimeUtil cannot correctly handle ambiguous or nonexistent local times caused by daylight-saving transitions, identify the limitation before implementing a workaround.\
+\
+Do not invent timezone behavior that conflicts with Member 1's shared utility.\
+\
+\---\
+\
+\# PHASE 4 — AIRLINE OWNERSHIP AND AUTHORIZATION\
+\
+This is a critical security requirement.\
+\
+Only an authenticated, active airline moderator assigned to the airline may create flights for that airline.\
+\
+Use the existing authentication and authorization architecture.\
+\
+\### Ownership rules\
+\
+1\. Retrieve the authenticated moderator from the trusted server-side request identity.\
+2\. Retrieve their airline assignment from the existing trusted user/account data.\
+3\. Verify the moderator is assigned to an airline.\
+4\. Retrieve and validate the assigned airline using the existing AirlinesService.\
+5\. Associate the new flight with that airline.\
+6\. Never accept airline ownership from the request body.\
+\
+\### Critical security restrictions\
+\
+Never trust:\
+\
+\- \`airlineId\` provided by the client.\
+\- \`moderatorId\` provided by the client.\
+\- Role information provided by the client.\
+\- Ownership information provided by the client.\
+\
+The server must establish ownership independently.\
+\
+\### Authorization test cases\
+\
+\- Unauthenticated user attempts to create a flight.\
+\- Regular registered user attempts to create a flight.\
+\- Administrator attempts to create a flight if the requirement permits moderators only.\
+\- Assigned airline moderator successfully creates a flight.\
+\- Moderator without an airline assignment is denied.\
+\- Suspended moderator is denied.\
+\- Moderator assigned to Airline A cannot create flights for Airline B by manipulating request data.\
+\
+\### Airline status\
+\
+Inspect the existing \`isActive\` behavior.\
+\
+A deactivated airline must not have its flights made available for search, holds, or booking.\
+\
+Determine whether flight creation itself should also be blocked for a deactivated airline. If the official requirements do not settle this, identify it as a decision requiring confirmation rather than silently inventing behavior.\
+\
+\---\
+\
+\# PHASE 5 — AIRPORT VALIDATION\
+\
+Both airports must be verified against the existing FLT-02 airport reference data.\
+\
+Do not create a new airport collection.\
+\
+Do not duplicate the airport dataset.\
+\
+Do not accept arbitrary airport names or timezone values supplied by the client.\
+\
+\### Departure airport\
+\
+\- Must exist in the reference dataset.\
+\- Must have a valid IANA timezone available.\
+\- Must be used to interpret the submitted departure date-time.\
+\
+\### Arrival airport\
+\
+\- Must exist in the reference dataset.\
+\- Must have a valid IANA timezone available.\
+\- Must be used to interpret the submitted arrival date-time.\
+\
+\### Validation cases\
+\
+\- Nonexistent departure airport.\
+\- Nonexistent arrival airport.\
+\- Malformed departure airport ID.\
+\- Malformed arrival airport ID.\
+\- Missing airport timezone.\
+\- Invalid airport timezone.\
+\
+Return meaningful errors following the existing project conventions.\
+\
+Do not modify reference airport records.\
+\
+\---\
+\
+\# PHASE 6 — TIMEZONE CONVERSION AND FLIGHT SCHEDULING\
+\
+This is one of the most important parts of FLT-03.\
+\
+The departure and arrival airports can belong to different time zones.\
+\
+Therefore, departure and arrival must be converted independently.\
+\
+\### Required conversion process\
+\
+1\. Retrieve the departure airport.\
+2\. Obtain its IANA timezone.\
+3\. Interpret the submitted departure date-time in that timezone.\
+4\. Convert it to UTC using Member 1's existing \`TimeUtil.localToUtc()\`.\
+\
+Then:\
+\
+5\. Retrieve the arrival airport.\
+6\. Obtain its IANA timezone.\
+7\. Interpret the submitted arrival date-time in that timezone.\
+8\. Convert it to UTC using the same shared TimeUtil.\
+\
+Do not use:\
+\
+\- The backend server's local timezone.\
+\- A hardcoded timezone.\
+\- A fixed UTC offset.\
+\- Manual hour addition or subtraction.\
+\- Arbitrary timezone values supplied by the client.\
+\
+\### Example\
+\
+Suppose:\
+\
+Departure airport: CAI (Africa/Cairo)\
+\
+Arrival airport: LHR (Europe/London)\
+\
+The submitted departure and arrival values represent the local time at their respective airports.\
+\
+The backend must independently convert both values to UTC.\
+\
+It must then perform chronological validation using the converted UTC values.\
+\
+The conversion must correctly account for daylight-saving rules through the shared timezone utility.\
+\
+\### Chronological validation\
+\
+Reject a flight if:\
+\
+1\. Departure UTC is in the past.\
+2\. Arrival UTC is equal to departure UTC.\
+3\. Arrival UTC is earlier than departure UTC.\
+\
+The chronological comparison must use the actual UTC Date values, not the original local date-time strings.\
+\
+\### Important\
+\
+Do not compare local departure and arrival strings directly to determine whether a flight is chronologically valid.\
+\
+For example, an arrival time may appear earlier on the clock than departure because the airports are in different time zones. The actual UTC instants determine validity.\
+\
+\### Testing timezone correctness\
+\
+Include tests for:\
+\
+\- Two airports in different time zones.\
+\- Airports with different UTC offsets.\
+\- A flight crossing midnight in either local timezone.\
+\- A flight whose local arrival clock time is earlier than its local departure clock time but whose actual UTC arrival is later.\
+\- Invalid chronological ordering.\
+\- Departure in the past.\
+\- Arrival equal to departure.\
+\- Arrival before departure.\
+\- Daylight-saving transitions where supported by TimeUtil.\
+\
+Use deterministic test dates and mock the clock where appropriate.\
+\
+Do not make tests depend on the actual current time.\
+\
+\---\
+\
+\# PHASE 7 — DUPLICATE FLIGHT PREVENTION\
+\
+Prevent duplicate flight numbers for the same airline on the same departure date.\
+\
+The uniqueness scope is:\
+\
+\- Airline.\
+\- Flight number.\
+\- Departure date.\
+\
+\### Important timezone consideration\
+\
+The departure date must be derived from the departure airport's local calendar date.\
+\
+Do not use the UTC calendar date as a substitute for the local departure date.\
+\
+For example, a flight departing shortly after midnight at its origin may have a different UTC calendar date.\
+\
+\### Database protection\
+\
+Use an appropriate compound unique index so duplicate flights cannot be created by simultaneous requests.\
+\
+The uniqueness contract should be based on:\
+\
+\`airlineId + flightNumber + departureLocalDate\`\
+\
+Use the project's actual naming conventions.\
+\
+Normalize flight numbers consistently before checking duplicates.\
+\
+\### Concurrency protection\
+\
+Do not rely exclusively on:\
+\
+1\. Querying for an existing flight.\
+2\. Finding nothing.\
+3\. Inserting a flight.\
+\
+Two concurrent requests could both pass the initial query.\
+\
+The database unique index must enforce the invariant.\
+\
+Catch MongoDB duplicate-key errors and translate them into a meaningful application exception, preferably HTTP 409 Conflict, consistent with the project's error conventions.\
+\
+\### Test cases\
+\
+\- Same airline, same flight number, same local departure date: reject.\
+\- Same airline, same flight number, different departure date: allow.\
+\- Different airlines, same flight number and date: allow.\
+\- Concurrent duplicate creation attempts: only one succeeds.\
+\- Same UTC date but different origin-local departure dates: evaluate correctly using the local date.\
+\
+\---\
+\
+\# PHASE 8 — FLIGHTS SERVICE\
+\
+Implement or extend \`FlightsService\`.\
+\
+Keep business logic in the service rather than the controller.\
+\
+It must handle:\
+\
+1\. Retrieving the trusted airline assignment.\
+2\. Retrieving departure and arrival airports.\
+3\. Validating airport references.\
+4\. Retrieving IANA timezones.\
+5\. Converting both local date-times to UTC.\
+6\. Validating chronological rules.\
+7\. Deriving the departure-local date key.\
+8\. Enforcing duplicate prevention.\
+9\. Persisting the new flight.\
+10\. Returning the created flight.\
+\
+\### Service design requirements\
+\
+\- Use dependency injection correctly.\
+\- Reuse AirlinesService.\
+\- Reuse Member 1's TimeUtil.\
+\- Reuse the existing airport reference-data architecture.\
+\- Use explicit schema fields.\
+\- Avoid arbitrary MongoDB updates.\
+\- Handle database duplicate-key errors.\
+\- Avoid unnecessary queries.\
+\- Keep the service testable.\
+\- Do not duplicate authentication logic already provided by guards.\
+\
+Do not access another member's collections for writes.\
+\
+Do not implement cabin inventory here. That belongs to FLT-04.\
+\
+\---\
+\
+\# PHASE 9 — FLIGHTS CONTROLLER AND SWAGGER\
+\
+Implement:\
+\
+\`POST /api/flights\`\
+\
+\### Authorization\
+\
+Authenticated airline moderator only, following the established project role conventions.\
+\
+\### Behavior\
+\
+1\. Validate the request DTO.\
+2\. Verify moderator status and airline assignment.\
+3\. Validate both airport references.\
+4\. Convert departure and arrival local date-times independently.\
+5\. Apply chronological validation.\
+6\. Apply duplicate-flight protection.\
+7\. Persist the flight.\
+8\. Return the created flight.\
+\
+\### HTTP responses\
+\
+\- \`201 Created\`: successful flight creation.\
+\- \`400 Bad Request\`: invalid DTO, malformed airport ID, invalid airport or invalid date-time.\
+\- \`401 Unauthorized\`: unauthenticated or suspended account, according to the existing auth conventions.\
+\- \`403 Forbidden\`: authenticated user lacks the required role or airline assignment.\
+\- \`404 Not Found\`: referenced airport or airline does not exist, following existing conventions.\
+\- \`409 Conflict\`: duplicate flight number for the same airline and departure date.\
+\
+Follow the existing project's exception and response conventions where they are already established.\
+\
+\### Swagger documentation\
+\
+Include:\
+\
+\- Operation summary.\
+\- Requirement ID FLT-03.\
+\- Authentication requirements.\
+\- Required moderator role.\
+\- Request DTO.\
+\- Field descriptions.\
+\- Date-time format and timezone interpretation.\
+\- Example request.\
+\- Example successful response.\
+\- Relevant error responses.\
+\
+Swagger documentation must describe actual behavior.\
+\
+Do not document functionality that has not been implemented.\
+\
+\---\
+\
+\# PHASE 10 — AUTOMATED TESTING\
+\
+Do not consider FLT-03 complete simply because the backend starts.\
+\
+Write meaningful automated tests using the existing Jest and NestJS testing architecture.\
+\
+\### Service unit tests\
+\
+Test:\
+\
+1\. Successful flight creation.\
+2\. Correct airline association.\
+3\. Correct departure UTC conversion.\
+4\. Correct arrival UTC conversion.\
+5\. Correct handling of different airport timezones.\
+6\. Departure in the past.\
+7\. Arrival before departure.\
+8\. Arrival equal to departure.\
+9\. Identical departure and arrival airports.\
+10\. Missing departure airport.\
+11\. Missing arrival airport.\
+12\. Missing or invalid airport timezone.\
+13\. Duplicate flight prevention.\
+14\. Different airlines using the same flight number.\
+15\. Same airline using the same flight number on another departure date.\
+16\. MongoDB duplicate-key handling.\
+17\. Missing moderator assignment.\
+18\. Deactivated airline behavior according to the agreed requirement.\
+\
+\### Controller and HTTP integration tests\
+\
+Test:\
+\
+\- Successful creation as an assigned airline moderator.\
+\- Unauthenticated request.\
+\- Regular user request.\
+\- Unauthorized moderator request.\
+\- Suspended moderator request.\
+\- Malformed request body.\
+\- Missing required fields.\
+\- Invalid airport IDs.\
+\- Nonexistent airports.\
+\- Invalid date-times.\
+\- Duplicate flight.\
+\- Correct HTTP status codes.\
+\- Correct response body.\
+\
+\### Concurrency testing\
+\
+Where the integration-testing infrastructure supports it, issue simultaneous requests for the same airline, flight number, and departure date.\
+\
+Verify that only one creation succeeds.\
+\
+The database unique index, not a mocked pre-insert check, must enforce this behavior.\
+\
+\---\
+\
+\# PHASE 11 — ENGINEERING QUALITY\
+\
+Apply these standards:\
+\
+1\. Follow NestJS best practices.\
+2\. Use TypeScript strict typing.\
+3\. Avoid \`any\` unless genuinely necessary and justified.\
+4\. Keep controllers thin.\
+5\. Keep services focused.\
+6\. Use DTOs and server-side validation.\
+7\. Avoid duplicated logic.\
+8\. Use meaningful names.\
+9\. Follow the existing project architecture.\
+10\. Follow existing Prettier and Oxlint configuration.\
+11\. Avoid modifying unrelated files.\
+12\. Do not suppress TypeScript errors.\
+13\. Do not use \`@ts-ignore\` to hide errors.\
+14\. Do not leave fake implementations.\
+15\. Do not return hardcoded production data.\
+16\. Do not silently swallow exceptions.\
+17\. Do not add unnecessary dependencies.\
+18\. Do not break existing FLT-01 functionality.\
+19\. Preserve compatibility with other members' modules.\
+20\. Do not introduce unnecessary abstractions.\
+\
+Prefer explicit, understandable, maintainable code over unnecessary complexity.\
+\
+\---\
+\
+\# PHASE 12 — VERIFICATION AND FINAL REPORT\
+\
+After implementation:\
+\
+1\. Run all relevant FLT-03 tests.\
+2\. Run the existing FLT-01 tests to ensure no regression.\
+3\. Run integration tests where available.\
+4\. Run the backend build.\
+5\. Run TypeScript checks.\
+6\. Run Oxlint on owned files.\
+7\. Run Prettier checks on owned files.\
+8\. Run \`git diff --check\`.\
+9\. Inspect the complete Git diff.\
+10\. Confirm no files outside Member 3's ownership were modified.\
+11\. Verify the POST endpoint is registered in Swagger.\
+12\. Verify the database unique index exists and behaves correctly.\
+13\. Verify UTC conversion using real airport reference data.\
+14\. Verify the response contains the persisted UTC dates.\
+15\. Verify the created flight references the correct airline.\
+\
+Do not claim a test passed unless it was actually executed and its result inspected.\
+\
+If MongoDB Atlas, reference data, or another dependency prevents a test from running, report the exact limitation.\
+\
+\### Final report format\
+\
+\*\*1. Implementation summary\*\*\
+\- Files created.\
+\- Files modified.\
+\- Main functionality.\
+\
+\*\*2. API summary\*\*\
+\- HTTP method.\
+\- Endpoint.\
+\- Authorization.\
+\- Request format.\
+\- Response format.\
+\- HTTP status codes.\
+\
+\*\*3. Database design\*\*\
+\- Flight fields.\
+\- Airline relationship.\
+\- Airport relationships.\
+\- UTC storage.\
+\- Departure-local date key.\
+\- Unique indexes.\
+\
+\*\*4. Timezone correctness\*\*\
+\- How departure time is converted.\
+\- How arrival time is converted.\
+\- Which shared TimeUtil methods are used.\
+\- How chronological validation works.\
+\- Daylight-saving handling.\
+\
+\*\*5. Security\*\*\
+\- How moderator identity is established.\
+\- How airline ownership is verified.\
+\- How client-supplied ownership is prevented.\
+\
+\*\*6. Duplicate protection\*\*\
+\- Database index.\
+\- Duplicate-key handling.\
+\- Concurrent creation results.\
+\
+\*\*7. Testing\*\*\
+\- Unit tests.\
+\- HTTP tests.\
+\- Concurrency tests.\
+\- FLT-01 regression tests.\
+\- Build, TypeScript, lint, and formatting results.\
+\
+\*\*8. Integration\*\*\
+\- Compatibility with AirlinesService.\
+\- Compatibility with airport reference data.\
+\- Compatibility with TimeUtil.\
+\- Any integration decisions required from other members.\
+\
+\*\*9. Outstanding issues\*\*\
+\- Unresolved business rules.\
+\- Missing dependencies.\
+\- Any team handoffs.\
+\
+\### FINAL INSTRUCTIONS\
+\
+Work exclusively on FLT-03.\
+\
+Do not start FLT-04.\
+\
+Do not implement cabin categories, prices, baggage allowances, flight search, booking, or seat holds.\
+\
+Do not modify another member's files.\
+\
+Do not modify shared infrastructure.\
+\
+Do not guess missing business requirements.\
+\
+Do not skip testing.\
+\
+Do not break FLT-01.\
+\
+Do not claim completion until implementation and verification are actually finished.\
+\
+Your priority is correctness, timezone accuracy, security, database consistency, and compatibility with the entire Travel Planning and Booking Platform.\
+\
+\*\*Begin with PHASE 1. Report your findings and proposed implementation plan before making any changes. Do not start coding until the existing architecture and integration contracts have been established.\*\*
+
+
+How the output was used:
+Used to audit the workbook and the backend, implement the Flight schema,
+create DTO, controller and Swagger operation, and verify moderator ownership
+and UTC scheduling. Ran 99 FLT-03 and FLT-01 tests, the backend build,
+TypeScript, Oxlint, and Prettier. In isolated MongoDB Atlas, concurrent
+duplicate requests returned 201 and 409 and left one record with the
+expected UTC dates, origin-local date, and airline reference.
+================================================
+Date: 2026-11-19
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-03
+Prompt:
+Use the Flights-only Luxon adapter (Recommended)
+Allow creation while deactivated (Recommended)
+
+How the output was used:
+Used the installed Luxon dependency inside the Flights module to reject
+nonexistent and ambiguous local times. Active assigned moderators can
+create flights for a deactivated airline.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-04
+Prompt:
+Implement **FLT-04 — Flight cabin categories and inventory** for Member 3 of the Travel Planning and Booking Platform.
+
+### 1. Confirm the cabin contract
+
+Start from the FLT-03 implementation. Read the FLT-04 workbook entry and inspect the existing Flight schema, cabin-class enum, and inventory conventions. Reuse the project’s established auth, validation, Swagger, and test setup.
+
+Support **Economy, Premium Economy, Business, and First** using the existing enum values. Each flight can have **one cabin per class**. Each cabin needs a stable ID, a positive whole-number seat count, a positive fare, an included bag count, and a maximum weight per bag in kilograms. Use the established fare representation, currency convention, and baggage validation rules. If the workbook and code leave a material decision open, identify it before locking in the API or schema.
+
+### 2. Implement the two endpoints
+
+- **`POST /api/flights/:id/cabins`** — add a cabin to the flight and return `201` with its ID and saved fields.
+- **`PATCH /api/flights/:id/cabins/:cabinId`** — update only the supplied editable fields and return `200` with the updated cabin. Verify that the cabin belongs to the flight in the URL. Follow the agreed rules on whether the class itself can change.
+
+For both routes, require an authenticated airline moderator assigned to the flight’s airline. Use the trusted server-side assignment and follow the project’s existing authorization and error conventions. Validate both route IDs and use explicit DTOs so clients can’t set ownership, IDs, or inventory counters.
+
+Enforce one cabin per class **in the database write**. If cabins are embedded in the Flight document, use a conditional atomic update that adds the cabin only when that class is absent. If a class change is allowed, enforce the same rule on PATCH. Two simultaneous requests for the same class must leave exactly one cabin, with the rejected request receiving the documented conflict response.
+
+Preserve existing booked and held seat counts. If those counters already exist, enforce `new capacity >= booked + held` in the same database write, scoped to the cabin being updated. Keep seat holds, bookings, and general flight editing outside this task.
+
+### 3. Verify and hand off
+
+- Add focused tests for successful creation and patching, invalid seat count/fare/baggage input, duplicate classes, cross-airline denial, a cabin ID from another flight, and attempts to modify protected fields. Test capacity reductions below booked plus held seats if the counters exist.
+- Use an isolated MongoDB test database to send two simultaneous create requests for the same class. Verify that exactly one succeeds and exactly one cabin is stored. Run the relevant FLT-04 tests, FLT-03 regression tests, backend build, lint, and `git diff --check`. If clean-checkout testing still depends on the shared Jest fix, report the dependency and which checkout you actually tested.
+- Document both routes in Swagger. Give me exact request bodies and steps to **create a cabin on a flight I already created in FLT-03, copy the returned cabin ID, and update that same cabin**. I need screenshots of the actual `201` and `200` **Server response** sections for my team leader.
+
+Keep feature edits in `backend/src/flights/`. Follow the repository’s prompt-log requirement if it applies, and preserve existing working-tree changes. Finish with the files changed, the final cabin fields and rules, the test results, and any remaining dependencies.
+
+
+How the output was used:
+Used to confirm cabin fields and implement the FLT-04 create and update routes,
+including moderator assignment checks, atomic class uniqueness, and capacity
+validation against booked and held inventory. Added HTTP tests and Swagger
+operations for both endpoints. Ran 131 targeted tests and verified concurrent
+creation and capacity updates against isolated MongoDB. Captured the actual
+Swagger 201 and 200 responses for the same cabin.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-05
+Prompt:
+Implement **FLT-05 — Edit scheduled flights** for Member 3 of the Travel Planning and Booking Platform.
+
+### 1. Confirm the editing rules
+
+Read the FLT-05 workbook entry and inspect the existing FLT-03 flight creation code and FLT-04 cabin PATCH. Confirm which fields can be changed, what restrictions apply when bookings or active holds exist, and who must be notified when flight times change. Use the workbook and existing team contracts. If a missing rule materially affects booked passengers or the API, raise that specific question and continue the work it doesn’t block.
+
+### 2. Implement the update
+
+- **`PATCH /api/flights/:id`** — allow an airline moderator to edit a `SCHEDULED` flight belonging to their assigned airline. Validate the ID, use the trusted server-side assignment, and accept only explicitly editable fields. Preserve omitted fields and reject protected fields such as airline ownership, status, and inventory counters.
+- **Validate the resulting schedule.** Apply the patch to the current values before checking the final schedule. Reuse FLT-03’s airport validation and local-to-UTC conversion for changed date-times. Validate departure and arrival together, recalculate the origin-local departure date when affected, and keep the database uniqueness constraint in force. Return the project’s conflict response if the edit would create a duplicate flight. If changing airports is allowed, confirm how unchanged date-times are handled when their airport time zone changes.
+- **Protect concurrent edits.** Enforce the scheduled-state restriction when saving. If the update depends on a previously read schedule or inventory value, ensure a concurrent update cannot invalidate the checks before the write. Reuse **`PATCH /api/flights/:id/cabins/:cabinId`** for cabin edits and apply only the FLT-05 rules that belong there. Preserve FLT-04’s booked/held seat protections.
+- **Notify affected customers.** Use the existing `NotificationsService` and the agreed booking lookup or integration contract. Notify the required recipients after a successful edit that actually changes the persisted departure or arrival time. An unchanged time, a rejected edit, or an unrelated field change should not send a schedule-change notification. Follow the project’s established handling for a notification failure after the flight has been saved.
+
+### 3. Verify and hand off
+
+Test a successful partial edit, cross-airline denial, editing a non-scheduled flight, invalid times, duplicate conflicts, and the workbook’s booking or hold restrictions. Verify that a real time change triggers the correct notification and an unchanged or rejected update triggers none. Run the FLT-03 and FLT-04 regression tests, the backend build, lint, and `git diff --check`. Report any shared Jest dependency that still affects a clean checkout.
+
+Document the PATCH route in Swagger with its actual request fields and response codes. Give me a **copy-paste request body** that updates an existing scheduled test flight so I can capture the actual **`200` Server response** with the updated UTC timestamp.
+
+Keep changes within Member 3’s owned code and follow the repo’s
+
+
+How the output was used:
+Used to implement schedule edits, conditional MongoDB writes, confirmed-booking
+notifications, and Swagger documentation for FLT-05. The follow-up decisions
+require a local time with each changed airport and block airport changes while
+an active seat hold exists. Ran 161 targeted FLT-05, FLT-04, FLT-03, and FLT-01
+tests, the backend build and lint, and the Git diff checks. Verified schedule
+edits, notification recipients, booking and hold restrictions, duplicate
+conflicts, and racing updates in an isolated MongoDB Atlas database.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-06
+Prompt:
+Implement **FLT-06 — Cancel flights** for Member 3 of the Travel Planning and Booking Platform. Add **`POST /api/flights/:id/cancel`**.
+
+### 1. Confirm the cancellation contract
+
+Read the FLT-06 workbook entry and team split. Inspect the flight status logic, existing hold handling, `NotificationsService`, and the agreed `flight.cancelled` event contract. Confirm which flights can be cancelled, whether a reason is required, which holds must be released, and who handles booking updates, refunds, and notifications. Reuse established contracts and flag any missing integration that affects completion.
+
+### 2. Implement cancellation
+
+- **Authorize and update the flight.** Only an active airline moderator assigned to the flight’s airline can cancel it. Use the trusted assignment. Validate the ID and any required reason. Change the flight to `CANCELLED` with a conditional database update that enforces the allowed starting state at write time. Follow the project’s response conventions for ineligible flights and repeated requests.
+- **Handle holds and downstream effects.** Use the existing hold-release contract and emit `flight.cancelled` for Member 5’s booking workflow. Avoid importing Member 5’s bookings module or writing to their booking and payment collections. Use `NotificationsService` where the team contract assigns notification delivery to Flights. If FLT-22 or a downstream consumer is still missing, implement the available parts and state exactly which behavior remains unverified.
+- **Make retries safe.** Two simultaneous cancellation requests should produce one successful state transition. Verify that retries cannot release the same hold twice or dispatch the same cancellation effects twice. Use the project’s established handling for a downstream failure after the flight status is saved, and report what a retry does in that case.
+
+### 3. Verify and hand off
+
+Test successful cancellation, cross-airline denial, an ineligible flight, repeated and concurrent cancellation, and hold release where the integration exists. Verify that rejected requests trigger no cancellation effects. Run the FLT-05 regression tests, backend build, lint, and `git diff --check`. Use an isolated MongoDB database to verify the concurrent state transition if available.
+
+Document the actual request and response in Swagger. Give me exact steps to cancel a **scheduled test flight** as its assigned moderator and capture the actual **Server response** for my team leader. Include the expected status code and how to verify that the flight is now `CANCELLED`.
+
+Keep edits within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the cancellation rules, what was verified end to end, and any remaining handoff to Member 5 or FLT-22.
+
+
+How the output was used:
+Used to add the moderator cancellation route, atomic status transition,
+flight.cancelled handoff, and Swagger documentation. Added cancellation
+coverage and ran 179 targeted tests, including FLT-05 regressions, the
+backend build, lint, and Git diff checks. Verified the concurrent transition
+and booking notifications on isolated MongoDB Atlas, observed one hold
+release call and one mocked full-refund call, and captured the Swagger 200
+response with the persisted CANCELLED status.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-11
+Prompt:
+Implement **FLT-11 — Flight search** for Member 3 of the Travel Planning and Booking Platform. Add **`GET /api/flights/search`** and reuse the existing `FlightSearchService` if present.
+
+### 1. Confirm the search contract
+
+Read the FLT-11 workbook entry and inspect the existing flight, cabin, airport, and airline models. Confirm the required query parameters, response fields, access rules, and any pagination or default ordering the project specifies. Inspect the flight-search interface already used by Member 6’s itineraries and preserve compatibility. If a material business rule is missing, flag it before fixing the API contract.
+
+### 2. Implement the search
+
+- **Match the route and departure date.** Validate airport references and date input using the existing conventions. Apply the workbook’s date semantics. If it specifies the origin airport’s local departure day, reuse FLT-03’s `departureLocalDate` field where appropriate. A flight can depart on one date locally and the previous date in UTC.
+- **Return eligible flights only.** Apply the required status and departure-time rules. Exclude flights belonging to deactivated airlines, even when those flights were created successfully while the airline was inactive.
+- **Calculate availability by cabin.** Use **total seats − booked seats − held seats** from the authoritative inventory fields. If the request specifies a seat quantity, a matching cabin must have enough seats on its own. Keep search read-only. If FLT-22’s hold lifecycle isn’t integrated yet, report how the current calculation behaves and what still needs verification with real holds.
+- **Keep the scope to FLT-11.** Use the existing response conventions and document the actual query parameters and results in Swagger. Round-trip logic, additional cabin/passenger filters, and price filtering or sorting belong to FLT-12 and FLT-15 unless the workbook explicitly includes a rule in FLT-11.
+
+### 3. Verify and hand off
+
+Test matching flights, no matches, invalid filters, inactive airlines, cancelled flights, and cabin availability with booked and held seats. Include a date-boundary case where the origin-local date differs from the UTC date. If the endpoint accepts seat quantity, test both exact capacity and one seat short. Verify that the existing itineraries consumer still works.
+
+Run the relevant tests, build, lint, and `git diff --check`. Give me exact Swagger steps and query values to search for a flight I created in FLT-03 and configured in FLT-04. I need a screenshot of the actual **`200` Server response** showing the matching flight and its cabin availability.
+
+Keep changes within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the implemented search rules, the tests actually run, and any remaining integration dependencies.
+
+
+How the output was used:
+Used to implement public one-way IATA flight search, origin-local dates,
+read-only cabin availability, and paginated results. Preserved the existing
+ITN-26 search adapter and documented the public request and response in Swagger.
+Ran 194 targeted tests, the backend build, lint, formatting, and Git diff
+checks. Verified the origin-local date boundary, cabin seat thresholds,
+eligibility filtering, pagination, and the real ITN-26 endpoint on isolated
+MongoDB Atlas. Captured the actual guest Swagger 200 response.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-12
+Prompt:
+**Allow it when the UTC sequence is valid.** &#x20;
+
+
+
+**One page of compatible flight pairs.** &#x20;
+
+
+
+
+
+thise are the answers to ur questions please proceed here is the prompt again
+
+
+
+
+
+
+
+Implement **FLT-12** for Member 3 of the Travel Planning and Booking Platform. Extend **`GET /api/flights/search`** using the FLT-11 implementation and its existing `FlightSearchService`.
+
+### 1. Confirm the search contract
+
+Read the FLT-12 workbook entry and inspect the current search DTO, response shape, and Member 6’s flight-search consumer. Confirm how callers request a round trip, which passenger types are supported, which passengers count toward seat demand, and how the cabin filter applies to each leg. Use the existing contract where it’s defined. Flag any missing rule that changes which flights qualify or how round-trip results are returned.
+
+### 2. Implement the extension
+
+- **Preserve one-way search.** Existing FLT-11 requests should keep working with the same defaults and response shape. Reuse its checks for eligible flights, active airlines, and cabin availability on both legs.
+- **Search the return leg in the reverse direction.** For Cairo → London outbound, search London → Cairo for the return. Interpret each departure date in **that leg’s origin airport time zone** and apply the workbook’s date and timing rules.
+- **Apply passenger and cabin requirements to both legs.** Validate passenger counts and derive the number of seats needed using the agreed passenger-type rules. Check availability **within the requested cabin**. A leg with seats spread across different cabin classes should not qualify if no eligible cabin can seat the party.
+- **Follow the required round-trip response shape.** Handle cases where either leg has no matches. If the API returns paired itineraries, check that the return departs after the outbound arrives using UTC timestamps. Leave FLT-15 price filtering and sorting for its own task.
+
+### 3. Verify and hand off
+
+Add focused tests for a successful round trip, reverse airport matching, invalid date or passenger input, insufficient seats on either leg, and cabin filtering on both legs. Include a local-date boundary case and verify that existing one-way searches and Member 6’s consumer still work.
+
+Run the relevant tests, build, lint, and `git diff --check`. Update Swagger and give me **exact query values and test-data prerequisites** for a round-trip search so I can capture the actual **`200` Server response** showing both legs.
+
+Keep changes within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the request and response contract, the seat-counting rules, and the checks you actually ran.
+
+
+How the output was used:
+Extended the public flight search to return one page of compatible flight
+pairs. Applied the follow-up decisions to pair flights on the same airline
+and accept an earlier local return date when the UTC sequence is valid.
+Kept the legacy one-way response and ITN-26 adapter working.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-15
+Prompt:
+Implement **FLT-15** for Member 3 of the Travel Planning and Booking Platform. Extend the existing **`GET /api/flights/search`** endpoint with price filtering and sorting by **price, duration, and departure time**.
+
+### 1. Confirm what each filter and sort means
+
+Read the FLT-15 workbook entry and inspect the existing FLT-11 and FLT-12 search contracts. Confirm the price bounds and currency, which fare is used when several cabins qualify, and whether the price is per passenger or for the whole party. For round trips, confirm how the API calculates price and duration for a pair, and which departure time it uses for sorting. If the workbook and existing code leave a choice that would change the results, propose a default and flag it for confirmation.
+
+### 2. Extend the existing search
+
+- **Filter by the fare used in the result.** Validate the price range and sort options, including rejecting a minimum higher than the maximum. Use the project’s existing money and currency conventions. Apply the price and seat-availability checks to the **same eligible cabin** so a sold-out cheap cabin can’t make a flight match the budget.
+- **Sort before paginating.** Apply eligibility and price filters before ordering and pagination. Use UTC timestamps for chronological sorting and elapsed flight duration. Add a stable tie-breaker so equally priced or equally timed options have predictable order across pages. Apply the same sequence to **compatible round-trip pairs**.
+- **Preserve existing search behavior.** Requests without the new parameters should retain their existing defaults and response shape. Preserve the FLT-12 same-airline and UTC chronology rules, and keep Member 6’s itinerary consumer working.
+
+### 3. Verify and hand off
+
+Test both price boundaries, an invalid range, a sold-out cheap cabin, each supported sort mode, and stable pagination when results tie. Include a round-trip test where the pair’s sort order differs from sorting by the outbound leg alone under the agreed rules. Run the FLT-11 and FLT-12 regression tests, build, lint, and `git diff --check`.
+
+Update Swagger with the actual parameter names and explain what price and duration mean for each trip type. Give me exact query values and test-data prerequisites for one **filtered and sorted search** so I can screenshot the actual **`200` Server response**.
+
+Keep changes within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the implemented rules, the tests actually run, and any remaining decisions.
+
+
+How the output was used:
+Added inclusive fare filtering and price, duration, and departure sorting.
+Applied the follow-up decisions to compare fares per seated passenger,
+select the cheapest eligible fare inside the range, and sum flight times
+for round-trip duration. Kept the default search and ITN-26 contract intact.
+Ran 221 targeted tests, the backend build, lint, formatting, and Git diff
+checks. Verified inclusive bounds, sold-out cabin exclusion, all sort modes,
+stable tied pages, combined round-trip ranking, and the real ITN-26
+endpoint on isolated Atlas. Captured the actual filtered Swagger response.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-17
+Prompt:
+Implement **FLT-17** for Member 3. Add **`GET /api/flights/:id`** using the existing flight, airline, airport, and cabin models.
+
+- **Follow the workbook contract.** Confirm the required response fields and who can view a flight. Check how the endpoint should handle cancelled, departed, sold-out, or inactive-airline flights. If the workbook leaves visibility open, check existing callers and project conventions before deciding.
+- **Reuse the existing data and rules.** Return the required flight, airline, airport, schedule, and cabin details. Keep fares and availability consistent with FLT-11 and FLT-15 by reusing their underlying rules where applicable. Use FLT-04 for included baggage and read extra-baggage or other required policy information through Member 5’s existing `PoliciesService` contract. Return only the fields needed by the response.
+- **Protect search routing.** Validate the flight ID, follow the project’s error conventions for invalid and missing IDs, and verify that `GET /api/flights/search` still reaches the search handler after adding `GET /api/flights/:id`.
+
+Add focused tests for a successful lookup, malformed and missing IDs, the agreed visibility rules, and correct cabin availability and baggage details. Run the relevant search regression tests, build, lint, and `git diff --check`.
+
+Document the endpoint in Swagger and give me the exact steps to copy a flight ID from search, open its details, and screenshot the actual **`200` Server response**. Keep edits within Member 3’s scope, follow the repo’s prompt-log requirement, and finish with a short summary of the response fields, test results, and any blocker.
+
+
+How the output was used:
+Added public flight details for upcoming scheduled flights on active
+airlines, including sold-out flights. Shared the search schedule and cabin
+projections, read airline policies through PoliciesService, and kept the
+literal search route ahead of the flight ID route in Swagger and HTTP tests.
+Ran 227 targeted tests, the backend build, lint, formatting, and Git diff
+checks. On isolated Atlas, used a real search result to open details,
+verified visibility and saved airline policies, and captured the Swagger
+200 response.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-19
+Prompt:
+Implement **FLT-19** for Member 3 using the team split’s **`POST /api/flight-bookings`** route. Focus on passenger details and extra-baggage selections. This route also serves FLT-21, so keep the request and response compatible with the upcoming booking summary.
+
+1. **Confirm where submission fits in the booking flow.** Read the FLT-19 workbook entry and inspect the existing booking model, controllers, and Member 5’s `PoliciesService`. Confirm when passenger data is persisted and how this route will work with FLT-22, which creates the Pending Payment booking. Reuse the agreed write contract so the two routes cannot create duplicate bookings. If a required integration is missing, implement the available parts and report what remains blocked.
+2. **Validate the traveler and passengers.** Use the existing authentication and ownership checks for any booking or hold referenced by the request. Validate the selected flights and cabins, required passenger fields, and any passenger type, age, or count rules established by the workbook. Keep those rules consistent with FLT-12 so the same party requires the same number of seats in search and booking.
+3. **Validate baggage on the server.** Use FLT-04’s included allowance for the selected cabin and Member 5’s policy for extra bags. Apply the rules to the correct passenger and leg where required. Derive any fees from trusted policy data and keep passenger document numbers and other sensitive fields out of logs, Swagger examples, and screenshots.
+4. **Test and document the flow.** Cover a valid submission, invalid passenger counts or fields, baggage above the allowed limit, and a booking or hold owned by another traveler where applicable. Include a round-trip case if supported by the contract. Run the relevant tests and build. Update Swagger with a copy-paste request using fictional passenger data, the setup it needs, and the expected **Server response** for my screenshot.
+
+Keep edits within Member 3’s scope and follow the repo’s prompt-log requirement. Leave the full booking summary, seat-hold implementation, and payment processing to their respective features. Finish with a short report of the flow, tests actually run, and any handoff needed from Member 5.
+
+
+How the output was used:
+Implemented pre-hold passenger and extra-bag validation and a redacted
+response on the shared flight-bookings route. Applied the follow-up
+rules to check passenger type on both local departure dates and require
+the same cabin class on both legs. Used the selected cabin limits and
+airline policy to calculate fees. Kept booking creation in FLT-22.
+Passed 255 targeted tests, the backend build, lint, formatting, and Git
+diff checks. Used an isolated Atlas database to verify traveler login,
+one-way and round-trip validation, saved airline baggage fees, and held
+seat availability without creating a booking or reserving seats.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-21
+Prompt:
+Implement **FLT-21** for Member 3. Extend the existing **`POST /api/flight-bookings`** flow to return the booking summary the traveler reviews before payment.
+
+1. **Confirm the summary contract.** Read the FLT-21 workbook entry and inspect the FLT-19 implementation and Member 5’s booking/payment contract. Confirm the required response fields and whether totals come from a saved booking price snapshot or a server-calculated preview at this stage. Use the existing flow and preserve FLT-19’s request contract.
+2. **Build the summary from validated data.** Reuse FLT-19’s passenger and baggage validation. Return the required itinerary, cabin, passenger breakdown, included and extra baggage, base fare, applicable charges, currency, and final total. Calculate amounts on the server from the authoritative fares and policies. For round trips, use each leg’s actual cabin fare and baggage allowance while preserving the agreed same-airline and same-cabin-class rules. Apply the workbook’s pricing rules for each passenger type.
+3. **Keep the booking handoff consistent.** Make sure the summary total can be passed to the later booking and payment steps through the existing contract. If a price is already locked, use the locked amount. Keep seat reservation and Pending Payment booking creation in FLT-22, and payment handling in Member 5’s scope. Protect any referenced booking or hold with the existing ownership checks.
+4. **Verify and document.** Test a one-way summary, a round trip with different fares by leg, extra-baggage charges, and an attempt to submit an incorrect client total if the contract accepts one. Run the FLT-19 regression tests and backend build. Update Swagger and give me a copy-paste request with fictional passenger data and the expected price breakdown so I can screenshot the actual **Server response**.
+
+Keep edits within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the pricing rules used, the tests actually run, and any handoff needed for FLT-22 or Member 5.
+
+
+How the output was used:
+Extended the FLT-19 response with an itinerary, passenger breakdown,
+per-leg baggage and fares, and the server-calculated total. Used the
+selected cabin fare for adults and children and 10% per infant per leg.
+Kept the request contract unchanged and matched the Pending Payment
+price fields for FLT-22 to save during the hold.
+Passed 257 targeted tests, the backend build, lint, formatting, and Git
+diff checks. On isolated Atlas, verified totals of USD 455 for one leg and
+USD 895.90 for the round trip, rejected a client-supplied total, and
+confirmed the preview creates neither a hold nor a booking.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-22
+Prompt:
+Implement **FLT-22** for Member 3. Add **`POST /api/flight-bookings/hold`** so an authenticated traveler can reserve seats for **10 minutes** and receive a **Pending Payment** booking.
+
+1. **Confirm the booking handoff.** Read the FLT-22 workbook entry and inspect FLT-19/21, the existing hold and inventory code, and Member 5’s booking, payment, and expiry contracts. Reuse the validated itinerary, passenger seat demand, and server-calculated pricing. Use the agreed booking write interface so this endpoint creates exactly one Pending Payment booking for a successful hold. Preserve the same-airline and same-cabin-class rules for round trips.
+2. **Make the reservation all-or-nothing.** Recheck airline activation, flight status, departure time, selected cabins, and seat availability when reserving. Use conditional MongoDB writes within the project’s transaction pattern so the hold, all leg counters, and the Pending Payment booking commit together. If the return leg has too few seats, or creating the booking fails, the outbound seats must remain available. Set and enforce the 10-minute expiry using server time.
+3. **Make retries and state transitions safe.** Reuse the project’s request idempotency contract if one exists. A retry of the same operation must avoid creating a second booking or reserving seats twice. Keep the team’s `FlightInventoryService.commitHold`, `releaseHold`, and `releaseBooked` interfaces compatible with Member 5’s callers. Ensure confirmation, expiry, and cancellation can’t apply conflicting inventory changes or release the same seats twice. Check the FLT-05 and FLT-06 integration points for races with an airport change or cancellation. Flag any missing cross-module contract that prevents an end-to-end guarantee.
+4. **Verify against real MongoDB.** In an isolated test database that supports transactions, send two simultaneous requests for the last available seat and verify that exactly one hold and one booking persist. Test round-trip rollback when the second leg fails, rollback on booking-write failure, retry behavior, and the expiry boundary. Verify confirmation versus expiry if Member 5’s flow is available. Run the relevant FLT-19/21 regressions and the backend build.
+5. **Document the demo.** Update Swagger and give me a copy-paste request using test data. Show which fields in the actual **Server response** prove the hold succeeded, including the booking ID, Pending Payment status, and expiry timestamp.
+
+Keep edits within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with a short report of the transaction boundary, which concurrency tests actually ran against MongoDB, and any handoff still needed from Member 5.
+
+
+How the output was used:
+Implemented a ten-minute seat hold and one Pending Payment booking in
+one MongoDB transaction. Reused passenger and pricing validation and
+added traveler-scoped idempotency and transactional inventory changes.
+Kept Member 5?s existing calls and exposed a shared session for their
+booking status transitions to join the inventory transaction.
+Passed 257 regression tests and the backend build. On isolated Atlas,
+verified last-seat contention, retry pricing, both rollback paths, the
+expiry boundary, repeated inventory transitions, and flight cancellation
+during a reservation. Captured the authenticated Swagger 201 response.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-29
+Prompt:
+Implement **FLT-29** for Member 3 using the two routes in the team split:
+
+- **`GET /api/flights/:id/bookings`** — list bookings for the selected flight.
+- **`GET /api/flights/:id/passengers/export`** — download the passenger list as CSV.
+
+1. **Confirm the data contract.** Read FLT-29 in the workbook and inspect Member 5’s booking model and available read interface. Confirm which booking statuses, fields, CSV columns, and pagination rules apply. Include bookings where the selected flight is the **return leg** if the model stores outbound and return references separately. Use the actual booking records and keep changes to Member 5’s code within their ownership.
+2. **Enforce airline ownership on both routes.** Only an authenticated airline moderator assigned to the flight’s airline can access its bookings or passenger export. Derive the assignment from trusted server-side data. Validate the flight ID and apply the project’s existing error conventions. Return only the booking and passenger fields required by FLT-29.
+3. **Generate a usable CSV.** Use the required columns and a predictable filename. Set the CSV content type and download headers. Handle commas, quotes, line breaks, and non-ASCII names correctly. Protect user-entered text fields from being interpreted as spreadsheet formulas. Document what the export returns when there are no eligible passengers.
+4. **Test and hand off.** Cover the assigned moderator, cross-airline denial on **both** routes, outbound and return-leg bookings, empty results, and CSV headers and escaping. Run the relevant tests, backend build, and `git diff --check`. Document both routes in Swagger and give me exact steps to capture the actual booking-list response and download the CSV using **fictional passenger data**.
+
+Keep edits within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the booking statuses and CSV columns used, the tests actually run, and any Member 5 integration blocker.
+
+How the output was used:
+Added the assigned-moderator list and passenger CSV for Confirmed and
+Cancelled bookings on either leg. Used fixed 10-row pages and current
+cabin availability. Output UTF-8 CSV with spreadsheet formula escaping
+and kept document numbers and dates of birth out of both responses.
+Passed 263 targeted tests. On isolated Atlas, verified both legs,
+pagination, remaining seats, cross-airline denial, and streaming CSV
+escaping. Captured the authenticated Swagger response and downloaded CSV.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-30
+Prompt:
+Implement **FLT-30 — Flight status** for Member 3. Reuse the existing flight status enum and build on FLT-03 creation, FLT-05 editing, and FLT-06 cancellation.
+
+1. **Confirm the status rules.** Read FLT-30 in the workbook and inspect how the current code stores and reads status. Confirm exactly when a flight becomes `DEPARTED` and whether the project expects that status to be persisted or derived at read time. Reuse the established approach where it satisfies the requirement. If a background job is required, check the existing scheduler contract with Member 5.
+2. **Apply the rules consistently.** New flights start as `SCHEDULED`. Preserve `CANCELLED` as time passes. Evaluate the departure boundary using server time and the stored UTC departure timestamp. Check that flight edits, cancellation, search, public details, and seat holds all apply the correct status rules. Enforce the relevant conditions at write time for operations that change flight state or reserve seats.
+3. **Verify the boundaries.** Use a controlled clock to test a flight just before departure, exactly at the defined cutoff, and just after it. Test that a cancelled flight stays cancelled after its scheduled departure. Verify that departed flights can’t be edited, cancelled, or held when the workbook disallows those actions. Run focused regressions for the affected routes, the backend build, and `git diff --check`.
+4. **Document the demo.** Tell me which existing Swagger calls demonstrate the status behavior and what responses to screenshot. Preserve FLT-17’s public visibility rule for departed flights. If there’s no existing authorized route that returns a departed flight’s status, provide the integration-test result that verifies the transition.
+
+Keep changes within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with a short report of the status rules, where they’re enforced, the tests actually run, and any remaining scheduler or booking handoff.
+
+How the output was used:
+Derived Departed at the saved UTC departure time and preserved Cancelled.
+Aligned schedule, cabin, and reservation writes with the search and public
+detail cutoff. Checked hold replay and inventory confirmation without adding
+a scheduler job.
+Passed 270 targeted tests and the backend build. On isolated Atlas,
+verified status and route behavior one millisecond before departure,
+at departure, and one millisecond after it. Confirmed that cancelled
+flights stay cancelled and existing held seats can still be released.
+================================================
+Date: 2026-11-20
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: FLT-28
+Prompt:
+Implement **FLT-28 — Seat selection** for Member 3. Add **`PATCH /api/flight-bookings/:id/seat`** using the existing booking and flight inventory contracts.
+
+1. **Confirm the rules.** Read FLT-28 in the workbook. Check when a traveler can select or change a seat, how seats are identified within each flight and cabin, and how the request identifies the passenger and leg. Reuse the existing seat map or agreed schema. If either is missing, identify the smallest change needed and coordinate any booking schema changes with Member 5.
+2. **Validate ownership and eligibility.** Only the authenticated owner of the booking can select seats. Verify that the passenger and leg belong to that booking, the passenger is entitled to a seat, and the chosen seat belongs to the booked flight and cabin. Apply the workbook’s booking-state and expiry rules.
+3. **Make seat assignment atomic.** Two travelers choosing the same seat on the same flight must result in one assignment. Retrying an identical selection must leave a single assignment. If seat changes are allowed, keep the old assignment if acquiring the new seat fails. Reuse FLT-22’s inventory lifecycle so assigning a specific seat doesn’t reserve a second seat against cabin capacity. Verify how assignments are released when the associated hold or booking expires or is cancelled.
+4. **Verify and document.** Test successful selection, a booking owned by another traveler, a seat in the wrong cabin, an ineligible booking or passenger, and two concurrent requests for the same seat. Verify the concurrency case against isolated MongoDB. Run the FLT-22 regression tests and backend build. Document the route in Swagger and give me an exact demo request and expected **Server response** for my screenshot.
+
+Keep edits within Member 3’s scope and follow the repo’s prompt-log requirement. Finish with the seat assignment rules, the tests actually run, and any remaining Member 5 handoff.
+
+How the output was used:
+Used cabin-scoped seat codes and a one-based passenger number and leg.
+Allowed selection and changes during an active hold or after confirmation,
+until the selected flight departs. Stored assignments in flight inventory
+and reused the existing outbound booking seat field for the e-ticket.
+Released seat assignments in the same transaction as their FLT-22 inventory.
+Passed 280 targeted tests and reran the FLT-22 workflows on isolated
+Atlas. Verified that competing seat changes preserve the losing
+traveler's old seat and leave cabin counters unchanged. Verified both
+legs, expiry and cancellation release, and captured Swagger's live 200.
+================================================
+
+
+######################################################
+######## Member 4
+######################################################
+
+================================================
+Date: 2026-11-08
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-01, HTL-03, HTL-18
+Prompt:
+Design MongoDB schemas for hotels, rooms and a room-night lock collection
+for concurrency-safe multi-room holds (NestJS/Mongoose).
+How the output was used:
+Used the suggested Hotel, Room and RoomNight schemas, adjusting names to
+match the reference-data keys. The unique (roomId, night) index is the
+basis for the atomic hold implementation.
+================================================
+Date: 2026-11-08
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-01
+Prompt:
+Write the NestJS DTO, service, controller and module wiring for creating a
+hotel (admin only) that validates city and country against reference data.
+How the output was used:
+Used the DTO with class-validator, the service lookup of city/country, and the
+controller with Swagger decorators. Tested valid and invalid cases in Swagger.
+================================================
+Date: 2026-11-13
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-03
+Prompt:
+Write the NestJS endpoint for a hotel moderator to add a room to a hotel
+(DTO validation, unique room number per hotel, 404 for unknown hotel).
+How the output was used:
+Used the DTO, the rooms service with the duplicate-key check returning 409,
+and the controller route. Tested eleven valid and invalid cases in Swagger.
+================================================
+Date: 2026-11-13
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-05
+Prompt:
+Write the NestJS endpoint for a hotel moderator to edit a room's beds,
+max occupancy and price (partial DTO, room must belong to the hotel,
+reject lowering occupancy while the room has reservations).
+How the output was used:
+Used the PickType/PartialType DTO, the service update method with the
+RoomNight check, and the controller route. Tested fifteen cases in Swagger.
+================================================
+Date: 2026-11-13
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-02, ACC-15, HTL-23
+Prompt:
+Write the NestJS hotel details endpoint (public, 404 for unknown hotel) and
+the HotelsService methods setActive and updateRating that other members call.
+How the output was used:
+Used the findOne endpoint and the two service methods. Verified them in
+Swagger with temporary routes that were removed before committing.
+================================================
+Date: 2026-11-14
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-04
+Prompt:
+Write the NestJS endpoint for a hotel moderator to define non-overlapping
+bookable date ranges for a room (half-open date ranges, validation of real
+calendar dates, overlap check, 404 for room not in hotel).
+How the output was used:
+Used the DTO, the date-range helper functions, the service method and the
+controller route. Tested thirteen valid and invalid cases in Swagger.
+================================================
+Date: 2026-11-14
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-05, HTL-06
+Prompt:
+Write the NestJS endpoint PATCH /api/hotels/:id/rooms/:roomId/availability
+for a hotel moderator to block dates, unblock dates, and remove a bookable
+range of a room. The endpoint must use half-open date ranges and reject
+overlapping blocked ranges. It must also reject blocking or removing dates
+that overlap a Confirmed (BOOKED) or Pending Payment (unexpired HELD)
+reservation, with a 409. Unblock and remove must match an existing range
+exactly, otherwise 404. Also refactor the occupancy-lowering check to reuse
+the same reservation helper.
+How the output was used:
+Used the UpdateAvailabilityDto, the updateAvailability, hasActiveNights and
+assertNoReservations methods in the rooms service, and the new PATCH route in
+the controller. Tested sixteen valid and invalid cases in Swagger, plus the
+reservation conflict case with a temporary RoomNight document in Atlas
+(deleted afterwards).
+================================================
+Date: 2026-11-14
+Student: Laila Baher 
+Tool: Claude
+Related Requirement: HTL-06
+Prompt:
+Write the NestJS endpoint for a hotel moderator to delete a room only if it
+was never reserved (BOOKED or unexpired HELD nights), otherwise return 409
+suggesting deactivation. Add a small endpoint to deactivate or reactivate a
+room.
+How the output was used:
+Used the SetRoomStatusDto, the remove and setStatus service methods and the
+two controller routes. Tested nine cases in Swagger, plus the reservation
+conflict with a temporary RoomNight in Atlas (deleted afterwards).
+================================================
+Date: 2026-11-14
+Student: <your name>
+Tool: Claude
+Related Requirement: HTL-08, GEN-05
+Prompt:
+Write the NestJS endpoint GET /api/hotels/:id/availability that shows, for a
+date range, each room of a hotel as Available, Booked (with the reservation
+reference) or Blocked. Paginate the rooms and validate the date range.
+How the output was used:
+Used the AvailabilityQueryDto, the getAvailability service method (night by
+night status merged into segments) and the controller route. Tested fourteen
+cases in Swagger; the Booked status will be tested once holds exist (Phase 5).
+================================================
+Date: 2026-11-14
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-11, HTL-12
+Prompt:
+Write the NestJS endpoint GET /api/hotels/search that finds hotels with free
+rooms for a stay: city or country, check-in and check-out, number of guests
+and rooms, minimum and maximum price, minimum rating, sorting by price or
+rating, 10 results per page. A room is free if the whole stay is inside its
+bookable ranges, no blocked range overlaps, and it has no booked or unexpired
+held nights. Export a HotelSearchService for the itinerary module.
+How the output was used:
+Used the SearchHotelsDto, the HotelSearchService, the HotelSearchController
+and the updated hotels module (search controller registered before the :id
+controller). Tested the search in Swagger with valid and invalid queries,
+including the blocked-dates case. Removed the example values from the
+optional DTO fields after Swagger sent them by default.
+================================================
+Date: 2026-11-14
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-15
+Prompt:
+Write the NestJS endpoint GET /api/hotels/:id/rooms/available that lists the
+free rooms of one hotel for a stay (type, beds, occupancy, price per night and
+total stay price), paginated, cheapest first. Reuse the free-room rules of the
+hotel search by moving them into one shared helper.
+How the output was used:
+Used the AvailableRoomsQueryDto, the availableRooms method and the shared
+findFreeRooms and validateStay helpers in the search service, and the new
+controller route. Tested six cases in Swagger plus the deactivated-room case.
+================================================
+Date: 2026-11-15
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-16, HTL-18
+Prompt:
+Write the NestJS code for holding hotel rooms: POST /api/hotel-bookings that
+holds one or more rooms of the same hotel for the same dates for 10 minutes,
+all or nothing, using a Mongo transaction and the unique (roomId, night) index.
+Validate at least one adult, children ages 0-17, guests per room within the
+room's max occupancy, active hotel and rooms, bookable and blocked ranges.
+Also implement HotelInventoryService.commitHold (HELD to BOOKED) and release
+(delete the hold's nights) with the stub's exact names and parameters.
+How the output was used:
+Used the CreateHotelBookingDto, HotelHoldsService, HotelInventoryService,
+the controller, the stay helper functions and the updated hold module.
+Tested twelve cases in Swagger: single and multi-room holds, repeated hold
+(409), all-or-nothing rollback, block conflict with a held room, availability
+view showing the held
+
+######################################################
+######## Member 5
+######################################################
+
+================================================
+Date: 2026-11-19
+Student: <Your Full Name>
+Tool: Gemini
+Related Requirement: FLT-08, FLT-09, HTL-09, HTL-10, PAY-01, PAY-02, PAY-03, PAY-04, GEN-11, FLT-23, HTL-17, FLT-25, HTL-20, FLT-26, HTL-21
+Prompt:
+Provided the Software Project I description, Milestone 1 team split PDF (Member 5), and backend project structure, and asked for a complete breakdown and TypeScript implementation of Member 5's modules (policies, bookings, payments, scheduler) plus end-to-end testing steps without modifying other members' folders.
+
+How the output was used:
+Reviewed the generated architecture, schemas, DTOs, services, and controllers
+ against the existing NestJS setup 
+ (global auth/moderator guards, Mongoose schemas, and Member 2/3/4/7 service stubs). 
+ Integrated the policies, bookings, payments, and scheduler modules into my assigned folders, 
+ tested all endpoints with Swagger UI and Stripe CLI, and verified compilation with npm run build 
+ and npm run lint.
+================================================
+Date: 2026-11-19
+Student: <Your Full Name>
+Tool: Gemini
+Related Requirement: FLT-08, FLT-09, HTL-09, HTL-10
+Prompt:
+Asked why NestJS/Mongoose package imports and the providerType field in PoliciesService.getFor 
+caused TypeScript errors, and how to resolve them cleanly without breaking cross-module contracts.
+
+How the output was used:
+Installed dependencies inside the backend/ directory, restarted the VS Code TypeScript server, 
+and mapped the 'airline' | 'hotel' parameter to the ProviderType enum inside PoliciesService.getFor 
+while keeping the shared method signature unchanged for Members 3 and 4.
+================================================
+
+######################################################
+######## Member 6
+######################################################
+
+================================================
+Date: 2026-11-18
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-01 to ITN-27 (setup)
+
+Prompt: Act as a mentor and help me build the Itineraries & Budgets
+module (Member 6) from the project description and team split.
+
+How the output was used: Used the setup plan and module roadmap to
+start my slice of the backend.
+================================================
+================================================
+Date: 2026-11-18
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-01, ITN-03, ITN-05, ITN-07, ITN-08, ITN-20
+
+Prompt: Asked for the itinerary and day schemas, DTOs, service and
+controller, and for step-by-step explanations and debugging help
+(Swagger path-parameter type error).
+
+How the output was used: Used and tested the code in Swagger, then
+reviewed it so I can explain the schema design (embedded days,
+derived dates) and the ownership check.
+================================================
+================================================
+Date: 2026-11-19
+Student:Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-10, ITN-12, ITN-14, ITN-16 (and GEN-08 for image upload)
+
+Prompt: Asked for Batch 2 of the Itineraries & Budgets module: activities
+CRUD, activity image upload, budget entries, and intercity transport
+costs, with step-by-step explanations of every file. Also asked for help
+debugging why an uploaded image URL would not open in the browser.
+
+How the output was used: Used the generated schemas, DTOs, services and
+controllers, then tested every endpoint in Swagger. Reviewed the design
+so I can explain it: ownership is checked in one place (ItinerariesService
+.getOwned) and returns 404 for other users; image uploads check the real
+file content (magic bytes) as well as size and type; a guard condition on
+the database update enforces the 5-image limit even with concurrent
+uploads; deleting a day or an itinerary also deletes its activities,
+budget entries and image files. Fixed my local PUBLIC_BASE_URL setting
+after the debugging help.
+================================================
+================================================
+Date: 2026-11-19
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-18, ITN-09, ITN-14
+
+Prompt: Asked for Batch 3 of the Itineraries & Budgets module: the
+exchange-rates module (FXRatesAPI integration with daily cache and
+fallback) and the budget-summary endpoint with totals per category, day
+and city group, converted into one display currency.
+
+How the output was used: Used the generated code and tested it in
+Swagger, including the fallback with a deliberately wrong API key. I can
+explain the design: all rates are stored against USD in one MongoDB
+document (one API call per day, shared by the team); if the API fails we
+use the last saved rates and mark them stale; if there are no saved
+rates we return 503; the API key is read from .env on the server and is
+never logged or sent to the frontend; items in a currency with no rate
+are reported as unconvertible instead of silently giving a wrong total.
+================================================
+================================================
+Date: 2026-11-19
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-20, ITN-21, ITN-25, ITN-26
+
+Prompt: Asked for Batch 4 of the Itineraries & Budgets module: public
+itinerary search and view (guests allowed), cloning a public itinerary
+into a private copy with attribution, and hotel/flight lookups from an
+itinerary that reuse Member 4's HotelSearchService and Member 3's
+FlightSearchService.
+
+How the output was used: Used the generated code and tested it in
+Swagger with two accounts. I can explain the design: one function defines
+"publicly visible" (public, not hidden, owner account active); clone
+creates new ids for everything, copies image files so the copy is
+independent, stores the author's name as a snapshot in clonedFrom, and
+rolls back (deletes the half-built clone and copied files) if a step
+fails; hotel search uses the city group's dates with check-out the day
+after the last day; flight search goes through one adapter function so
+Member 3's final DTO only needs a change in one place.
+================================================
+================================================
+Date: 2026-11-19
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-26
+
+Prompt: Pasted Member 3's SearchFlightsDto and asked help to align my itinerary
+flight lookup with it (round trip, passenger types, cabin, price filter,
+sorting).
+
+How the output was used: Replaced the lookup DTO and service. The flight
+search needs airport codes, so the first city of the itinerary is resolved
+to an airport code from the airports reference data (read-only), unless the
+user passes a destination. All of Member 3's field names live in one
+adapter function, and their validation errors pass through unchanged.
+================================================
+================================================
+Date: 2026-11-19
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-27 (bonus)
+
+Prompt: Asked for help with the bonus requirement: attach confirmed flight/hotel
+bookings to itinerary days.
+
+How the output was used: Used the generated code and tested the rejection
+cases in Swagger (and the success path where a confirmed booking was
+available). I can explain the design: a separate link collection with a
+unique index prevents duplicates; the booking must exist, belong to the
+current user and be CONFIRMED (otherwise 404/400, never revealing other
+users' bookings); all access to Member 5's booking data is in one adapter
+file that fails closed if ownership cannot be determined; links are deleted
+with their day or itinerary; bookings are shown only in the owner's view,
+never in public view or clones.
+================================================
+
+######################################################
+######## Member 7
+######################################################
+
+================================================
+Date: 2026-11-19
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-01
+Prompt: Help me implement the in-app notifications module (service, schema, endpoints) for my Member 7 part.
+How the output was used: Used the generated schema, service, DTO and controller, then tested the endpoints in Swagger and fixed the Swagger ID parameter.
+================================================
+================================================
+Date: 2026-11-19
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-01, BLG-02, BLG-03, BLG-04, BLG-08
+Prompt: Help me implement the posts core for my Member 7 part (post schema, DTOs, service, controller, module): create a post as draft or published, browse published posts with a tag filter, view a single post, list my own posts including drafts, edit and delete my own posts, and limit tags to 5.
+How the output was used: Used the generated schema, DTOs, service, controller and module, then checked there were 0 TypeScript errors and tested all 9 endpoint cases in Swagger (create draft, my posts, public list hides drafts, publish, tag filter, 6-tag validation error, post page with author name, delete, 404 after delete).
+================================================
+
+================================================
+Date: 2026-11-19
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-05, BLG-06, BLG-07
+Prompt: Help me implement comments (create, list, edit and delete my own) and likes (like once, unlike) for posts in my Member 7 part.
+How the output was used: Used the generated comment and like schemas, DTO, services and controllers, registered them in the posts module, and fixed the user id, decorator import and ObjectId types to match the project. Also made deleting a post remove its comments and likes. Tested all endpoint cases in Swagger.
+================================================
+
+================================================
+Date: 2026-11-20
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-09, BLG-12, BLG-08
+Prompt: Help me add keyword search ranked by interactions for posts, a public author page, and an endpoint that lists published posts by tag for my Member 7 part.
+How the output was used: Used the generated query DTO, service methods and the authors and tags controllers, registered them in the posts module, and tested all cases in Swagger (ranking by likes, empty search, special characters, author page, unknown author, tag endpoint, public access).
+================================================
+
+================================================
+Date: 2026-11-20
+Student: Malak
+Tool: Claude
+Related Requirement: HTL-23, HTL-24
+Prompt: Help me implement hotel reviews for my Member 7 part: review a completed stay (create, edit, delete my own), list a hotel's reviews with rating stats, and keep the hotel's average rating in sync.
+How the output was used: Used the generated review schema, DTOs, service, controller and module, connected them to the bookings and hotels services, fixed the types to match the project, and tested all cases in Swagger (create, duplicate, invalid rating, not completed stay, stats, edit, delete, ownership, public access).
+================================================
+
+================================================
+Date: 2026-11-20
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-09, GEN-10
+Prompt: Help me implement reporting and admin moderation for my Member 7 part: users report posts, comments, reviews and itineraries once per item, admins list and resolve reports, and admins hide or delete content.
+How the output was used: Used the generated report schema, DTOs, services, controller and module, connected them to the posts, reviews, itineraries and audit services, fixed the types to match the project, and tested all cases in Swagger (duplicate report, validation, unknown content, admin-only access, resolve, hide and unhide, delete, public visibility, logged-out access).
+================================================
+
+================================================
+Date: 2026-11-20
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-10, GEN-08
+Prompt: Help me implement post images for my Member 7 part: upload a JPG/PNG (max 5 MB) to my own post and delete an image from my post, following the pattern Member 6 used for activity images.
+How the output was used: Used the generated image controller, service and storage helper, added the filename field to the post schema, registered them in the posts module, and tested all cases in Swagger (valid upload, fake image, wrong type, too large, no file, delete, delete twice, 5-image limit, other user, logged out).
 ================================================
