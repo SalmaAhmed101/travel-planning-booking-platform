@@ -59,3 +59,7 @@ Related Requirement: BLG-10, GEN-08
 Prompt: Help me implement post images for my Member 7 part: upload a JPG/PNG (max 5 MB) to my own post and delete an image from my post, following the pattern Member 6 used for activity images.
 How the output was used: Used the generated image controller, service and storage helper, added the filename field to the post schema, registered them in the posts module, and tested all cases in Swagger (valid upload, fake image, wrong type, too large, no file, delete, delete twice, 5-image limit, other user, logged out).
 ================================================
+
+================================================================================
+==============================   MILESTONE 2   =================================
+================================================================================

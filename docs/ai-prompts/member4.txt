@@ -165,3 +165,7 @@ the controller, the stay helper functions and the updated hold module.
 Tested twelve cases in Swagger: single and multi-room holds, repeated hold
 (409), all-or-nothing rollback, block conflict with a held room, availability
 view showing the held
+
+================================================================================
+==============================   MILESTONE 2   =================================
+================================================================================
