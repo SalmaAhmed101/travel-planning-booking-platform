@@ -15,11 +15,11 @@ export function ModeratorSidebar({
 }) {
   const pathname = usePathname();
   const items =
-    providerType === 'AIRLINE'
+    providerType === 'airline'
       ? MENUS.AIRLINE_MODERATOR
       : MENUS.HOTEL_MODERATOR;
   const rootHref =
-    providerType === 'AIRLINE' ? '/moderator/airline' : '/moderator/hotel';
+    providerType === 'airline' ? '/moderator/airline' : '/moderator/hotel';
 
   return (
     <aside
@@ -27,7 +27,7 @@ export function ModeratorSidebar({
       className="w-full shrink-0 border-b border-border bg-surface p-4 lg:w-60 lg:border-r lg:border-b-0"
     >
       <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-muted">
-        {providerType === 'AIRLINE' ? 'Airline Portal' : 'Hotel Portal'}
+        {providerType === 'airline' ? 'Airline Portal' : 'Hotel Portal'}
       </p>
       <nav className="flex flex-row gap-1 overflow-x-auto lg:flex-col">
         {items.map((item) => {

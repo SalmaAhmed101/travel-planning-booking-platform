@@ -11,8 +11,8 @@ export function useSession() {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const me = await apiFetch<SessionUser>('/api/auth/me');
-      setUser(me);
+      const res = await apiFetch<{ user: SessionUser }>('/api/auth/me');
+      setUser(res.user);
     } catch {
       setUser(null);
     } finally {

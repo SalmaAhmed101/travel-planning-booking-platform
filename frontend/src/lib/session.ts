@@ -4,7 +4,10 @@ import { Role, SessionUser } from './types';
 
 export async function getSession(): Promise<SessionUser | null> {
   try {
-    return await serverFetch<SessionUser>('/api/auth/me', { auth: true });
+    const res = await serverFetch<{ user: SessionUser }>('/api/auth/me', {
+      auth: true,
+    });
+    return res.user;
   } catch {
     return null;
   }

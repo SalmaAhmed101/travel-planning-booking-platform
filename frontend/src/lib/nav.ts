@@ -83,14 +83,14 @@ export interface NavItem {
   href: string;
 }
 
-export const MENUS: Record<Role | 'GUEST', NavItem[]> = {
+export const MENUS: Record<'GUEST' | Role, NavItem[]> = {
   GUEST: [
     { label: 'Flights', href: '/flights' },
     { label: 'Hotels', href: '/hotels' },
     { label: 'Explore Itineraries', href: '/explore/itineraries' },
     { label: 'Blog', href: '/blog' },
   ],
-  USER: [
+  REGISTERED_USER: [
     { label: 'Flights', href: '/flights' },
     { label: 'Hotels', href: '/hotels' },
     { label: 'My Bookings', href: '/bookings' },

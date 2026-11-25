@@ -1,8 +1,8 @@
 export type Role =
-  | 'USER'
-  | 'ADMIN'
+  | 'REGISTERED_USER'
   | 'AIRLINE_MODERATOR'
-  | 'HOTEL_MODERATOR';
+  | 'HOTEL_MODERATOR'
+  | 'ADMIN';
 
 export type BookingStatus =
   | 'PENDING_PAYMENT'
@@ -11,7 +11,7 @@ export type BookingStatus =
   | 'EXPIRED'
   | 'CANCELLED';
 
-export type ProviderType = 'AIRLINE' | 'HOTEL';
+export type ProviderType = 'airline' | 'hotel';
 
 export interface Paginated<T> {
   items: T[];

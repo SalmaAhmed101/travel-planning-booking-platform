@@ -3,6 +3,10 @@ node_modules/
 /.pnp
 .pnp.js
 
+# local env files
+.env*
+!.env.local.example
+
 # Environment variables
 .env
 .env.local

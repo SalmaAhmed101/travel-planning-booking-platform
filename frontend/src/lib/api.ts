@@ -97,14 +97,16 @@ export async function apiFetch<T>(
       }
     }
 
-if (
-  typeof window !== 'undefined' &&
-  window.location.pathname !== '/login' &&
-  res.status === 401 &&
-  (code === 'SESSION_EXPIRED' || code === 'AUTH_REQUIRED')
-) {
-  window.location.assign(loginHref());
-}
+    if (
+      typeof window !== 'undefined' &&
+      window.location.pathname !== '/login' &&
+      path !== '/api/auth/me' &&
+      res.status === 401 &&
+      (code === 'SESSION_EXPIRED' || code === 'AUTH_REQUIRED')
+    ) {
+      window.location.assign(loginHref());
+    }
+
 
 
     throw new ApiError(res.status, message, code, details);

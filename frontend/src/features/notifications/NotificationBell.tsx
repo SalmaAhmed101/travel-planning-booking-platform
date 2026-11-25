@@ -1,4 +1,4 @@
-// Day-0 stub — Owner: M7 (Req: GEN-11)
+// Day-0 stub — Owner: M7 (Req: GEN-01)
 'use client';
 
 import Link from 'next/link';

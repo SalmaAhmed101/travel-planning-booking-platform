@@ -1,4 +1,4 @@
-// Day-0 stub — Owner: M7 (Req: FAV-01)
+// Day-0 stub — Owner: M7 (Req: BON-02)
 'use client';
 
 export function FavouriteButton({
