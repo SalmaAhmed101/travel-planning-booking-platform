@@ -27,3 +27,7 @@ Installed dependencies inside the backend/ directory, restarted the VS Code Type
 and mapped the 'airline' | 'hotel' parameter to the ProviderType enum inside PoliciesService.getFor 
 while keeping the shared method signature unchanged for Members 3 and 4.
 ================================================
+
+================================================================================
+==============================   MILESTONE 2   =================================
+================================================================================

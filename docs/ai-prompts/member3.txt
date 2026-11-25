@@ -1704,3 +1704,8 @@ Atlas. Verified that competing seat changes preserve the losing
 traveler's old seat and leave cabin counters unchanged. Verified both
 legs, expiry and cancellation release, and captured Swagger's live 200.
 ================================================
+
+================================================================================
+==============================   MILESTONE 2   =================================
+================================================================================
+

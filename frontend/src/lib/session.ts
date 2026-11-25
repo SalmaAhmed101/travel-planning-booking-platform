@@ -1,0 +1,25 @@
+import { redirect } from 'next/navigation';
+import { serverFetch } from './server-api';
+import { Role, SessionUser } from './types';
+
+export async function getSession(): Promise<SessionUser | null> {
+  try {
+    const res = await serverFetch<{ user: SessionUser }>('/api/auth/me', {
+      auth: true,
+    });
+    return res.user;
+  } catch {
+    return null;
+  }
+}
+
+export async function requireRole(...roles: Role[]): Promise<SessionUser> {
+  const user = await getSession();
+  if (!user) {
+    redirect('/login');
+  }
+  if (roles.length > 0 && !roles.includes(user.role)) {
+    redirect('/forbidden');
+  }
+  return user;
+}

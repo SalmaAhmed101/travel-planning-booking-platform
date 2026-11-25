@@ -142,3 +142,7 @@ Used the AdminBookingsQueryDto, the listBookings method in the admin service
 and the controller route. Tested the list with no filters, with all filters,
 from after to (400), invalid status and date (400) and normal user (403) in
 Swagger. The list is empty until Member 5 implements findForAdmin.
+
+================================================================================
+==============================   MILESTONE 2   =================================
+================================================================================

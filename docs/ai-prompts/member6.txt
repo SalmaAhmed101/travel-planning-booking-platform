@@ -122,3 +122,7 @@ file that fails closed if ownership cannot be determined; links are deleted
 with their day or itinerary; bookings are shown only in the owner's view,
 never in public view or clones.
 ================================================
+
+================================================================================
+==============================   MILESTONE 2   =================================
+================================================================================
