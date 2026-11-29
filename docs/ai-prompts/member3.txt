@@ -1709,3 +1709,351 @@ legs, expiry and cancellation release, and captured Swagger's live 200.
 ==============================   MILESTONE 2   =================================
 ================================================================================
 
+Date: 2026-11-28
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-11, FLT-12, FLT-15
+Prompt:
+create a branch for the part you will implment and do the work in frontend folder# Milestone 2 — Member 3: Flight Search Page\
+\## FLT-11, FLT-12, FLT-15 — Senior Frontend Engineering Implementation\
+\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, UI/UX Engineer, and API Integration Engineer.\
+\
+We are building Milestone 2 of the \*\*Travel Planning and Booking Platform\*\*.\
+\
+I am Member 3 — Flights.\
+\
+Your task is to implement my first frontend deliverable:\
+\
+\*\*\`/flights\` — Flight search form and server-rendered results.\*\*\
+\
+Requirements:\
+\- FLT-11: Flight search and availability.\
+\- FLT-12: One-way/round-trip, passenger types, cabin filtering.\
+\- FLT-15: Price filtering and sorting.\
+\
+Follow the uploaded Team Split — Milestone 2 document, particularly the Member 3 section, shared technical decisions, route map, and Appendix A.\
+\
+Our backend is already implemented using NestJS and MongoDB. The frontend must connect to real backend APIs.\
+\
+Do not recreate backend business logic.\
+\
+\## PHASE 1 — Inspect the existing project\
+\
+Before editing:\
+\
+1\. Inspect the current \`frontend/\` structure.\
+2\. Inspect Member 1's existing Next.js App Router scaffold.\
+3\. Inspect the installed Tailwind theme and UI components.\
+4\. Inspect \`src/lib/server-api.ts\`, \`src/lib/api.ts\`, \`src/lib/types.ts\`, and the existing shared components.\
+5\. Inspect existing \`/flights\` page placeholders.\
+6\. Inspect the actual Swagger/DTO contract for \`GET /api/flights/search\`.\
+7\. Inspect the real FLT-11, FLT-12, and FLT-15 query parameters, response types, pagination, and errors.\
+8\. Inspect existing navigation and routing conventions.\
+9\. Confirm how \`BACKEND_URL\` and \`/api\` rewrites are configured.\
+\
+Reuse the existing code and conventions rather than rebuilding them.\
+\
+Do not repeat an unnecessary full-backend audit.\
+\
+\### File ownership\
+\
+You may modify:\
+\
+\- \`frontend/src/app/flights/\`\
+\- \`frontend/src/features/flights/\`\
+\
+Do not modify files owned by other members.\
+\
+Do not change shared layout, global CSS, theme configuration, API utilities, package files, or shared component interfaces.\
+\
+If something is missing from the shared kit, identify the dependency and use the frozen Appendix A contract. Coordinate shared changes with Member 1.\
+\
+Do not install packages without approval.\
+\
+\## PHASE 2 — Implement \`/flights\`\
+\
+Use the existing Next.js App Router and Dynamic Server-Side Rendering.\
+\
+The page must support:\
+\
+\### Search form\
+\
+\- One-way and round-trip selection.\
+\- Departure airport.\
+\- Arrival airport.\
+\- Departure date.\
+\- Return date for round trips.\
+\- Adult passenger count.\
+\- Child passenger count.\
+\- Infant passenger count.\
+\- Cabin class.\
+\- Search button.\
+\
+Use Member 7's \`AirportSelect\` shared component and the existing UI kit.\
+\
+Apply the backend's passenger-count and date validation rules in the frontend for user experience, but always treat backend validation as authoritative.\
+\
+\### Search parameters\
+\
+Store search criteria in URL query parameters.\
+\
+When a search is submitted:\
+\
+1\. Validate the form.\
+2\. Update the URL with the selected criteria.\
+3\. Let the Next.js server page read \`searchParams\`.\
+4\. Call the actual backend search service.\
+5\. Render the returned results.\
+\
+Preserve criteria when filtering, sorting, or changing result pages.\
+\
+Do not invent parameter names: use those accepted by the actual API.\
+\
+\### One-way and round-trip results\
+\
+For one-way searches, display the available flights and cabins.\
+\
+For round trips, use the existing backend's compatible-pairs response.\
+\
+Preserve the established rules:\
+\
+\- Correct outbound and return directions.\
+\- Return departure after outbound arrival in UTC.\
+\- Same-airline round trips, as required by the current booking model.\
+\- Seat availability for the passenger party.\
+\- Eligible cabin classes.\
+\
+Do not recompute or alter these business rules on the frontend.\
+\
+\## PHASE 3 — Flight results interface\
+\
+Create a clean, professional, responsive flight-results interface.\
+\
+Each result should clearly display the information provided by the API, including where available:\
+\
+\- Airline name.\
+\- Flight number.\
+\- Departure airport and time.\
+\- Arrival airport and time.\
+\- Flight duration.\
+\- Cabin category.\
+\- Fare per seated passenger.\
+\- Available seats.\
+\- Outbound and return segments for round trips.\
+\- A primary action to view or select the flight.\
+\
+Use the team's shared design system, Tailwind theme tokens, and UI components.\
+\
+Do not use another CSS framework.\
+\
+\### Time and currency\
+\
+Use:\
+\
+\- The shared \`LocalDateTime\`/\`formatLocal()\` contract for airport-local time display.\
+\- The shared \`Money\` component for displaying prices.\
+\
+Never treat the browser's timezone as the airport timezone.\
+\
+Do not invent currency symbols or conversion rules.\
+\
+\### Filtering and sorting\
+\
+Support FLT-15:\
+\
+\- Minimum price.\
+\- Maximum price.\
+\- Sort by price.\
+\- Sort by flight duration.\
+\- Sort by departure time.\
+\
+Use the exact backend query contract.\
+\
+Price filtering must follow the established per-seated-passenger fare calculation.\
+\
+Round-trip duration is the sum of both flights' elapsed durations.\
+\
+Preserve other search criteria when filters change.\
+\
+\### Pagination\
+\
+Use the shared \`Pagination\` component.\
+\
+\- Page size: 10.\
+\- Bind pagination to \`?page=\`.\
+\- Keep filters and search criteria when changing pages.\
+\- Use the backend's reported total and page count.\
+\
+Do not paginate an already paginated response a second time.\
+\
+\## PHASE 4 — UX and error handling\
+\
+Implement the Milestone 2 definition of done.\
+\
+Include:\
+\
+1\. A clear loading state.\
+2\. An error state with retry.\
+3\. An empty state when no flights match.\
+4\. Field-level validation messages.\
+5\. Helpful feedback for invalid airport/date combinations.\
+6\. Working keyboard-accessible controls.\
+7\. Responsive layouts at 375px, 768px, and 1280px.\
+8\. Consistent visual styling with the shared frontend kit.\
+\
+Handle backend failures appropriately.\
+\
+Do not silently convert API failures into empty successful results.\
+\
+Guests must be able to search flights without logging in, consistent with the project requirements.\
+\
+Restricted follow-up actions must use the existing \`loginHref()\` contract when authentication is required.\
+\
+Use server components by default and client components only for interactive controls.\
+\
+\## PHASE 5 — Navigation and integration\
+\
+Selecting a flight should navigate to its appropriate route:\
+\
+\`/flights/[id]\`\
+\
+Preserve relevant passenger and cabin selections in the URL using the team's agreed handoff contract.\
+\
+The \`/flights/[id]\` details page is a separate deliverable. Do not implement it as part of this task.\
+\
+Preserve compatibility with Member 6's itinerary-to-flight navigation, including passenger counts and cabin parameters.\
+\
+Do not import another member's feature components or pages.\
+\
+Do not implement checkout or booking here.\
+\
+\## PHASE 6 — Testing\
+\
+Implement meaningful tests that follow the repository's testing conventions.\
+\
+Test:\
+\
+1\. Successful one-way search.\
+2\. Successful round-trip search.\
+3\. Correct response rendering.\
+4\. Airport selection.\
+5\. Invalid airport combinations.\
+6\. Invalid dates.\
+7\. Passenger-count validation.\
+8\. Cabin filtering.\
+9\. Minimum and maximum price filters.\
+10\. Invalid price range.\
+11\. Price sorting.\
+12\. Duration sorting.\
+13\. Departure-time sorting.\
+14\. Pagination and preserved URL parameters.\
+15\. Empty search results.\
+16\. API failure handling.\
+17\. Correct local-time display.\
+18\. Flight-details navigation.\
+19\. Mobile responsiveness.\
+\
+Use API mocks for focused UI tests where appropriate, but also test the running frontend against the real backend.\
+\
+Do not claim that an API integration works based only on mocked responses.\
+\
+Run the actual project commands for:\
+\
+\- TypeScript checks.\
+\- ESLint or the configured linter.\
+\- Build.\
+\- Relevant tests.\
+\- \`git diff --check\`.\
+\
+Fix errors introduced by this implementation.\
+\
+Do not suppress TypeScript errors or weaken tests.\
+\
+\## PHASE 7 — Browser verification\
+\
+Start the actual frontend using the existing project scripts.\
+\
+According to the milestone split, the intended local frontend port is 3001 and the backend port is 3000.\
+\
+Verify the actual configuration rather than assuming the ports.\
+\
+Test the complete flight-search journey in the browser.\
+\
+Use genuine flight records from the development database.\
+\
+Verify:\
+\
+\- Search submission updates the URL.\
+\- The server loads matching flights.\
+\- Changing filters updates results.\
+\- Sorting works.\
+\- Pagination works.\
+\- Clicking a result navigates correctly.\
+\- No unexpected browser-console errors occur.\
+\- The page looks correct on desktop and mobile.\
+\
+If the database has no suitable future flights, identify that and use authorized test data created through the backend API.\
+\
+Do not fabricate backend responses.\
+\
+\## PHASE 8 — Final report and PR readiness\
+\
+When finished, report:\
+\
+\*\*1. Implementation\*\*\
+\- Files created and modified.\
+\- Components implemented.\
+\- Page routes.\
+\
+\*\*2. API integration\*\*\
+\- Actual endpoint used.\
+\- Query parameter mapping.\
+\- Response handling.\
+\
+\*\*3. UI functionality\*\*\
+\- One-way and round-trip.\
+\- Passenger selection.\
+\- Cabin filters.\
+\- Price filtering and sorting.\
+\- Pagination and navigation.\
+\
+\*\*4. Verification\*\*\
+\- Tests actually executed.\
+\- TypeScript/build/lint results.\
+\- Browser testing results.\
+\- Desktop and mobile verification.\
+\
+\*\*5. Remaining dependencies\*\*\
+\- Missing shared components.\
+\- API contract mismatches.\
+\- Any issue requiring Member 1 or another member.\
+\
+\*\*6. Pull request\*\*\
+\- Suggested branch name.\
+\- Suggested PR title.\
+\- Requirement IDs.\
+\- Screenshots needed.\
+\- Any outstanding blocker.\
+\
+Keep the implementation focused exclusively on the \`/flights\` search page.\
+\
+Do not start the flight details page, booking form, airline moderator dashboard, or other Member 3 pages.\
+\
+Follow the mandatory AI prompt-log convention.\
+\
+Do not claim completion until verification has actually succeeded.\
+\
+\*\*Begin by inspecting the existing frontend and the real flight-search API contract, then implement and test the page.\*\*
+
+How the output was used:
+Implemented the dynamic flight search route using public reference data,
+the backend search API, URL criteria, and backend-paginated results.
+Kept the form, filtering, loading, and error behavior in Member 3?s
+frontend folders and pulled the latest develop before branching.
+Eleven focused tests passed. Production builds passed for the frontend
+and backend, along with the frontend type check and feature lint.
+Verified one-way and round-trip searches, filtering, sorting, pagination,
+airport-local times, and error recovery in Edge against the real NestJS
+API with MongoDB fixtures. Checked layouts at 375, 768, and 1280 pixels.
+================================================
