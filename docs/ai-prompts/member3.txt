@@ -2057,3 +2057,195 @@ Verified one-way and round-trip searches, filtering, sorting, pagination,
 airport-local times, and error recovery in Edge against the real NestJS
 API with MongoDB fixtures. Checked layouts at 375, 768, and 1280 pixels.
 ================================================
+
+Date: 2026-12-02
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-17, GEN-06
+Prompt:
+pull latest repo then create new branch and do the following froentend feature
+
+
+\# Milestone 2 — FLT-17 + GEN-06: Flight Details Page\
+\
+Act as a Senior Next.js, React, TypeScript, and API Integration Engineer.\
+\
+Implement the second frontend deliverable for Member 3 of the Travel Planning and Booking Platform:\
+\
+\*\*\`/flights/[id]\` — Flight Details Page\*\*\
+\
+Requirements:\
+\- FLT-17: Flight details.\
+\- GEN-06: Correct display of airport-local departure and arrival times.\
+\
+Follow the Milestone 2 team split, the established frontend architecture, and the existing backend API contracts.\
+\
+\## 1. Inspect and reuse existing code\
+\
+Before coding:\
+\
+\- Inspect the completed \`/flights\` search page and its components.\
+\- Inspect the real response contract for \`GET /api/flights/:id\`.\
+\- Inspect the existing shared UI kit, \`serverFetch()\`, \`Money\`, and date-formatting utilities.\
+\- Inspect the existing \`LocalDateTime\` stub and its frozen interface.\
+\- Confirm how the existing flight-search page navigates to flight details.\
+\
+Do not repeat a full repository audit.\
+\
+Do not create a second API client, design system, or timezone library.\
+\
+Keep changes inside Member 3's owned folders:\
+\
+\- \`frontend/src/app/flights/\`\
+\- \`frontend/src/features/flights/\`\
+\- \`frontend/src/components/ui/LocalDateTime.tsx\`\
+\
+Do not edit shared files owned by other members.\
+\
+\## 2. Implement the flight details page\
+\
+Create or complete:\
+\
+\`frontend/src/app/flights/[id]/page.tsx\`\
+\
+Use Dynamic Server-Side Rendering with Next.js App Router.\
+\
+Retrieve the flight using the real backend endpoint:\
+\
+\`GET /api/flights/:id\`\
+\
+Display the available API fields:\
+\
+\- Airline name and flight number.\
+\- Departure airport and arrival airport.\
+\- Departure and arrival dates and times.\
+\- Flight duration.\
+\- Flight status, where relevant.\
+\- Cabin categories: Economy, Premium Economy, Business, First.\
+\- Cabin fares using the shared Money component.\
+\- Available seats per cabin.\
+\- Included baggage count and weight limits.\
+\- Airline cancellation policy from the existing backend contract.\
+\- Clear booking action for an eligible cabin.\
+\
+Never invent missing flight data or calculate availability independently from the backend.\
+\
+Respect the existing backend rules for unavailable, cancelled, departed, or inactive-airline flights.\
+\
+\## 3. Implement GEN-06 correctly\
+\
+Complete the shared component:\
+\
+\`frontend/src/components/ui/LocalDateTime.tsx\`\
+\
+Preserve these exact exports and interfaces:\
+\
+\- \`LocalDateTime({ utc, zone, withZone? })\`\
+\- \`formatLocal(utcIso, ianaZone, pattern?)\`\
+\
+Use the installed date-fns and date-fns-tz libraries according to the established project conventions.\
+\
+Requirements:\
+\
+1\. Display departure in the departure airport's IANA timezone.\
+2\. Display arrival in the arrival airport's IANA timezone.\
+3\. Handle flights crossing midnight.\
+4\. Correctly display daylight-saving changes.\
+5\. Avoid reliance on the browser or server's default timezone.\
+6\. Preserve the frozen component interfaces because Member 5 will reuse them.\
+7\. Handle invalid dates and missing timezone data without silently displaying incorrect times.\
+\
+Do not modify other members' components.\
+\
+\## 4. Booking navigation\
+\
+Add a clear \*\*Select Cabin / Continue Booking\*\* action.\
+\
+Navigate to the existing Member 3 booking route:\
+\
+\`/flights/book\`\
+\
+Preserve the selected flight ID, cabin, and passenger counts using the established URL contract.\
+\
+For round trips, preserve both selected flight IDs and required cabin information.\
+\
+Inspect the actual existing search and booking contracts before choosing parameter names.\
+\
+For guests attempting a restricted booking action, use the existing \`loginHref()\` helper so they can return afterward.\
+\
+Do not implement the passenger form, seat hold, or checkout in this task.\
+\
+\## 5. UI and quality requirements\
+\
+Use the team's established Tailwind theme and shared components.\
+\
+Build a polished, responsive travel-booking interface.\
+\
+Include:\
+\
+\- Clear flight information sections.\
+\- Readable cabin comparison cards.\
+\- Obvious price and availability information.\
+\- Loading state.\
+\- Error state with retry.\
+\- Appropriate empty or unavailable state.\
+\- Proper 401/403/404 handling.\
+\- Responsive layouts at 375px, 768px, and 1280px.\
+\- Accessible controls and labels.\
+\- Dynamic metadata for the flight details page.\
+\
+Do not modify the global layout or styling configuration.\
+\
+\## 6. Testing and verification\
+\
+Test:\
+\
+1\. Successful flight details retrieval.\
+2\. Correct airline and airport information.\
+3\. Correct departure and arrival timezone display.\
+4\. Flights crossing different local dates.\
+5\. DST-aware formatting.\
+6\. Correct cabin fares and available seats.\
+7\. Correct baggage allowance display.\
+8\. Missing or invalid flight IDs.\
+9\. Unavailable flight behavior.\
+10\. Correct booking navigation.\
+11\. Passenger and cabin parameters preserved.\
+12\. No regression in \`/flights\` search.\
+\
+Run the available tests, TypeScript checks, lint, build, and \`git diff --check\`.\
+\
+Test the actual running page against the real backend, not only mocked data.\
+\
+\## 7. Final report\
+\
+Keep the final report concise:\
+\
+\- Files created or modified.\
+\- Real API endpoints used.\
+\- UI functionality completed.\
+\- Timezone formatting behavior.\
+\- Tests and build results.\
+\- Browser verification results.\
+\- Any missing backend or shared-component dependencies.\
+\- Suggested PR title and screenshots required.\
+\
+Follow the AI prompt-log convention.\
+\
+Do not modify unrelated files.\
+\
+Do not begin the next feature.\
+\
+\*\*Implement FLT-17 and GEN-06, verify them, and stop.\*\*
+
+
+How the output was used:
+Implemented the server-rendered flight details page against the existing API,
+completed the shared airport-local time formatter, and added the cabin
+selection handoff for the next booking deliverable.
+Verified 9 details tests and 11 search regressions, the frontend build,
+TypeScript, and lint on the changed source folders. In Edge, verified
+details and booking links against the real NestJS API and isolated Atlas
+fixtures, including overnight local times, a sold-out cabin, both legs
+of a round trip, and unavailable flights. The fixtures were removed.
+================================================

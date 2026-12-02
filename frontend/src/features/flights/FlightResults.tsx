@@ -1,8 +1,8 @@
-import { formatInTimeZone } from 'date-fns-tz';
 import { ArrowRight, Clock3, Plane } from 'lucide-react';
 import Link from 'next/link';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { formatLocal } from '@/components/ui/LocalDateTime';
 import { Money } from '@/components/ui/Money';
 import { Pagination } from '@/components/ui/Pagination';
 import { formatDuration } from '@/lib/format';
@@ -29,17 +29,15 @@ function elapsed(leg: FlightLeg) {
 }
 
 function AirportTime({ airport, utc }: { airport: FlightAirport; utc: string }) {
-  // The shared LocalDateTime stub prints UTC. Format in the airport's IANA zone
-  // using the same UTC + zone inputs until the shared implementation is ready.
   return (
     <div className="min-w-0">
       <time dateTime={utc} className="block">
         <span className="text-xl font-semibold tabular-nums sm:text-2xl">
-          {formatInTimeZone(utc, airport.timeZone, 'HH:mm')}
+          {formatLocal(utc, airport.timeZone, 'HH:mm')}
         </span>
         <span className="ml-1.5 text-xs text-muted">{airport.iataCode}</span>
         <span className="block text-xs text-muted">
-          {formatInTimeZone(utc, airport.timeZone, "EEE, d MMM '·' zzz")}
+          {formatLocal(utc, airport.timeZone, "EEE, d MMM '·' zzz")}
         </span>
       </time>
       <span className="mt-1 block text-xs leading-normal text-muted">{airport.name}</span>
