@@ -2249,3 +2249,175 @@ details and booking links against the real NestJS API and isolated Atlas
 fixtures, including overnight local times, a sold-out cabin, both legs
 of a round trip, and unavailable flights. The fixtures were removed.
 ================================================
+
+Date: 2026-12-02
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-19, FLT-21, FLT-22, FLT-12
+Prompt:
+okay make new branch for the next features and pull latest and start with the prompt o will give you&#x20;
+
+# Milestone 2 — FLT-19, FLT-21, FLT-22: Flight Booking Frontend
+
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, UI/UX Engineer, and Full-Stack Integration Specialist.
+
+We are developing Milestone 2 of the **Travel Planning and Booking Platform**.
+
+I am **Member 3 — Flights**.
+
+Your task is to implement the complete flight booking frontend at:
+
+`/flights/book`
+
+Requirements:
+
+- **FLT-19:** Passenger information and extra baggage.
+- **FLT-21:** Booking summary before payment.
+- **FLT-22:** Create the 10-minute seat hold and redirect to checkout.
+- **FLT-12:** Preserve existing round-trip, passenger, and cabin rules.
+
+Follow the official Milestone 2 Team Split, the existing backend API contracts, and the team's frontend architecture.
+
+## CRITICAL — STRICT FRONTEND-ONLY RULE
+
+**All backend endpoints and functionality have already been implemented by the team.**
+
+You must NOT:
+
+- Create new backend endpoints.
+- Modify existing backend endpoints.
+- Edit backend controllers, services, DTOs, or schemas.
+- Modify MongoDB models or database logic.
+- Refactor backend authentication or authorization.
+- Change backend configuration.
+- Modify any file inside `backend/`.
+
+You MAY inspect backend files and Swagger documentation in read-only mode to understand the actual API contracts.
+
+If you discover an API incompatibility, identify the exact problem and report it as an integration blocker.
+
+**Never silently modify the backend to make the frontend work.**
+
+All implementation changes must remain within Member 3's authorized frontend files.
+
+---
+
+## PHASE 1 — Inspect existing frontend and API contracts
+
+Before modifying files:
+
+1. Inspect the completed `/flights` search page.
+2. Inspect `/flights/[id]` and its existing booking navigation.
+3. Inspect the actual URL parameters used to transfer flight selections.
+4. Inspect the real request and response contracts for:
+   - `POST /api/flight-bookings`
+   - `POST /api/flight-bookings/hold`
+5. Inspect the existing FLT-19, FLT-21, and FLT-22 backend behavior.
+6. Inspect Member 5's checkout route contract.
+7. Inspect the shared frontend components and utilities.
+8. Inspect `apiFetch()`, `useSession()`, `loginHref()`, and `setFieldErrors()`.
+9. Inspect the available booking and payment types.
+10. Confirm how the backend returns booking IDs, prices, and hold expiration.
+
+Reuse existing components, types, API clients, and validation conventions.
+
+Do not duplicate code already implemented elsewhere.
+
+Do not repeat a complete repository audit.
+
+**Important:** Determine the exact request sequence from the real backend implementation. Do not assume that both POST endpoints must be called or that both create bookings.
+
+---
+
+## PHASE 2 — Passenger information form (FLT-19)
+
+Implement the interactive booking workflow at:
+
+`frontend/src/app/flights/book/page.tsx`
+
+Use React client components for interactive functionality.
+
+Follow the existing design system and Next.js App Router conventions.
+
+### Required passenger information
+
+Collect the fields required by the actual backend DTO, including where applicable:
+
+- Full name.
+- Date of birth.
+- Passport or identification information.
+- Passenger type.
+- Extra-baggage selection.
+
+Create the correct number of passenger sections based on the selected adult, child, and infant counts.
+
+Use:
+
+- react-hook-form
+- Zod
+- Existing shared form components.
+- Existing backend error-mapping utilities.
+
+### Passenger validation
+
+Mirror the backend's established validation rules for user experience.
+
+Ensure:
+
+1. All required passenger fields are present.
+2. Dates of birth are valid.
+3. Passenger types are consistent with the selected flights.
+4. Passenger counts match the original search selection.
+5. Child and infant rules match the backend.
+6. Round-trip passenger rules are respected.
+7. No unauthorized fields are submitted.
+
+Preserve the existing FLT-19 decisions:
+
+- Round trips must use the same cabin class on both legs.
+- Passenger eligibility must follow the backend's age rules.
+- The server remains authoritative for all validation.
+
+Display field-specific errors returned by the backend.
+
+Do not invent validation limits.
+
+---
+
+## PHASE 3 — Extra baggage selection
+
+Use the existing FLT-04 cabin allowances and Member 5's FLT-08 baggage-policy data.
+
+Display:
+
+- Included baggage allowance.
+- Number of included bags.
+- Maximum weight per included bag.
+- Available extra-baggage options.
+- Extra-baggage fees, where provided.
+
+Allow travelers to select extra baggage within the actual airline policy.
+
+### Important rules
+
+- Never invent baggage fees.
+- Never allow selections above the backend's permitted maximum.
+- Correctly associate baggage with passengers and flight
+
+
+
+
+
+
+
+How the output was used:
+Implemented the flight booking frontend using the existing flight-details
+handoff, validated passenger and baggage form, server-calculated price
+preview, and ten-minute seat-hold endpoint. The checkout link uses the
+booking ID returned by the hold. Source changes stay in the frontend.
+Passed 10 booking tests and 20 search and details regression tests.
+Verified one-way and round-trip previews and holds in Edge against the
+real API and isolated Atlas data. Retrying after a lost response reused
+the booking and reserved inventory only once. Removed the test data.
+The checkout URL receives the booking ID. Its page is pending.
+================================================
