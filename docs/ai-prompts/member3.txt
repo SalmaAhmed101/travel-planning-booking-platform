@@ -2058,6 +2058,256 @@ airport-local times, and error recovery in Edge against the real NestJS
 API with MongoDB fixtures. Checked layouts at 375, 768, and 1280 pixels.
 ================================================
 
+Date: 2026-12-03
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-30, ACC-04
+Prompt:
+\# Milestone 2 — Member 3: Airline Moderator Dashboard\
+\## FLT-30 + ACC-04 — \`/moderator/airline\`\
+\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, UI/UX Engineer, and Frontend Integration Specialist.\
+\
+Implement the next frontend deliverable for Member 3 of the Travel Planning and Booking Platform:\
+\
+\*\*Airline Moderator Dashboard — \`/moderator/airline\`\*\*\
+\
+Requirements:\
+\- FLT-30: Display flight statuses (Scheduled, Cancelled, Departed).\
+\- ACC-04: Role-specific airline moderator dashboard.\
+\
+Follow the official Milestone 2 Team Split, the existing frontend architecture, and the completed backend contracts.\
+\
+\## CRITICAL — FRONTEND ONLY\
+\
+All backend functionality has already been implemented by the team.\
+\
+You may inspect backend files and Swagger in read-only mode.\
+\
+You must NOT:\
+\- Create or modify endpoints.\
+\- Modify backend controllers, services, DTOs, schemas, or database logic.\
+\- Modify any file inside \`backend/\`.\
+\- Change shared frontend infrastructure.\
+\- Modify another member's frontend folders.\
+\
+If a backend API is missing or incompatible, report the exact issue. Do not implement a replacement.\
+\
+\## 1. Inspect existing code\
+\
+Before coding:\
+\
+1\. Inspect the existing Next.js frontend and moderator layout.\
+2\. Inspect the shared session and authentication utilities.\
+3\. Inspect \`requireRole()\` and \`getSession()\`.\
+4\. Inspect the actual API contract for \`GET /api/airlines/:id/flights\`.\
+5\. Inspect the airline profile and flight response types.\
+6\. Inspect the shared Pagination, EmptyState, ErrorState, Badge, and LocalDateTime components.\
+7\. Inspect the existing flight details and booking pages for reusable Member 3 components.\
+8\. Confirm the actual backend pagination and filtering response shape.\
+\
+Reuse existing code and conventions.\
+\
+Do not repeat a full repository audit.\
+\
+\## 2. Implement the dashboard\
+\
+Create or complete:\
+\
+\`frontend/src/app/moderator/airline/page.tsx\`\
+\
+Use Dynamic Server-Side Rendering.\
+\
+Retrieve the authenticated moderator's session using the established server-side authentication utilities.\
+\
+Determine the assigned airline ID from trusted session data.\
+\
+Never accept the airline ID from arbitrary query parameters as the authorization source.\
+\
+Retrieve the assigned airline's flights using the existing backend API.\
+\
+Display:\
+\
+\- Airline name.\
+\- Flight number.\
+\- Departure airport.\
+\- Arrival airport.\
+\- Departure date and time.\
+\- Arrival date and time.\
+\- Flight status.\
+\- Available seats where provided.\
+\- Relevant flight management actions.\
+\
+Use the existing shared LocalDateTime component to display airport-local times.\
+\
+Do not invent flight or inventory data.\
+\
+\## 3. Flight status and filtering\
+\
+Implement FLT-30 status badges:\
+\
+\- Scheduled.\
+\- Cancelled.\
+\- Departed.\
+\
+Use the backend's actual enum values and status rules.\
+\
+Support status filtering using the existing API query contract.\
+\
+Provide an All Flights option if supported by the API.\
+\
+Preserve the selected filter in the URL.\
+\
+Use the backend's actual pagination.\
+\
+Page size: 10.\
+\
+Bind pagination to \`?page=\`.\
+\
+Do not perform a second independent pagination over an already paginated response.\
+\
+\## 4. Dashboard navigation\
+\
+Provide clear navigation to existing or planned Member 3 pages:\
+\
+\- \`/moderator/airline/profile\`\
+\- \`/moderator/airline/flights/new\`\
+\- \`/moderator/airline/flights/[id]\`\
+\- \`/moderator/airline/flights/[id]/bookings\`\
+\
+Also provide a link to:\
+\
+\`/moderator/airline/policies\`\
+\
+This policy editor belongs to Member 5.\
+\
+Navigation must use the agreed routes.\
+\
+Do not implement any of those pages in this task.\
+\
+Do not modify Member 5's policy editor.\
+\
+\## 5. Authentication and authorization\
+\
+Only authenticated airline moderators should access this dashboard.\
+\
+Use the existing moderator layout and \`requireRole()\` implementation.\
+\
+Handle:\
+\
+\- Unauthenticated users.\
+\- Users with incorrect roles.\
+\- Suspended accounts.\
+\- Missing provider assignments.\
+\- Missing or inactive airline data.\
+\- Backend 401, 403, and 404 responses.\
+\
+Do not store authentication tokens in JavaScript-accessible storage.\
+\
+Do not duplicate authentication logic.\
+\
+\## 6. UI/UX requirements\
+\
+Use the team's Tailwind design system and existing shared components.\
+\
+Create a clean, responsive airline management dashboard.\
+\
+Include:\
+\
+\- Airline overview header.\
+\- Flight listings.\
+\- Status badges.\
+\- Status filter.\
+\- Pagination.\
+\- Create Flight action.\
+\- Manage Flight actions.\
+\- Loading state.\
+\- Empty state when no flights exist.\
+\- Error state with retry.\
+\- Accessible controls.\
+\- Responsive layouts at 375px, 768px, and 1280px.\
+\
+Use server components by default.\
+\
+Only add client components where interaction requires them.\
+\
+Do not add new dependencies.\
+\
+\## 7. Testing and verification\
+\
+Write focused tests using existing frontend testing conventions.\
+\
+Test:\
+\
+1\. Assigned airline moderator can view their dashboard.\
+2\. Incorrect role is denied.\
+3\. Missing airline assignment is handled.\
+4\. Only flights belonging to the assigned airline appear.\
+5\. Scheduled status displays correctly.\
+6\. Cancelled status displays correctly.\
+7\. Departed status displays correctly.\
+8\. Status filters work.\
+9\. Pagination works.\
+10\. URL parameters are preserved.\
+11\. Empty state appears correctly.\
+12\. Backend errors are handled.\
+13\. Navigation links are correct.\
+14\. Airport-local times display correctly.\
+15\. Mobile responsiveness.\
+\
+Run the project's available:\
+\
+\- TypeScript checks.\
+\- Lint.\
+\- Frontend tests.\
+\- Production build.\
+\- \`git diff --check\`.\
+\
+Verify the page against the actual running backend using a real development moderator account.\
+\
+Do not claim integration success if only mocked data was used.\
+\
+\## 8. Final report\
+\
+Provide a concise report containing:\
+\
+1\. Files created or modified.\
+2\. API contracts used.\
+3\. Dashboard features implemented.\
+4\. Authentication and ownership behavior.\
+5\. Status filtering and pagination.\
+6\. Tests and build results.\
+7\. Browser verification results.\
+8\. Missing backend or shared-component dependencies.\
+9\. Suggested PR title and screenshots.\
+\
+Keep changes within:\
+\
+\- \`frontend/src/app/moderator/airline/\`\
+\- \`frontend/src/features/flights/\`\
+\- The required Member 3 AI prompt log.\
+\
+Do not modify backend code.\
+\
+Do not modify other members' files.\
+\
+Do not begin another feature.\
+\
+\*\*Implement and verify the airline moderator dashboard, then stop.\*\*
+
+
+How the output was used:
+Implemented the role-protected dashboard route with the assigned airline
+profile, account and profile error states, and management navigation.
+The assigned-airline flights endpoint is missing, so the dashboard
+shows an explicit unavailable state for the flight list.
+Verified the gap in the Team Split, live Swagger and an authenticated
+404 Cannot GET response. Passed 8 dashboard and 11 search tests, the
+production build, TypeScript and scoped lint. Edge verified the real
+moderator profile, assignment isolation, role denial, suspension and
+airline deactivation at the supported viewport widths. Tested retry
+and profile errors with injected failures. Removed the isolated fixtures.
+================================================
 Date: 2026-12-02
 Student: Member 3
 Tool: ChatGPT (Codex)
@@ -2310,8 +2560,8 @@ Before modifying files:
 2. Inspect `/flights/[id]` and its existing booking navigation.
 3. Inspect the actual URL parameters used to transfer flight selections.
 4. Inspect the real request and response contracts for:
-   - `POST /api/flight-bookings`
-   - `POST /api/flight-bookings/hold`
+  - `POST /api/flight-bookings`
+  - `POST /api/flight-bookings/hold`
 5. Inspect the existing FLT-19, FLT-21, and FLT-22 backend behavior.
 6. Inspect Member 5's checkout route contract.
 7. Inspect the shared frontend components and utilities.
