@@ -24,7 +24,7 @@ export function Header() {
         {/* Brand */}
         <Link
           href={ROUTES.home}
-          className="flex items-center gap-2.5 text-lg font-semibold tracking-tight text-primary"
+          className="flex shrink-0 items-center gap-2.5 text-lg font-semibold tracking-tight text-primary"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Compass className="h-4 w-4" />
@@ -33,7 +33,7 @@ export function Header() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
           {navItems.map((item) => {
             const isActive =
               item.href === '/'
@@ -57,7 +57,7 @@ export function Header() {
         </nav>
 
         {/* Right Utility Slots */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {user && <NotificationBell />}
           <UserMenu />
           <button
@@ -65,7 +65,7 @@ export function Header() {
             aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="rounded-lg p-2 text-muted hover:bg-surface-muted hover:text-foreground md:hidden"
+            className="rounded-lg p-2 text-muted hover:bg-surface-muted hover:text-foreground lg:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -76,7 +76,7 @@ export function Header() {
       {mobileOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="border-t border-border bg-surface px-4 py-3 md:hidden"
+          className="border-t border-border bg-surface px-4 py-3 lg:hidden"
         >
           <div className="flex flex-col gap-1">
             {navItems.map((item) => {
