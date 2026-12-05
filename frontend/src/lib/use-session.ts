@@ -21,8 +21,21 @@ export function useSession() {
   }, []);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let active = true;
+    apiFetch<{ user: SessionUser }>('/api/auth/me')
+      .then((res) => {
+        if (active) setUser(res.user);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return { user, loading, refresh };
 }
