@@ -6,13 +6,18 @@ import { usePathname } from 'next/navigation';
 import { Compass, Menu, X } from 'lucide-react';
 import clsx from 'clsx';
 import { MENUS, ROUTES } from '@/lib/nav';
+import { SessionUser } from '@/lib/types';
 import { useSession } from '@/lib/use-session';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { UserMenu } from '@/features/accounts/UserMenu';
 
-export function Header() {
+export function Header({
+  initialUser,
+}: {
+  initialUser?: SessionUser | null;
+}) {
   const pathname = usePathname();
-  const { user } = useSession();
+  const { user } = useSession(initialUser);
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const roleKey = user?.role ?? 'GUEST';

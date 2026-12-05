@@ -1,8 +1,10 @@
+// Owner: M1 (Req: ACC-11, ACC-19)
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { serverFetch } from './server-api';
 import { Role, SessionUser } from './types';
 
-export async function getSession(): Promise<SessionUser | null> {
+export const getSession = cache(async (): Promise<SessionUser | null> => {
   try {
     const res = await serverFetch<{ user: SessionUser }>('/api/auth/me', {
       auth: true,
@@ -11,7 +13,7 @@ export async function getSession(): Promise<SessionUser | null> {
   } catch {
     return null;
   }
-}
+});
 
 export async function requireRole(...roles: Role[]): Promise<SessionUser> {
   const user = await getSession();
