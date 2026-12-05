@@ -10,6 +10,7 @@ export interface DetailsCabin extends FlightCabin {
 
 export interface FlightDetails extends Omit<FlightLeg, 'cabins' | 'searchFare'> {
   airlineId: string;
+  departureLocalDate: string;
   status: 'SCHEDULED' | 'CANCELLED' | 'DEPARTED';
   durationMinutes: number;
   cabins: DetailsCabin[];
