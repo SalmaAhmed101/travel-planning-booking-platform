@@ -346,6 +346,83 @@ export class BookingsService {
     return booking;
   }
 
+  // FLT-26: Preview tier-based refund before user confirms cancellation
+  async getFlightRefundPreview(bookingId: Types.ObjectId, user: AuthUser) {
+    const booking = await this.flightBookingModel.findById(bookingId).lean();
+    if (!booking) {
+      throw new NotFoundException('Flight booking not found');
+    }
+
+    if (user.role !== Role.ADMIN) {
+      assertOwner(booking.userId, user.id);
+    }
+
+    const now = new Date();
+    const daysRemaining = Math.max(
+      0,
+      (new Date(booking.departureTime).getTime() - now.getTime()) / MS_PER_DAY,
+    );
+
+    if (booking.status !== BookingStatus.CONFIRMED) {
+      return {
+        bookingId: String(booking._id),
+        bookingType: BookingType.FLIGHT,
+        canCancel: false,
+        reason: `Only confirmed bookings can be cancelled (current status: ${booking.status})`,
+        totalAmount: booking.totalAmount,
+        currency: booking.currency,
+        daysRemaining: Math.round(daysRemaining * 100) / 100,
+        refundPercentage: 0,
+        refundAmount: 0,
+        matchedTier: null,
+      };
+    }
+
+    if (new Date(booking.departureTime) <= now) {
+      return {
+        bookingId: String(booking._id),
+        bookingType: BookingType.FLIGHT,
+        canCancel: false,
+        reason: 'Cancellation is blocked after departure time has passed',
+        totalAmount: booking.totalAmount,
+        currency: booking.currency,
+        daysRemaining: 0,
+        refundPercentage: 0,
+        refundAmount: 0,
+        matchedTier: null,
+      };
+    }
+
+    const tiers =
+      booking.acceptedPolicySnapshot?.cancellationTiers ??
+      (
+        await this.policiesService.getFor(
+          ProviderType.AIRLINE,
+          String(booking.airlineId),
+        )
+      ).cancellationTiers ??
+      [];
+
+    const evaluation = this.policiesService.evaluateRefundTier(
+      tiers,
+      daysRemaining,
+      booking.totalAmount,
+    );
+
+    return {
+      bookingId: String(booking._id),
+      bookingType: BookingType.FLIGHT,
+      canCancel: true,
+      reason: null,
+      totalAmount: booking.totalAmount,
+      currency: booking.currency,
+      daysRemaining: Math.round(daysRemaining * 100) / 100,
+      refundPercentage: evaluation.refundPercentage,
+      refundAmount: evaluation.refundAmount,
+      matchedTier: evaluation.matchedTier,
+    };
+  }
+
   // FLT-26: Cancel flight booking with tier-based refund
   async cancelFlightBooking(
     bookingId: Types.ObjectId,
@@ -550,6 +627,83 @@ export class BookingsService {
     }
 
     return booking;
+  }
+
+  // HTL-21: Preview tier-based refund before user confirms cancellation
+  async getHotelRefundPreview(bookingId: Types.ObjectId, user: AuthUser) {
+    const booking = await this.hotelBookingModel.findById(bookingId).lean();
+    if (!booking) {
+      throw new NotFoundException('Hotel reservation not found');
+    }
+
+    if (user.role !== Role.ADMIN) {
+      assertOwner(booking.userId, user.id);
+    }
+
+    const now = new Date();
+    const daysRemaining = Math.max(
+      0,
+      (new Date(booking.checkInDate).getTime() - now.getTime()) / MS_PER_DAY,
+    );
+
+    if (booking.status !== BookingStatus.CONFIRMED) {
+      return {
+        bookingId: String(booking._id),
+        bookingType: BookingType.HOTEL,
+        canCancel: false,
+        reason: `Only confirmed reservations can be cancelled (current status: ${booking.status})`,
+        totalAmount: booking.totalAmount,
+        currency: booking.currency,
+        daysRemaining: Math.round(daysRemaining * 100) / 100,
+        refundPercentage: 0,
+        refundAmount: 0,
+        matchedTier: null,
+      };
+    }
+
+    if (new Date(booking.checkInDate) <= now) {
+      return {
+        bookingId: String(booking._id),
+        bookingType: BookingType.HOTEL,
+        canCancel: false,
+        reason: 'Cancellation is blocked on or after the check-in date',
+        totalAmount: booking.totalAmount,
+        currency: booking.currency,
+        daysRemaining: 0,
+        refundPercentage: 0,
+        refundAmount: 0,
+        matchedTier: null,
+      };
+    }
+
+    const tiers =
+      booking.acceptedPolicySnapshot?.cancellationTiers ??
+      (
+        await this.policiesService.getFor(
+          ProviderType.HOTEL,
+          String(booking.hotelId),
+        )
+      ).cancellationTiers ??
+      [];
+
+    const evaluation = this.policiesService.evaluateRefundTier(
+      tiers,
+      daysRemaining,
+      booking.totalAmount,
+    );
+
+    return {
+      bookingId: String(booking._id),
+      bookingType: BookingType.HOTEL,
+      canCancel: true,
+      reason: null,
+      totalAmount: booking.totalAmount,
+      currency: booking.currency,
+      daysRemaining: Math.round(daysRemaining * 100) / 100,
+      refundPercentage: evaluation.refundPercentage,
+      refundAmount: evaluation.refundAmount,
+      matchedTier: evaluation.matchedTier,
+    };
   }
 
   // HTL-21: Cancel hotel reservation with tier-based refund

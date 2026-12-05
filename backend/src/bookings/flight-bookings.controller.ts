@@ -61,6 +61,22 @@ export class FlightBookingsController {
     return this.bookingsService.getFlightBookingById(id, user);
   }
 
+  @Get(':id/refund-preview')
+  @ApiCookieAuth()
+  @ApiOperation({
+    summary:
+      'Preview tier-based refund amount before cancelling a flight booking - FLT-26',
+  })
+  @ApiParam({ name: 'id', type: String, description: 'FlightBooking ObjectId' })
+  @ApiOkResponse({ description: 'Refund preview calculation' })
+  @ApiNotFoundResponse({ description: 'Flight booking not found' })
+  refundPreview(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.bookingsService.getFlightRefundPreview(id, user);
+  }
+
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
   @ApiCookieAuth()

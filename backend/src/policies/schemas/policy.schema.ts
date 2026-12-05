@@ -89,3 +89,9 @@ ProviderPolicySchema.index(
   { providerType: 1, providerId: 1 },
   { unique: true },
 );
+
+//Defines the MongoDB ProviderPolicy collection.
+// Each airline or hotel has at most one policy document
+//  (enforced by a unique index on { providerType, providerId })
+// storing airline extra-baggage rules, hotel check-in/check-out times,
+// and tiered cancellation refund percentages.

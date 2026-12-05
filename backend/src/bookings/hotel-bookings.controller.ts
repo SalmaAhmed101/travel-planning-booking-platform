@@ -58,6 +58,22 @@ export class HotelBookingsLifecycleController {
     return this.bookingsService.getHotelBookingById(id, user);
   }
 
+  @Get(':id/refund-preview')
+  @ApiCookieAuth()
+  @ApiOperation({
+    summary:
+      'Preview tier-based refund amount before cancelling a hotel reservation - HTL-21',
+  })
+  @ApiParam({ name: 'id', type: String, description: 'HotelBooking ObjectId' })
+  @ApiOkResponse({ description: 'Refund preview calculation' })
+  @ApiNotFoundResponse({ description: 'Hotel reservation not found' })
+  refundPreview(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.bookingsService.getHotelRefundPreview(id, user);
+  }
+
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
   @ApiCookieAuth()
