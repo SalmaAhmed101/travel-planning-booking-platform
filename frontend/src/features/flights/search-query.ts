@@ -78,25 +78,7 @@ export function validateSearch(
   if (roundTrip && !isDate(params.get('returnDate')))
     errors.returnDate = 'Enter a valid return date.';
 
-  if (params.has('passengers')) {
-    if (countFields.some((field) => params.has(field))) {
-      errors.adults =
-        'Use either a seated passenger count or separate adult, child and infant counts.';
-    } else if (!validCount(params.get('passengers'), 1)) {
-      errors.adults = 'Enter at least one seated passenger as a whole number.';
-    }
-  } else {
-    const adults = params.get('adults');
-    const children = params.get('children') ?? '0';
-    const infants = params.get('infants') ?? '0';
-    if (!validCount(adults, 1)) errors.adults = 'Enter at least one adult as a whole number.';
-    if (!validCount(children) || !Number.isSafeInteger(Number(adults) + Number(children))) {
-      errors.children = 'Enter a supported whole number of children.';
-    }
-    if (!validCount(infants)) errors.infants = 'Enter a whole number of infants, zero or more.';
-    else if (validCount(adults, 1) && Number(infants) > Number(adults))
-      errors.infants = 'Infants cannot outnumber adults.';
-  }
+  Object.assign(errors, validatePassengerCounts(params));
 
   const cabin = params.get('cabinClass');
   if (cabin && !Object.hasOwn(CABINS, cabin))
@@ -121,6 +103,31 @@ export function validateSearch(
     errors.sortBy = 'Choose a valid sort direction.';
   if (params.has('page') && !validCount(params.get('page'), 1))
     errors.page = 'Enter a positive page number.';
+  return errors;
+}
+
+export function validatePassengerCounts(params: URLSearchParams): SearchErrors {
+  const errors: SearchErrors = {};
+  if (params.has('passengers')) {
+    if (countFields.some((field) => params.has(field))) {
+      errors.adults =
+        'Use either a seated passenger count or separate adult, child and infant counts.';
+    } else if (!validCount(params.get('passengers'), 1)) {
+      errors.adults = 'Enter at least one seated passenger as a whole number.';
+    }
+  } else {
+    const adults = params.get('adults');
+    const children = params.get('children') ?? '0';
+    const infants = params.get('infants') ?? '0';
+    if (!validCount(adults, 1)) errors.adults = 'Enter at least one adult as a whole number.';
+    if (!validCount(children) || !Number.isSafeInteger(Number(adults) + Number(children))) {
+      errors.children = 'Enter a supported whole number of children.';
+    }
+    if (!validCount(infants)) errors.infants = 'Enter a whole number of infants, zero or more.';
+    else if (validCount(adults, 1) && Number(infants) > Number(adults))
+      errors.infants = 'Infants cannot outnumber adults.';
+  }
+
   return errors;
 }
 
