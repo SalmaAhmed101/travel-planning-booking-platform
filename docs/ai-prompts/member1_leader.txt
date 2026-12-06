@@ -143,3 +143,36 @@ How the Output Was Used:
 - Created minimal placeholder stubs for teammate-owned slots (UserMenu, NotificationBell, FavouriteButton, ImageUploader) to avoid merge conflicts.
 - Verified all UI components on /dev/ui, tested fallback routes and role guards locally, and confirmed zero TypeScript or Turbopack errors via `npm run build`.
 ================================================
+================================================
+Date: 2026-12-05
+Student: Salma Ahmed
+Tool: Gemini
+Related Requirement: GEN-14, ACC-11, ACC-19
+Prompt:
+Optimize session caching across RootLayout, Header, and useSession so admin
+navigation stays responsive without flashing guest menu items or firing
+duplicate /api/auth/me requests.
+How the output was used:
+Wrapped getSession() in React cache() in frontend/src/lib/session.ts, added
+initialUser hydration and shared module state in frontend/src/lib/use-session.ts,
+and passed server-resolved initialUser from frontend/src/app/layout.tsx into
+Header.tsx.
+================================================
+================================================
+Date: 2026-12-06
+Student: Salma Ahmed
+Tool: Gemini
+Related Requirement: GEN-14, ACC-11, ACC-19
+Prompt:
+Optimize session caching across RootLayout, protected layouts, Header, and
+useSession using React cache() and useSyncExternalStore while keeping
+RootLayout static for SSG/ISR pages.
+How the output was used:
+Wrapped getSession() in React cache() in frontend/src/lib/session.ts,
+implemented a browser-scoped external store with useSyncExternalStore in
+frontend/src/lib/use-session.ts so refresh() and initialUser sync all
+subscribers immediately, and added SessionHydrator in
+frontend/src/app/admin/layout.tsx and frontend/src/app/moderator/layout.tsx
+while keeping frontend/src/app/layout.tsx non-async.
+================================================
+
