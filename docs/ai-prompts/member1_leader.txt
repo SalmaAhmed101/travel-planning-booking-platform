@@ -158,17 +158,21 @@ initialUser hydration and shared module state in frontend/src/lib/use-session.ts
 and passed server-resolved initialUser from frontend/src/app/layout.tsx into
 Header.tsx.
 ================================================
-Date: 2026-12-05
+================================================
+Date: 2026-12-06
 Student: Salma Ahmed
 Tool: Gemini
-Related Requirement: GEN-07, ACC-11, GEN-14
+Related Requirement: GEN-14, ACC-11, ACC-19
 Prompt:
-Implement Member 1's Admin Dashboard overview (/admin) and paginated,
-filterable Audit Logs viewer (/admin/audit-logs) in Next.js App Router using
-the shared UI kit, LocalDateTime, and requireRole('ADMIN').
+Optimize session caching across RootLayout, protected layouts, Header, and
+useSession using React cache() and useSyncExternalStore while keeping
+RootLayout static for SSG/ISR pages.
 How the output was used:
-Created frontend/src/app/admin/page.tsx with live platform KPIs and quick
-navigation cards, and frontend/src/app/admin/audit-logs/page.tsx plus
-loading.tsx with action/target filtering and pagination. Verified with ESLint
-and live browser testing.
+Wrapped getSession() in React cache() in frontend/src/lib/session.ts,
+implemented a browser-scoped external store with useSyncExternalStore in
+frontend/src/lib/use-session.ts so refresh() and initialUser sync all
+subscribers immediately, and added SessionHydrator in
+frontend/src/app/admin/layout.tsx and frontend/src/app/moderator/layout.tsx
+while keeping frontend/src/app/layout.tsx non-async.
 ================================================
+

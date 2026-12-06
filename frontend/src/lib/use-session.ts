@@ -1,73 +1,120 @@
+// Owner: M1 (Req: ACC-19)
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { apiFetch } from './api';
 import { SessionUser } from './types';
 
-let cachedUser: SessionUser | null | undefined = undefined;
-const listeners = new Set<(u: SessionUser | null) => void>();
+interface SessionSnapshot {
+  user: SessionUser | null;
+  loading: boolean;
+  initialized: boolean;
+}
 
-function publishUser(next: SessionUser | null) {
-  cachedUser = next;
-  listeners.forEach((fn) => fn(next));
+const SERVER_SNAPSHOT: SessionSnapshot = {
+  user: null,
+  loading: true,
+  initialized: false,
+};
+
+let browserSnapshot: SessionSnapshot = {
+  user: null,
+  loading: true,
+  initialized: false,
+};
+
+const listeners = new Set<() => void>();
+let inFlightFetch: Promise<void> | null = null;
+
+function emitChange() {
+  listeners.forEach((listener) => listener());
+}
+
+function setBrowserSnapshot(next: SessionSnapshot) {
+  if (typeof window === 'undefined') return;
+  browserSnapshot = next;
+  emitChange();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function getClientSnapshot(): SessionSnapshot {
+  return browserSnapshot;
+}
+
+function getServerSnapshot(): SessionSnapshot {
+  return SERVER_SNAPSHOT;
+}
+
+async function fetchAndPublishSession(): Promise<void> {
+  if (typeof window === 'undefined') return;
+  if (inFlightFetch) return inFlightFetch;
+
+  inFlightFetch = (async () => {
+    try {
+      const res = await apiFetch<{ user: SessionUser }>('/api/auth/me');
+      setBrowserSnapshot({
+        user: res.user,
+        loading: false,
+        initialized: true,
+      });
+    } catch {
+      setBrowserSnapshot({
+        user: null,
+        loading: false,
+        initialized: true,
+      });
+    } finally {
+      inFlightFetch = null;
+    }
+  })();
+
+  return inFlightFetch;
 }
 
 export function useSession(initialUser?: SessionUser | null) {
-  if (initialUser !== undefined && cachedUser === undefined) {
-    cachedUser = initialUser;
-  }
-
-  const resolvedInitial =
-    initialUser !== undefined ? initialUser : cachedUser;
-  const hasKnownUser = resolvedInitial !== undefined;
-
-  const [user, setUser] = useState<SessionUser | null>(
-    resolvedInitial ?? null,
+  const snapshot = useSyncExternalStore(
+    subscribe,
+    getClientSnapshot,
+    getServerSnapshot,
   );
-  const [loading, setLoading] = useState<boolean>(!hasKnownUser);
-
-  useEffect(() => {
-    listeners.add(setUser);
-    return () => {
-      listeners.delete(setUser);
-    };
-  }, []);
 
   useEffect(() => {
     if (initialUser !== undefined) {
-      publishUser(initialUser);
-      setLoading(false);
+      setBrowserSnapshot({
+        user: initialUser,
+        loading: false,
+        initialized: true,
+      });
+      return;
+    }
+
+    if (!browserSnapshot.initialized) {
+      void fetchAndPublishSession();
     }
   }, [initialUser]);
 
   const refresh = useCallback(async () => {
-    try {
-      const res = await apiFetch<{ user: SessionUser }>('/api/auth/me');
-      publishUser(res.user);
-    } catch {
-      publishUser(null);
-    } finally {
-      setLoading(false);
-    }
+    setBrowserSnapshot({
+      user: browserSnapshot.user,
+      loading: true,
+      initialized: browserSnapshot.initialized,
+    });
+    await fetchAndPublishSession();
   }, []);
 
-  useEffect(() => {
-    if (hasKnownUser) return;
-    let active = true;
-    (async () => {
-      try {
-        const res = await apiFetch<{ user: SessionUser }>('/api/auth/me');
-        if (active) publishUser(res.user);
-      } catch {
-        if (active) publishUser(null);
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
-  }, [hasKnownUser]);
+  if (initialUser !== undefined && !snapshot.initialized) {
+    return { user: initialUser, loading: false, refresh };
+  }
 
-  return { user, loading, refresh };
+  return {
+    user: snapshot.user,
+    loading: snapshot.loading,
+    refresh,
+  };
 }
