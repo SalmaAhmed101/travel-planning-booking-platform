@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, Download, Star, XCircle } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
+import { loginHref } from '@/lib/auth-redirect';
 import { formatMoney } from '@/lib/format';
 import { ROUTES } from '@/lib/nav';
 import type { BookingStatus } from '@/lib/types';
@@ -39,7 +40,61 @@ export function BookingActionsClient({
 
   const [reason, setReason] = useState('');
   const [cancelling, setCancelling] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleDownloadETicket = async () => {
+    setDownloading(true);
+    try {
+      const url = `/api/flight-bookings/${bookingId}/e-ticket`;
+      let res = await fetch(url, { credentials: 'include' });
+
+      // Mirror apiFetch silent refresh on expired 15-minute access cookie (ACC-19)
+      if (res.status === 401) {
+        const refreshRes = await fetch('/api/auth/refresh', {
+          method: 'POST',
+          credentials: 'include',
+        });
+        if (refreshRes.ok) {
+          res = await fetch(url, { credentials: 'include' });
+        } else {
+          window.location.assign(loginHref());
+          return;
+        }
+      }
+
+      if (res.status === 401) {
+        window.location.assign(loginHref());
+        return;
+      }
+
+      if (!res.ok) {
+        throw new Error('Could not download e-ticket PDF.');
+      }
+
+      const disposition = res.headers.get('content-disposition') || '';
+      const match = disposition.match(/filename="?([^"]+)"?/i);
+      const filename = match?.[1] || `e-ticket-${bookingId}.pdf`;
+
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Could not download e-ticket PDF.',
+      );
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const handleCancel = async () => {
     if (!initialPreview?.canCancel) return;
@@ -105,15 +160,14 @@ export function BookingActionsClient({
 
         {bookingType === 'flight' &&
           (status === 'CONFIRMED' || status === 'COMPLETED') && (
-            <a
-              href={`/api/flight-bookings/${bookingId}/e-ticket`}
-              download
+            <Button
+              variant="primary"
+              loading={downloading}
+              onClick={handleDownloadETicket}
             >
-              <Button variant="primary">
-                <Download className="h-4 w-4" />
-                <span>Download E-Ticket (PDF)</span>
-              </Button>
-            </a>
+              <Download className="h-4 w-4" />
+              <span>Download E-Ticket (PDF)</span>
+            </Button>
           )}
 
         {bookingType === 'flight' && status === 'CONFIRMED' && (
@@ -144,7 +198,7 @@ export function BookingActionsClient({
 
           {initialPreview.canCancel ? (
             <>
-              <div className="rounded-lg border border-border bg-surface-muted/60 p-3.5 text-sm space-y-1">
+              <div className="space-y-1 rounded-lg border border-border bg-surface-muted/60 p-3.5 text-sm">
                 <p className="font-medium text-foreground">
                   Refund Preview ({initialPreview.refundPercentage}% tier)
                 </p>
@@ -171,7 +225,10 @@ export function BookingActionsClient({
                 )}
               </div>
 
-              <FormField label="Cancellation Reason (optional)" htmlFor="cancel-reason">
+              <FormField
+                label="Cancellation Reason (optional)"
+                htmlFor="cancel-reason"
+              >
                 <TextArea
                   id="cancel-reason"
                   rows={2}
