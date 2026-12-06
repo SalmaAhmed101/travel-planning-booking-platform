@@ -171,9 +171,14 @@ export function BookingActionsClient({
           )}
 
         {bookingType === 'flight' && status === 'CONFIRMED' && (
-          <Link href={ROUTES.seatSelection(bookingId)}>
-            <Button variant="secondary">Select Seat</Button>
-          </Link>
+          <>
+            <Link href={ROUTES.flightBookingChange(bookingId)}>
+              <Button variant="secondary">Change Flight / Date</Button>
+            </Link>
+            <Link href={ROUTES.seatSelection(bookingId)}>
+              <Button variant="secondary">Select Seat</Button>
+            </Link>
+          </>
         )}
 
         {bookingType === 'hotel' && status === 'COMPLETED' && (
