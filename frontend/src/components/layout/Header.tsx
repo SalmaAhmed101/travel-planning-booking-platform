@@ -1,3 +1,4 @@
+// Owner: M1 (Req: GEN-14, GEN-15)
 'use client';
 
 import React, { useState } from 'react';
@@ -6,18 +7,13 @@ import { usePathname } from 'next/navigation';
 import { Compass, Menu, X } from 'lucide-react';
 import clsx from 'clsx';
 import { MENUS, ROUTES } from '@/lib/nav';
-import { SessionUser } from '@/lib/types';
 import { useSession } from '@/lib/use-session';
 import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { UserMenu } from '@/features/accounts/UserMenu';
 
-export function Header({
-  initialUser,
-}: {
-  initialUser?: SessionUser | null;
-}) {
+export function Header() {
   const pathname = usePathname();
-  const { user } = useSession(initialUser);
+  const { user } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const roleKey = user?.role ?? 'GUEST';
