@@ -31,3 +31,25 @@ while keeping the shared method signature unchanged for Members 3 and 4.
 ================================================================================
 ==============================   MILESTONE 2   =================================
 ================================================================================
+================================================
+Date: 2026-12-05
+Student: Engy Mohamed Taher
+Tool: Gemini
+Related Requirement: GEN-02, PAY-04, PAY-01, PAY-02, PAY-03, GEN-11, FLT-08, FLT-09, HTL-09, HTL-10, FLT-23, HTL-17, FLT-25, HTL-20, FLT-26, HTL-21
+Prompt:
+Provided the Milestone 2 team split PDF and live develop repository link, and asked for Member 5's complete Milestone 2 implementation: backend refund-preview endpoints, shared setFieldErrors and Money utilities, checkout with Stripe Payment Element and 10-min countdown, confirmation page, My Bookings list, flight/hotel booking details with refund preview and cancellation, and airline/hotel moderator policy editors.
+
+How the output was used:
+Reviewed every generated file against Appendix A frozen interfaces, Next.js 16 App Router rendering requirements (Dynamic SSR + Client Components), and CODEOWNERS folder boundaries. Added the backend refund-preview and policy GET endpoints, implemented the shared kit files and all 7 frontend pages, verified linting and production builds (npm run lint && npm run build), and tested the full Stripe payment, webhook confirmation, e-ticket download, and cancellation/refund flows end-to-end.
+================================================
+================================================
+Date: 2026-12-06
+Student: Engy Mohamed Taher
+Tool: Gemini
+Related Requirement: BON-01, FLT-27
+Prompt:
+Asked for the complete backend and frontend implementation of Member 5's two Milestone 2 bonus features: BON-01 (Admin bookings and revenue analytics API and /admin/analytics page) and FLT-27 (Change Flight / Date with fare difference via Stripe or lower-fare refund on /bookings/flights/[id]/change).
+
+How the output was used:
+Implemented backend analytics endpoints inside backend/src/analytics/, added the flight change preview and execution service/controller in new files under backend/src/bookings/, built /admin/analytics and /bookings/flights/[id]/change in Next.js, verified linting and builds, and tested both flows end-to-end.
+================================================
