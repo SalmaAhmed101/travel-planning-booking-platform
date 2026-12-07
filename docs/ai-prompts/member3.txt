@@ -3590,3 +3590,275 @@ pagination, cross-airline denial, empty and historical states, and the
 CSV filename, content type and exact bytes. Verified the retryable error
 and protection against repeated clicks. Checked 375, 768 and 1280 px.
 ================================================
+
+Date: 2026-12-08
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-01 admin airline creation
+Prompt:
+do pr at the end of the last prompt pls put all screenshots in the same evidence folder\
+\
+next prompt\
+\
+\\# Milestone 2 — Member 3: Admin Airline Creation\\\
+\\## FLT-01 — \\\`/admin/airlines/new\\\`\\\
+\\\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, UI/UX Engineer, and Frontend Integration Specialist.\\\
+\\\
+Implement Member 3's final mandatory frontend page:\\\
+\\\
+\\\*\\\*Admin Airline Creation — \\\`/admin/airlines/new\\\`\\\*\\\*\\\
+\\\
+Requirement:\\\
+\\- FLT-01: Allow administrators to create airline profiles.\\\
+\\\
+Follow the official Milestone 2 Team Split, existing frontend architecture, and established backend API contracts.\\\
+\\\
+\\## CRITICAL — STRICT FRONTEND ONLY\\\
+\\\
+All backend endpoints have already been implemented by the team.\\\
+\\\
+You may inspect backend source files and Swagger documentation in read-only mode to understand the actual API contract.\\\
+\\\
+You MUST NOT:\\\
+\\- Create or modify backend endpoints.\\\
+\\- Modify controllers, services, DTOs, schemas, or database logic.\\\
+\\- Modify backend configuration.\\\
+\\- Modify any file inside \\\`backend/\\\`.\\\
+\\\
+If an existing API is missing or incompatible, report the exact issue. Do not implement a backend workaround.\\\
+\\\
+All implementation changes must remain within Member 3's authorized frontend folders.\\\
+\\\
+\\## 1. Inspect existing implementation\\\
+\\\
+Before coding:\\\
+\\\
+1\\. Inspect the existing admin layout and navigation.\\\
+2\\. Inspect the completed moderator airline profile page.\\\
+3\\. Inspect the actual \\\`POST /api/airlines\\\` request and response contract.\\\
+4\\. Inspect the existing CreateAirlineDto and AirlineResponseDto in read-only mode.\\\
+5\\. Inspect Member 7's shared ImageUploader component and its frozen interface.\\\
+6\\. Inspect existing react-hook-form and Zod conventions.\\\
+7\\. Inspect \\\`apiFetch()\\\`, \\\`serverFetch()\\\`, authentication utilities, and notification components.\\\
+8\\. Inspect how successful admin form submissions navigate to their next destination.\\\
+\\\
+Reuse existing components and conventions.\\\
+\\\
+Do not repeat a full repository audit.\\\
+\\\
+\\## 2. Implement the admin page\\\
+\\\
+Create or complete:\\\
+\\\
+\\\`frontend/src/app/admin/airlines/new/page.tsx\\\`\\\
+\\\
+Use Dynamic SSR with a client-side interactive form.\\\
+\\\
+The page should contain:\\\
+\\\
+\\### Airline name\\\
+\\- Required.\\\
+\\- Trim surrounding whitespace.\\\
+\\- Follow actual backend validation.\\\
+\\\
+\\### Airline code\\\
+\\- Required.\\\
+\\- Follow actual backend validation.\\\
+\\- Do not invent additional format or uniqueness restrictions.\\\
+\\\
+\\### Airline logo\\\
+\\- Optional.\\\
+\\- Use the shared ImageUploader.\\\
+\\- Allow one JPG or PNG image.\\\
+\\- Maximum file size: 5 MB.\\\
+\\\
+Do not add fields that are not part of the actual creation contract.\\\
+\\\
+\\## 3. ImageUploader integration\\\
+\\\
+Use Member 7's existing shared \\\`ImageUploader\\\`.\\\
+\\\
+Requirements:\\\
+\\\
+\\- Maximum one image.\\\
+\\- JPG and PNG only.\\\
+\\- Maximum 5 MB.\\\
+\\- Preview where supported.\\\
+\\- Clear validation errors.\\\
+\\- Optional upload.\\\
+\\\
+Do not recreate or modify ImageUploader.\\\
+\\\
+Use the actual multipart/form-data contract.\\\
+\\\
+Do not manually invent upload field names or content types.\\\
+\\\
+If the shared component cannot support the existing backend contract, report the exact incompatibility instead of modifying another member's code.\\\
+\\\
+\\## 4. Admin authentication and authorization\\\
+\\\
+Only authenticated administrators may access this page.\\\
+\\\
+Use the existing authentication and authorization infrastructure.\\\
+\\\
+Requirements:\\\
+\\\
+\\- Use the existing role-checking utilities.\\\
+\\- Handle unauthenticated users.\\\
+\\- Handle users with incorrect roles.\\\
+\\- Handle suspended accounts.\\\
+\\- Do not duplicate backend authorization logic.\\\
+\\- Do not store authentication tokens in localStorage or sessionStorage.\\\
+\\\
+Never trust a client-side role check as the only authorization mechanism.\\\
+\\\
+\\## 5. Creation workflow\\\
+\\\
+When the administrator clicks Create Airline:\\\
+\\\
+1\\. Validate required fields.\\\
+2\\. Validate the optional logo.\\\
+3\\. Prevent duplicate submissions.\\\
+4\\. Submit using the existing \\\`POST /api/airlines\\\` endpoint.\\\
+5\\. Handle the actual response.\\\
+6\\. Show success feedback only after confirmed creation.\\\
+7\\. Display the newly created airline information.\\\
+8\\. Navigate to the appropriate existing admin or airline-management page if that route exists.\\\
+\\\
+If the project has no agreed post-creation destination, show a success state with the created airline ID and do not invent a destination route.\\\
+\\\
+Handle backend errors accurately.\\\
+\\\
+If creation fails, preserve the entered information so the administrator can correct it and retry.\\\
+\\\
+\\## 6. UI/UX requirements\\\
+\\\
+Use the team's existing Tailwind theme and shared components.\\\
+\\\
+Create a clean, professional admin form.\\\
+\\\
+Include:\\\
+\\\
+\\- Page title and description.\\\
+\\- Airline name input.\\\
+\\- Airline code input.\\\
+\\- Optional logo uploader.\\\
+\\- Create Airline button.\\\
+\\- Cancel/back action using existing navigation conventions.\\\
+\\- Loading state.\\\
+\\- Success notification.\\\
+\\- Field-level validation errors.\\\
+\\- General API error state.\\\
+\\- Responsive layouts at 375px, 768px, and 1280px.\\\
+\\\
+Do not introduce new dependencies.\\\
+\\\
+Do not modify global styling or shared layouts.\\\
+\\\
+\\## 7. Testing and verification\\\
+\\\
+Test:\\\
+\\\
+1\\. Admin can access the page.\\\
+2\\. Non-admin users are denied.\\\
+3\\. Missing airline name is rejected.\\\
+4\\. Missing airline code is rejected.\\\
+5\\. Valid airline creation without a logo.\\\
+6\\. Valid airline creation with JPG.\\\
+7\\. Valid airline creation with PNG.\\\
+8\\. Files larger than 5 MB are rejected.\\\
+9\\. Unsupported formats are rejected.\\\
+10\\. Duplicate submission prevention.\\\
+11\\. Backend validation errors display correctly.\\\
+12\\. API failures preserve form information.\\\
+13\\. Successful creation displays the returned airline information.\\\
+14\\. Unauthorized access handling.\\\
+15\\. Responsive behavior.\\\
+\\\
+Run:\\\
+\\\
+\\- TypeScript checks.\\\
+\\- Configured lint.\\\
+\\- Relevant frontend tests.\\\
+\\- Production build.\\\
+\\- \\\`git diff --check\\\`.\\\
+\\\
+Verify the actual frontend against the running backend using a real development administrator account.\\\
+\\\
+Use legitimate test data.\\\
+\\\
+Do not claim successful API integration based only on mocks.\\\
+\\\
+\\## 8. Ownership restrictions\\\
+\\\
+Only modify:\\\
+\\\
+\\- \\\`frontend/src/app/admin/airlines/new/\\\`\\\
+\\- \\\`frontend/src/features/flights/\\\` if genuinely required.\\\
+\\- Required Member 3 AI prompt-log entry.\\\
+\\\
+Do not modify backend files, Member 7's ImageUploader, shared infrastructure, global styles, or another member's folders.\\\
+\\\
+Follow the team's Git and PR conventions.\\\
+\\\
+\\## 9. Screenshot Guide & Browser Verification\\\
+\\\
+After implementation, provide a beginner-friendly screenshot guide for my university submission.\\\
+\\\
+Include:\\\
+\\\
+1\\. Exact local URL, including port and complete route.\\\
+2\\. Required administrator account and role.\\\
+3\\. Exact login and navigation steps.\\\
+4\\. How to open the airline creation form.\\\
+5\\. What fictional test information to enter.\\\
+6\\. How to test creation without a logo.\\\
+7\\. How to test creation with a logo.\\\
+8\\. What the successful response should display.\\\
+9\\. Which validation and authorization screenshots are useful.\\\
+10\\. The exact screenshots I should capture and their recommended order.\\\
+\\\
+Provide a numbered checklist titled \\\*\\\*Screenshots to Submit\\\*\\\*.\\\
+\\\
+Do not invent credentials or URLs.\\\
+\\\
+Clearly distinguish verified functionality from blocked or untested scenarios.\\\
+\\\
+\\## 10. Final report\\\
+\\\
+Provide:\\\
+\\\
+1\\. Files created and modified.\\\
+2\\. Form functionality.\\\
+3\\. ImageUploader integration.\\\
+4\\. Actual API request and response.\\\
+5\\. Authentication and authorization behavior.\\\
+6\\. Tests actually executed.\\\
+7\\. TypeScript, lint, and build results.\\\
+8\\. Actual browser verification.\\\
+9\\. Screenshot guide.\\\
+10\\. Remaining integration blockers.\\\
+11\\. Suggested PR title.\\\
+\\\
+Do not claim tests passed unless actually executed.\\\
+\\\
+Do not modify backend code.\\\
+\\\
+Do not begin another feature.\\\
+\\\
+\\\*\\\*Implement and verify \\\`/admin/airlines/new\\\`, then stop.\\\*\\\*
+
+
+How the output was used:
+Implemented the administrator-only airline creation page using the existing
+POST endpoint, required name and code, and the shared ImageUploader for a
+single optional JPG or PNG. The form sends JSON without a file or multipart
+with the original file. It displays the confirmed airline ID and keeps the
+form values on a failed request. Passed 67 focused and regression tests,
+TypeScript, the production build, and scoped lint. In Edge against real
+NestJS and isolated Atlas, verified 201 responses without a logo and with
+JPG and PNG, both served files, role and suspended-account denial, required
+fields, upload validation, duplicate-click protection, and failed-save
+recovery. Checked 375, 768, and 1280 px. Captures share the evidence folder.
+================================================
