@@ -6,13 +6,16 @@ import { loginHref } from '@/lib/auth-redirect';
 import { setFieldErrors } from '@/lib/forms';
 import { ROUTES } from '@/lib/nav';
 
-export function useFlightSetupFailure<T extends FieldValues>(form: UseFormReturn<T>) {
+export function useFlightSetupFailure<T extends FieldValues>(
+  form: UseFormReturn<T>,
+  returnPath: string = ROUTES.moderatorAirlineFlightsNew,
+) {
   const router = useRouter();
   const toast = useToast();
 
   return (error: unknown, fallback: string, field?: FieldPath<T>) => {
     if (error instanceof ApiError && error.status === 401) {
-      router.replace(loginHref(ROUTES.moderatorAirlineFlightsNew));
+      router.replace(loginHref(returnPath));
       return;
     }
     if (error instanceof ApiError && error.status === 403) {
