@@ -27,6 +27,7 @@ const airline = {
   id: '6517565a201e4947dc8fa164',
   name: 'Demo airline',
   code: 'DA',
+  logoUrl: null,
   isActive: true,
 };
 const assignment = { providerType: 'airline', providerId: airline.id };

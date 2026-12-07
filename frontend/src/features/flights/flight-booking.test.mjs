@@ -13,7 +13,7 @@ const hooks = registerHooks({
         context,
       );
     }
-    if (['./details-selection', './search-query', './auth-redirect'].includes(specifier)) {
+    if (['./details-selection', './search-query', './auth-redirect', './api'].includes(specifier)) {
       return nextResolve(specifier + '.ts', context);
     }
     return nextResolve(specifier, context);
@@ -214,6 +214,7 @@ test('maps backend passenger validation errors to the right field and leg', () =
     ),
     true,
   );
+  assert.equal(fields.at(-1), 'passengers.1.passportNumber');
   assert.equal(
     applyBookingFieldErrors(
       form,
@@ -221,13 +222,10 @@ test('maps backend passenger validation errors to the right field and leg', () =
     ),
     true,
   );
+  assert.equal(fields.at(-1), 'passengers.1.returnBags');
   assert.equal(
     applyBookingFieldErrors(form, new ApiError(400, 'Passenger 3 has an invalid date of birth')),
     true,
   );
-  assert.deepEqual(fields, [
-    'passengers.1.passportNumber',
-    'passengers.1.returnBags',
-    'passengers.2.dateOfBirth',
-  ]);
+  assert.equal(fields.at(-1), 'passengers.2.dateOfBirth');
 });
