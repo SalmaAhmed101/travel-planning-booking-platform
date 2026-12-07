@@ -1,6 +1,7 @@
 'use client';
 
-import { AlertTriangle, Pencil, Plus } from 'lucide-react';
+import { AlertTriangle, Pencil, Plus, Users } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Badge } from '@/components/ui/Badge';
@@ -256,6 +257,13 @@ export function FlightManagement({
             {flightStatusLabel[flight.status]}
           </Badge>
         </header>
+        <Link
+          href={ROUTES.moderatorAirlineFlightBookings(flight.id)}
+          prefetch={false}
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border bg-surface px-3 text-sm font-medium text-primary hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary"
+        >
+          <Users size={16} aria-hidden="true" /> View bookings
+        </Link>
         <dl className="grid gap-4 text-sm sm:grid-cols-2">
           {(['departure', 'arrival'] as const).map((leg) => {
             const airport = flight[`${leg}Airport`];
