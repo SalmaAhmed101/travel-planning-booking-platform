@@ -11,7 +11,13 @@ export async function loadAirports() {
     }
     return {
       airports: airports
-        .map(({ iata_code, name, country_code }) => ({ iata_code, name, country_code }))
+        .map(({ _id, iata_code, name, country_code, time_zone }) => ({
+          _id,
+          iata_code,
+          name,
+          country_code,
+          time_zone,
+        }))
         .sort((left, right) => left.iata_code.localeCompare(right.iata_code)),
     };
   } catch {

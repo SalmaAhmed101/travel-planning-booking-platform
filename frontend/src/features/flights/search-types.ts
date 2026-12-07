@@ -3,9 +3,11 @@ import type { CABINS } from './search-query';
 export type CabinClass = keyof typeof CABINS;
 
 export interface ReferenceAirport {
+  _id: string;
   iata_code: string;
   name: string;
   country_code: string;
+  time_zone: string;
 }
 
 export interface FlightAirport {
