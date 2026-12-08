@@ -232,3 +232,45 @@ current password, a successful change (old password rejected, new one works),
 and the forced flow after an admin reset with and without ?next=, in the
 browser.
 ================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-10, ACC-11, ACC-06
+Prompt:
+Implement my Member 2 Next.js proxy.ts (Next 16's renamed middleware) so a
+guest who opens a restricted page (/account, /bookings, /checkout, /admin,
+/moderator ...) is redirected to /login?next=<that page and its query> before
+the page renders. Also keep signed-in users signed in when the 15-minute
+access cookie expires: the refresh cookie is httpOnly and only sent to
+/api/auth, so restore the session with POST /api/auth/refresh from the login
+page (then continue to ?next=) and from the header when a public page loads,
+only for browsers that had a session (guests must not call refresh), one
+refresh at a time because the backend rotates the token, and show the
+backend's "session expired after 30 minutes of inactivity" message.
+How the output was used:
+Used proxy.ts, the session-refresh helper (session hint, single in-flight
+silent refresh) and the changes to LoginForm, UserMenu and the deactivate
+card. Tested with a 20-second access token: guest redirects with the query
+kept, guests never calling refresh, coming back after signing in, an expired
+cookie on a protected page, on a public page and during a save, signing out,
+the 30-minute inactivity message, and a traveller opening /admin going to
+/forbidden, in the browser.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: GEN-03, ACC-12
+Prompt:
+Replace the Day-0 confirm stub (window.confirm) in components/ui/confirm.tsx
+with a real accessible confirmation dialog for the whole team, keeping the
+same useConfirm() API: { title, message, confirmLabel, danger } returning a
+Promise<boolean>. It needs role="alertdialog", focus on Cancel for dangerous
+actions, Tab kept inside the dialog, Escape and clicking outside cancel,
+focus returning to the button afterwards, the page not scrolling behind it,
+and a layout that works on mobile.
+How the output was used:
+Used the new ConfirmProvider and dialog unchanged in the API, so the
+teammates' booking cancellation and flight change confirmations keep working.
+Tested Cancel, Escape, clicking outside, Tab wrapping, focus return,
+confirming (account deactivated) and the mobile layout in the browser.
+================================================
