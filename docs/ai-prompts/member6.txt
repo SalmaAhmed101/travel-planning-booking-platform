@@ -126,3 +126,12 @@ never in public view or clones.
 ================================================================================
 ==============================   MILESTONE 2   =================================
 ================================================================================
+================================================
+Date: 2026-12-08
+Student: Nourine Rasmy (Member 6)
+Tool: Claude
+Related Requirement: ITN-01, ITN-03, ITN-05, ITN-07, ITN-08, ITN-09, ITN-10, ITN-12, ITN-14, ITN-16, ITN-18, ITN-20, ITN-21, ITN-25, ITN-26, GEN-15
+Prompt: I am Member 6 (Itineraries & Budgets) on Milestone 2. Using the project description and the team split (Appendix A frozen kit interfaces), help me plan and implement the Next.js pages and components for my slice: itinerary list, create/edit form, editor (days, reorder, activities, images, budgets, transport, visibility), detail with budget summary and currency conversion, public search/detail/clone, hotel/flight search from an itinerary, home page and /dev/ui. Also provide implementation guidance, a step-by-step runbook, and PR descriptions.
+
+How the output was used: Used the generated code and implementation suggestions as a reference and starting point for my work in src/features/itineraries and src/app/{itineraries,explore,dev/ui,page.tsx}. I integrated the features into the existing project structure, reviewed and adapted the implementation to match the team's interfaces, and verified backend field names and request bodies against Swagger, updating features/itineraries/contract.ts where needed. I ran TypeScript checks, linting, and builds, tested the pages in the browser at 375, 768, and 1280 px, and reviewed the implementation to understand how its parts work and be able to explain my contributions. I also used the runbook as a reference when managing branches, commits, and PR descriptions.
+===============
