@@ -384,7 +384,7 @@ export class AdminService {
       });
     }
 
-    return this.bookingsService.findForAdmin({
+    const result = await this.bookingsService.findForAdmin({
       type: query.type,
       status: query.status,
       from,
@@ -392,6 +392,29 @@ export class AdminService {
       page: query.page ?? 1,
       pageSize: APP_CONSTANTS.PAGE_SIZE,
     });
+
+    // who booked each one (name and email only), for the admin table
+    const userIds = [
+      ...new Set(
+        (result.items as AdminBookingSource[])
+          .map((b) => (b.userId ? String(b.userId) : null))
+          .filter((id): id is string => !!id && Types.ObjectId.isValid(id)),
+      ),
+    ];
+    const users = userIds.length
+      ? await this.userModel
+          .find({ _id: { $in: userIds.map((id) => new Types.ObjectId(id)) } })
+          .select('fullName email')
+          .lean<{ _id: Types.ObjectId; fullName: string; email: string }[]>()
+      : [];
+    const byId = new Map(users.map((u) => [String(u._id), u]));
+
+    return {
+      ...result,
+      items: (result.items as AdminBookingSource[]).map((b) =>
+        toAdminBookingRow(b, byId.get(String(b.userId)) ?? null),
+      ),
+    };
   }
 
   // ------------------------------------------------------------- helpers
@@ -490,5 +513,72 @@ function toProviderRow(type: ProviderType, d: ProviderRecord) {
     city: type === ProviderType.HOTEL ? (d.city_id ?? null) : null,
     countryCode: type === ProviderType.HOTEL ? (d.country_code ?? null) : null,
     starClass: type === ProviderType.HOTEL ? (d.starClass ?? null) : null,
+  };
+}
+
+// Fields read from flight and hotel bookings (owned by Member 5) for ACC-17
+interface AdminBookingSource {
+  _id: Types.ObjectId;
+  bookingType: 'FLIGHT' | 'HOTEL';
+  bookingReference?: string | null;
+  status: string;
+  userId?: Types.ObjectId | null;
+  totalAmount?: number;
+  currency?: string;
+  createdAt?: Date;
+  airlineName?: string;
+  flightNumber?: string;
+  departureAirport?: string;
+  arrivalAirport?: string;
+  departureTime?: Date;
+  departureTimeZone?: string;
+  tripType?: string;
+  cabinClass?: string;
+  passengers?: unknown[];
+  hotelName?: string;
+  checkIn?: string;
+  checkOut?: string;
+  nights?: number;
+  rooms?: unknown[];
+}
+
+// Read-only summary for the admin: no passenger documents or payment details
+function toAdminBookingRow(
+  b: AdminBookingSource,
+  user: { _id: Types.ObjectId; fullName: string; email: string } | null,
+) {
+  const flight = b.bookingType === 'FLIGHT';
+  return {
+    id: String(b._id),
+    bookingType: b.bookingType,
+    reference: b.bookingReference ?? null,
+    status: b.status,
+    totalAmount: b.totalAmount ?? 0,
+    currency: b.currency ?? null,
+    createdAt: b.createdAt ?? null,
+    user: user
+      ? { id: String(user._id), fullName: user.fullName, email: user.email }
+      : null,
+    provider: (flight ? b.airlineName : b.hotelName) ?? null,
+    flight: flight
+      ? {
+          flightNumber: b.flightNumber ?? null,
+          from: b.departureAirport ?? null,
+          to: b.arrivalAirport ?? null,
+          departureTime: b.departureTime ?? null,
+          departureTimeZone: b.departureTimeZone ?? null,
+          tripType: b.tripType ?? null,
+          cabinClass: b.cabinClass ?? null,
+          passengers: b.passengers?.length ?? 0,
+        }
+      : null,
+    hotel: flight
+      ? null
+      : {
+          checkIn: b.checkIn ?? null,
+          checkOut: b.checkOut ?? null,
+          nights: b.nights ?? null,
+          rooms: b.rooms?.length ?? 0,
+        },
   };
 }
