@@ -9,6 +9,7 @@ import { useSession } from '@/lib/use-session';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useConfirm } from '@/components/ui/confirm';
+import { forgetSession } from './session-refresh';
 
 // ACC-12: registered users only; the backend blocks it while confirmed bookings are upcoming.
 export function DeactivateAccountCard() {
@@ -32,6 +33,7 @@ export function DeactivateAccountCard() {
     setBusy(true);
     try {
       await apiFetch('/api/users/me', { method: 'DELETE' });
+      forgetSession();
       await refresh(); // the backend already cleared the session cookies
       router.replace('/login?deactivated=1');
       router.refresh();
