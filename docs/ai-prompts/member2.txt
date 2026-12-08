@@ -322,3 +322,51 @@ generated one (shown once, "Must change password" badge, the user is sent to
 the forced change at sign-in) and checking the audit log entry does not
 contain the password, in the browser.
 ================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, ACC-13
+Prompt:
+Add a read-only endpoint to my Member 2 NestJS admin module:
+GET /api/admin/providers?type=hotel|airline&status=active|inactive&search=&page=
+(admin only, 10 per page like the other admin lists) returning hotels and
+airlines with id, type, name, status, airline code or hotel city, country
+and stars, and how many moderators are linked to each. With no type it must
+list both, sorted together by name, with correct paging. Validate the query
+with a DTO (bad type/status gives 400), count missing isActive as active,
+register the Hotel and Airline models in AdminModule the same way other
+modules do, and document it in Swagger. Do not change the hotels or airlines
+modules owned by other members.
+How the output was used:
+Used the AdminProvidersQueryDto, listProviders in AdminService and the new
+route in AdminController. Tested both types sorted together over two pages,
+each filter, search, bad values (400), a traveller (403), a guest (401) and
+the moderator count after creating a moderator, through the API and the
+admin pages.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, ACC-13, GEN-03
+Prompt:
+Write the Next.js pages /admin/providers and /admin/moderators/new. The
+providers page is server-rendered with search, type and status filters in
+the URL, a paginated table (name with city/stars or airline code, type,
+status, number of moderators) and row actions: Deactivate/Reactivate with
+the shared confirm dialog explaining that confirmed bookings stay valid and
+people are notified, and an "Add moderator" link that pre-fills the form. The
+new-moderator form chooses hotel or airline moderator, picks one active
+provider from a search-as-you-type list, takes name, email and a generated
+temporary password that passes the rule, calls POST /api/admin/moderators,
+shows "email already registered" under the email field, and afterwards shows
+the temporary password once with Copy.
+How the output was used:
+Used the providers page, ProviderRowActions, ProviderPicker, NewModeratorForm,
+the moderators/new page and the admin-providers helpers with node:test unit
+tests. Tested the table and filters, deactivating and reactivating a hotel
+(audit log written), the pre-filled form from a row, empty-form errors, only
+active airlines listed, search in the picker, creating an airline moderator
+who then has to change the password and lands on /moderator/airline, a
+duplicate email, a traveller being blocked and the mobile layout, in the
+browser.
+================================================
