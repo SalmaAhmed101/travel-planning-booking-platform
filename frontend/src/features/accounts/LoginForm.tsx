@@ -47,6 +47,7 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const next = searchParams.get('next');
   const justRegistered = searchParams.get('registered') === '1';
+  const deactivated = searchParams.get('deactivated') === '1';
   const { refresh } = useSession();
   const [submitting, setSubmitting] = useState(false);
 
@@ -101,6 +102,12 @@ export function LoginForm() {
       {justRegistered && (
         <p className="mt-4 rounded-lg border border-success/20 bg-success/10 px-3 py-2 text-sm text-success">
           Your account was created. Please sign in.
+        </p>
+      )}
+
+      {deactivated && (
+        <p className="mt-4 rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-foreground">
+          Your account has been deactivated and you have been signed out.
         </p>
       )}
 
