@@ -35,6 +35,7 @@ import { AdminResetPasswordDto } from './dto/reset-password.dto';
 import { AdminAccountsQueryDto } from './dto/admin-accounts-query.dto';
 import { SuspendAccountDto } from './dto/suspend-account.dto';
 import { AdminBookingsQueryDto } from './dto/admin-bookings-query.dto';
+import { AdminProvidersQueryDto } from './dto/admin-providers-query.dto';
 
 @ApiTags('Administration')
 @ApiCookieAuth()
@@ -129,6 +130,19 @@ export class AdminController {
     @Body() dto: AdminResetPasswordDto,
   ) {
     return this.adminService.resetPassword(admin, id, dto.temporaryPassword);
+  }
+
+  @Get('providers')
+  @ApiOperation({
+    summary:
+      'List hotels and airlines with their status and number of moderators: filter by type and status, search by name, 10 per page (ACC-15, ACC-13)',
+  })
+  @ApiOkResponse({
+    description: '{ items, page, pageSize, total, totalPages }',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid filter values' })
+  listProviders(@Query() query: AdminProvidersQueryDto) {
+    return this.adminService.listProviders(query);
   }
 
   @Patch('providers/:type/:id/deactivate')
