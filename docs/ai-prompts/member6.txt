@@ -146,3 +146,14 @@ Prompt: Review the itinerary editor's API integration against the actual Swagger
 How the output was used: Used the feedback to identify and correct mismatches between the frontend API contracts and backend response structures in contract.ts. Implemented and tested the relevant itinerary operations, including adding, editing, deleting, and reordering days, activities, budgets, and transport costs. Reviewed the resulting implementation to verify that it matched the API and understood the changes made.
 
 ================================================
+================================================
+Date: 2026-12-09
+Student: Nourine Rasmy (Member 6)
+Tool: Claude
+Related Requirement: ITN-09, ITN-14, ITN-18
+
+Prompt: Help troubleshoot the integration of the itinerary detail page with the backend budget-summary endpoint, including city groups, category totals, days, exchange rates, completion status, and warnings.
+
+How the output was used: Used the Swagger response as a reference to map the budget-summary fields in contract.ts and connect them to the itinerary detail page. Implemented the city group and budget summary displays, then tested the displayed totals and currency switching in the browser to verify that the data was handled correctly.
+
+================================================
