@@ -274,3 +274,51 @@ teammates' booking cancellation and flight change confirmations keep working.
 Tested Cancel, Escape, clicking outside, Tab wrapping, focus return,
 confirming (account deactivated) and the mobile layout in the browser.
 ================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-04, ACC-14
+Prompt:
+Write the Next.js admin home page /admin (the ADMIN role's landing page) for
+my Member 2 part: server-rendered, admin only, with cards linking to every
+admin page (accounts, new moderator, providers, new airline, new hotel,
+bookings, analytics, reports, content, audit logs) grouped by area, and three
+small counts (accounts, moderators, suspended) taken from
+GET /api/admin/accounts totals, still working if the counts fail. Then write
+/admin/accounts: a server-rendered paginated table (10 per page) of name,
+email, role, status, registration date and last sign-in, searchable by name
+or email and filterable by role and status. The filters must live in the URL
+(plain GET form, no JavaScript needed), unknown values in the URL must be
+ignored, and previous/next links must keep the filters.
+How the output was used:
+Used the /admin page, the /admin/accounts page with its loading state, the
+AdminPager component and the admin-accounts helpers (filter parsing, query
+building, allowed actions, temporary password generator) with node:test unit
+tests. Tested the admin landing on /admin, the cards, 10 rows per page and the
+next page, search, role and status filters, bad values in the URL, the empty
+state, a traveller and a guest being blocked, and the mobile layout in the
+browser.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, ACC-16, ACC-07a, GEN-03
+Prompt:
+Add the row actions for /admin/accounts as a client component: Suspend opens
+a modal with an optional reason (PATCH /api/admin/accounts/:id/suspend),
+Reactivate asks for confirmation with the shared useConfirm dialog
+(PATCH .../reactivate), and Reset password opens a modal that pre-fills a
+generated temporary password that always passes the password rule, lets the
+admin show/hide, regenerate or type one, calls
+POST /api/admin/users/:id/reset-password and then shows the password once
+with a Copy button. Admin accounts get no actions and deactivated accounts
+cannot be suspended or reset, matching the backend rules; backend messages
+are shown on errors and the table refreshes after each action.
+How the output was used:
+Used AccountRowActions with the suspend and reset-password modals. Tested
+suspending with a reason (the user then cannot sign in), reactivating (the
+user can sign in again), rejecting a weak temporary password, setting a
+generated one (shown once, "Must change password" badge, the user is sent to
+the forced change at sign-in) and checking the audit log entry does not
+contain the password, in the browser.
+================================================
