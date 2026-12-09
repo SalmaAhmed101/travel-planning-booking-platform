@@ -188,7 +188,8 @@ export class AdminController {
       'Read-only list of all flight and hotel bookings, filterable by type, status and dates (ACC-17)',
   })
   @ApiOkResponse({
-    description: 'Paginated bookings as returned by BookingsService.findForAdmin',
+    description:
+      '{ items, page, pageSize, total, totalPages }: reference, status, traveller (name, email), provider, flight or stay summary and amount; no passenger documents or payment details',
   })
   @ApiBadRequestResponse({ description: 'Invalid filter values' })
   listBookings(@Query() query: AdminBookingsQueryDto) {

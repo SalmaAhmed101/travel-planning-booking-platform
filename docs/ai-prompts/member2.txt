@@ -370,3 +370,48 @@ who then has to change the password and lands on /moderator/airline, a
 duplicate email, a traveller being blocked and the mobile layout, in the
 browser.
 ================================================
+Date: 2026-12-09
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-17
+Prompt:
+Make my Member 2 admin endpoint GET /api/admin/bookings return a safe,
+read-only summary instead of the raw booking documents from Member 5's
+BookingsService.findForAdmin: id, type, booking reference, status, total and
+currency, booking date, the traveller's name and email (looked up in one
+query), the airline or hotel name, and a short flight summary (route, flight
+number, departure time and its time zone, passengers count) or stay summary
+(check-in, check-out, nights, rooms count). No passport numbers or payment
+details. Keep the existing type, status and date filters and the "from after
+to" validation, and do not change the bookings module. Then write the
+server-rendered page /admin/bookings with those filters in the URL, a
+read-only table and paging.
+How the output was used:
+Used the mapping in AdminService.listBookings, the updated Swagger text, the
+/admin/bookings page with its loading state and the admin-bookings helpers
+with node:test unit tests. Tested the table (traveller, route, departure in
+the airport's time zone, amounts), page 2, type and status filters, a
+"from" date after the "to" date, bookings without a reference, the empty
+state, that no passport data reaches the page, a traveller being blocked and
+the mobile layout, in the browser.
+================================================
+Date: 2026-12-09
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: GEN-07
+Prompt:
+Write the server-rendered admin page /admin/audit-logs on top of the
+existing GET /api/admin/audit-logs (Member 1's audit module, which returns
+all entries newest first with the admin populated) without changing that
+module. Add search (admin, target id, provider name, reason), an action
+filter built from the actions present, a UTC date range, 10 entries per page
+with previous/next links that keep the filters, readable action labels with
+colours, and short details from the metadata without ids. Put the filtering
+in a pure helper so it can be unit-tested.
+How the output was used:
+Used the /admin/audit-logs page with its loading state and the admin-audit
+helpers (filterAuditLogs, labels, notes) with node:test unit tests. Tested
+newest first, the action filter, search by provider name, an empty date
+range, a page past the end, a new suspension appearing on top with its
+reason, a traveller being blocked and the mobile layout, in the browser.
+================================================
