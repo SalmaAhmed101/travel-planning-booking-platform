@@ -157,3 +157,14 @@ Prompt: Help troubleshoot the integration of the itinerary detail page with the 
 How the output was used: Used the Swagger response as a reference to map the budget-summary fields in contract.ts and connect them to the itinerary detail page. Implemented the city group and budget summary displays, then tested the displayed totals and currency switching in the browser to verify that the data was handled correctly.
 
 ================================================
+================================================
+Date: 2026-12-09  
+Student: Nourine Rasmy (Member 6)  
+Tool: Claude  
+Related Requirement: ITN-21
+
+**Prompt:** Help with the integration of public itinerary search, the ISR-based public detail page, and the clone functionality, using the backend's actual public itinerary and clone API responses.
+
+**How the output was used:** Used the API responses to guide the implementation and resolve integration issues. Tested public itinerary search, cloning, and guest redirection in the browser. Also reviewed the page structure and component separation to understand the use of ISR for the detail page and client components for interactive viewer actions.
+
+================================================

@@ -1,6 +1,6 @@
 'use client';
 /** ITN-01: create + edit (title max 100, multi-country, start date). */
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useRouter } from 'next/navigation';
@@ -49,7 +49,7 @@ export function ItineraryForm({
     }
   });
 
-  const titleLen = form.watch('title')?.length ?? 0;
+const titleLen = (useWatch({ control: form.control, name: 'title' }) ?? '').length;
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-4">

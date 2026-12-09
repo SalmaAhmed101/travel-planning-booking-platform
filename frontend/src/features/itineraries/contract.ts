@@ -9,7 +9,7 @@ import type {
   Person, TransportCost,
 } from './types';
 
-type R = Record<string, any>;
+type R = Record<string, unknown>;
 const obj = (v: unknown): R => (v && typeof v === 'object' ? (v as R) : {});
 const arr = (v: unknown): R[] => (Array.isArray(v) ? v : []);
 const str = (v: unknown, d = ''): string => (v == null ? d : String(v));

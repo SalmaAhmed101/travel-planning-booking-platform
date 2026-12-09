@@ -41,7 +41,7 @@ export function useFormSubmit<T extends FieldValues>(form: UseFormReturn<T>) {
       } catch (e) {
         const err = e as ApiError;
         if (statusOf(e) === 403) return router.push('/forbidden');
-        if (err?.details?.length) setFieldErrors(form as unknown as UseFormReturn<any>, err);
+        if (err?.details?.length) setFieldErrors(form as unknown as UseFormReturn<FieldValues>, err);
         toast.error(errMessage(e));
       }
     });
