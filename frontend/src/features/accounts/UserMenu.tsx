@@ -9,6 +9,15 @@ import { apiFetch } from '@/lib/api';
 import { loginHref } from '@/lib/auth-redirect';
 import { useSession } from '@/lib/use-session';
 import { useToast } from '@/components/ui/toast';
+import {
+  forgetSession,
+  hasSessionHint,
+  rememberSession,
+  silentRefresh,
+} from './session-refresh';
+
+// one silent refresh attempt per page load (ACC-06)
+let triedSilentRefresh = false;
 
 const ROLE_LABELS: Record<string, string> = {
   REGISTERED_USER: 'Traveller',
@@ -25,6 +34,23 @@ export function UserMenu() {
   const [open, setOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  // remember that this browser has a session, so it can be restored later
+  useEffect(() => {
+    if (user) rememberSession();
+  }, [user]);
+
+  // ACC-06: the access cookie expired but the session is still valid: restore it
+  useEffect(() => {
+    if (loading || user || triedSilentRefresh || !hasSessionHint()) return;
+    if (pathname === '/login' || pathname === '/register') return; // the login form does it
+    triedSilentRefresh = true;
+    void silentRefresh().then(async (result) => {
+      if (!result.ok) return;
+      await refresh();
+      router.refresh();
+    });
+  }, [loading, user, pathname, refresh, router]);
 
   // close on outside click and Escape
   useEffect(() => {
@@ -82,6 +108,7 @@ export function UserMenu() {
     } catch {
       // the cookies are cleared by the server even when the session already expired
     }
+    forgetSession();
     await refresh();
     setOpen(false);
     setLoggingOut(false);

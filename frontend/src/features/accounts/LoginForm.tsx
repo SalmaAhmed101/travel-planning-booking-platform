@@ -1,13 +1,13 @@
-// Owner: M2 (Req: ACC-04, ACC-05, ACC-10)
+// Owner: M2 (Req: ACC-04, ACC-05, ACC-06, ACC-10)
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Info } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
 import { setFieldErrors } from '@/lib/forms';
 import { useSession } from '@/lib/use-session';
@@ -16,7 +16,13 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { FormField } from '@/components/ui/FormField';
 import { Input } from '@/components/ui/Input';
+import { Skeleton } from '@/components/ui/feedback';
 import { postLoginDestination, withNext } from './redirect';
+import {
+  forgetSession,
+  silentRefresh,
+  useSessionHint,
+} from './session-refresh';
 
 const loginSchema = z.object({
   email: z
@@ -50,6 +56,42 @@ export function LoginForm() {
   const deactivated = searchParams.get('deactivated') === '1';
   const { refresh } = useSession();
   const [submitting, setSubmitting] = useState(false);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+
+  // ACC-06: a browser that had a session (expired access cookie) is signed back
+  // in silently and sent on to ?next=; guests skip this and see the form.
+  const hasSessionHint = useSessionHint();
+  useEffect(() => {
+    if (!hasSessionHint) return;
+    let cancelled = false;
+    void (async () => {
+      const result = await silentRefresh();
+      if (result.ok && !cancelled) {
+        try {
+          const me = await apiFetch<LoginResponse>('/api/auth/me');
+          await refresh();
+          router.replace(
+            postLoginDestination({
+              next,
+              homePath: me.homePath,
+              mustChangePassword: me.user.mustChangePassword,
+            }),
+          );
+          router.refresh();
+          return;
+        } catch {
+          forgetSession(); // could not load the user: show the form
+        }
+      }
+      // e.g. "Your session expired after 30 minutes of inactivity..."
+      // (not skipped when cancelled: a failed refresh itself clears the hint
+      // and re-runs this effect, and the message must still be shown)
+      setSessionNotice(result.ok ? null : (result.message ?? null));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [hasSessionHint, next, refresh, router]);
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -89,6 +131,22 @@ export function LoginForm() {
     }
   });
 
+  // while restoring a session (the hint disappears if it fails)
+  if (hasSessionHint) {
+    return (
+      <Card className="mx-auto w-full max-w-md" aria-busy="true">
+        <p className="mb-4 text-sm text-muted">Checking your session…</p>
+        <Skeleton lines={5} />
+      </Card>
+    );
+  }
+
+  const infoNotice =
+    sessionNotice ??
+    (next && !justRegistered && !deactivated
+      ? 'Please sign in to continue.'
+      : null);
+
   return (
     <Card className="mx-auto w-full max-w-md">
       <h1 className="text-2xl font-semibold tracking-tight text-foreground">
@@ -98,6 +156,16 @@ export function LoginForm() {
         Welcome back. Sign in to book trips, manage reservations and plan
         itineraries.
       </p>
+
+      {infoNotice && (
+        <p
+          role="status"
+          className="mt-4 flex items-start gap-2 rounded-lg border border-border bg-surface-muted px-3 py-2 text-sm text-foreground"
+        >
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
+          <span>{infoNotice}</span>
+        </p>
+      )}
 
       {justRegistered && (
         <p className="mt-4 rounded-lg border border-success/20 bg-success/10 px-3 py-2 text-sm text-success">
