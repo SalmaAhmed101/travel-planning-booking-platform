@@ -146,3 +146,89 @@ Swagger. The list is empty until Member 5 implements findForAdmin.
 ================================================================================
 ==============================   MILESTONE 2   =================================
 ================================================================================
+================================================
+Date: 2026-12-07
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-04, ACC-05, ACC-10, ACC-07a
+Prompt:
+Write the Next.js App Router page /login for my Member 2 part using the team's
+shared UI kit (Card, FormField, Input, Button), react-hook-form with zod and
+the shared apiFetch and useSession helpers. It must call POST /api/auth/login,
+show the backend's own messages for invalid credentials, the 5-attempt lockout
+(with the minutes left) and suspended or deactivated accounts, refresh the
+shared session so the header updates, and then go to the safe ?next= path or
+the role's homePath. An account with a temporary password must be sent to
+/change-password?forced=1 first. Reject open redirects such as //evil.com.
+How the output was used:
+Used the LoginForm component, the static /login page with metadata, and the
+safeNext, postLoginDestination and withNext helpers with their node:test
+unit tests. Tested empty fields, a wrong password, the lockout after five
+attempts, a suspended account, admin landing on /admin, ?next= with a query,
+//evil.com being ignored and the forced password change in the browser.
+================================================
+Date: 2026-12-07
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-01, ACC-10, ACC-18, ACC-06
+Prompt:
+Write the Next.js page /register (full name, email, password with the same
+8-character letter-and-digit rule as the backend, confirm password and a
+mandatory terms-and-privacy checkbox) that calls POST /api/auth/register,
+shows field errors from the backend and "email already registered" under the
+email field, then signs the user in and returns them to ?next=. Also replace
+the Day-0 UserMenu header slot with a menu showing the user's name, email and
+role with links to My account and Change password and a Sign out button that
+calls POST /api/auth/logout; guests see Sign in (keeping the current page as
+?next=) and Sign up.
+How the output was used:
+Used the RegisterForm component, the static /register page and the new
+UserMenu. Tested the empty form, a weak password, mismatching passwords, the
+missing terms consent, a duplicate email, registering from a restricted page
+and returning to it, the header showing the signed-in user, and signing out
+(session ended on the server) in the browser.
+================================================
+Date: 2026-12-07
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-09, ACC-12, ACC-11, GEN-03
+Prompt:
+Write the Next.js page /account for my Member 2 part. It is server-rendered
+with the user's cookies: guests go to /login?next=/account and an account
+with a temporary password goes to the forced password change first. It loads
+GET /api/users/me and the currency list from GET /api/currencies, and shows a
+profile form (read-only email, full name, optional phone, preferred currency)
+with the same rules as the backend UpdateProfileDto that saves through
+PATCH /api/users/me, shows backend field errors and updates the header name.
+Registered users also get a "Deactivate account" card that asks for
+confirmation with the shared useConfirm and calls DELETE /api/users/me,
+showing the backend message when there are upcoming confirmed bookings and
+sending the user to /login?deactivated=1 on success.
+How the output was used:
+Used the /account page, ProfileForm, DeactivateAccountCard and the
+AccountProfile type, and added the "account deactivated" notice to my login
+form. Tested a guest being redirected, invalid name and phone (nothing
+saved), saving and reloading, clearing the phone, cancelling the
+confirmation, being blocked by an upcoming confirmed booking, deactivating
+and then not being able to sign in, and the admin not seeing the
+deactivate card, in the browser.
+================================================
+Date: 2026-12-07
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-08, ACC-07a, ACC-13, ACC-10
+Prompt:
+Write the Next.js page /change-password (current password, new password with
+the 8-character letter-and-digit rule, confirm) that calls
+PATCH /api/auth/change-password and shows "Current password is incorrect"
+under the field. With ?forced=1 (a temporary password set by an admin) it
+explains why, labels the first field "Temporary password", and after saving
+refreshes the session and continues to the safe ?next= path or the role's
+home page.
+How the output was used:
+Used the /change-password page and ChangePasswordForm. Tested the empty form,
+a weak password, mismatching passwords, reusing the current password, a wrong
+current password, a successful change (old password rejected, new one works),
+and the forced flow after an admin reset with and without ?next=, in the
+browser.
+================================================
