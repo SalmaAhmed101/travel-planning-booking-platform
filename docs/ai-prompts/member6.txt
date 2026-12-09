@@ -135,3 +135,14 @@ Prompt: I am Member 6 (Itineraries & Budgets) on Milestone 2. Using the project 
 
 How the output was used: Used the generated code and implementation suggestions as a reference and starting point for my work in src/features/itineraries and src/app/{itineraries,explore,dev/ui,page.tsx}. I integrated the features into the existing project structure, reviewed and adapted the implementation to match the team's interfaces, and verified backend field names and request bodies against Swagger, updating features/itineraries/contract.ts where needed. I ran TypeScript checks, linting, and builds, tested the pages in the browser at 375, 768, and 1280 px, and reviewed the implementation to understand how its parts work and be able to explain my contributions. I also used the runbook as a reference when managing branches, commits, and PR descriptions.
 ===============
+================================================
+Date: 2026-12-09
+Student: Nourine Rasmy (Member 6)
+Tool: Claude
+Related Requirement: ITN-05, ITN-07, ITN-08, ITN-10, ITN-12, ITN-14, ITN-16, ITN-20
+
+Prompt: Review the itinerary editor's API integration against the actual Swagger responses, particularly day titles, activity fields (title, startTime, endTime, location), budget entry categories, and transport costs that are not associated with individual days.
+
+How the output was used: Used the feedback to identify and correct mismatches between the frontend API contracts and backend response structures in contract.ts. Implemented and tested the relevant itinerary operations, including adding, editing, deleting, and reordering days, activities, budgets, and transport costs. Reviewed the resulting implementation to verify that it matched the API and understood the changes made.
+
+================================================
