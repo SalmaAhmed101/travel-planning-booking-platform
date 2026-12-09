@@ -169,3 +169,20 @@ view showing the held
 ================================================================================
 ==============================   MILESTONE 2   =================================
 ================================================================================
+================================================
+Date: 2026-12-09
+Student: Laila Baher
+Tool: Claude
+Related Requirement: GEN-16
+Prompt:
+Implement the shared frontend feedback components for the Next.js app:
+Loading, Skeleton, ErrorState with an optional retry button, and a toast
+system (ToastProvider and useToast with success and error). Keep the frozen
+props from the Day-0 kit, make them accessible (aria-live, role alert/status),
+responsive at 375/768/1280 px, and use only the theme tokens used by the kit.
+How the output was used:
+Used the full feedback.tsx and toast.tsx. Toasts auto-dismiss after 4.5
+seconds, show at most four at once, and can be dismissed manually. Checked
+the files with tsc and eslint. Visual checks (desktop and mobile
+screenshots) will be done in the HTL-11 PR, where the components are first
+rendered on a page.
