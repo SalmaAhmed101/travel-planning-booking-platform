@@ -22,6 +22,7 @@ import { AddAvailabilityDto } from './dto/add-availability.dto';
 import { UpdateAvailabilityDto } from './dto/update-availability.dto';
 import { SetRoomStatusDto } from './dto/set-room-status.dto';
 import { AvailabilityQueryDto } from './dto/availability-query.dto';
+import { ListRoomsQueryDto } from './dto/list-rooms-query.dto';
 
 @ApiTags('Rooms')
 @Controller('hotels')
@@ -43,6 +44,24 @@ export class RoomsController {
     @Body() dto: CreateRoomDto,
   ) {
     return this.roomsService.create(id, dto);
+  }
+
+  @Get(':id/rooms')
+  @Roles(Role.HOTEL_MODERATOR)
+  @ModeratorOf('hotel')
+  @ApiCookieAuth()
+  @ApiOperation({
+    summary: "List all rooms of a hotel, including inactive ones (assigned hotel moderator) - HTL-03",
+  })
+  @ApiParam({ name: 'id', type: String, description: 'Hotel id' })
+  @ApiOkResponse({ description: 'Paginated rooms sorted by room number' })
+  @ApiBadRequestResponse({ description: 'Invalid id or query' })
+  @ApiNotFoundResponse({ description: 'Hotel not found' })
+  list(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @Query() query: ListRoomsQueryDto,
+  ) {
+    return this.roomsService.list(id, query);
   }
 
   @Patch(':id/rooms/:roomId')
