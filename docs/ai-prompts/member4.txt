@@ -318,3 +318,4 @@ Tool: Claude
 Related Requirement: HTL-01, GEN-08
 Prompt: Build the hotel profile form (name, address, city, country, description, stars, amenities, photos max 5) used by /moderator/hotel/profile (edit) and /admin/hotels/new (create), connected to PATCH /api/hotels/:id, POST /api/hotels and the new photo endpoints.
 How the output was used: Used the generated shared HotelProfileForm, the country/city dropdowns loaded from the reference-data endpoints, and the two pages. Tested validation, saving, photo upload and delete, the file type check and the role redirects in the browser.
+protection.
