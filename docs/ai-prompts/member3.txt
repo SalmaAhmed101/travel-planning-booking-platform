@@ -2675,6 +2675,276 @@ The checkout URL receives the booking ID. Its page is pending.
 Date: 2026-12-07
 Student: Member 3
 Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-01, GEN-08
+Prompt:
+\# Milestone 2 — Member 3: Airline Profile Management\
+\## FLT-01 + GEN-08 — \`/moderator/airline/profile\`\
+\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, UI/UX Engineer, and Frontend Integration Specialist.\
+\
+Implement Member 3's next frontend deliverable:\
+\
+\*\*Airline Profile Management — \`/moderator/airline/profile\`\*\*\
+\
+Requirements:\
+\- FLT-01: Airline profile editing.\
+\- GEN-08: ImageUploader integration.\
+\
+Follow the official Team Split — Milestone 2, Appendix A shared component contracts, and the existing frontend architecture.\
+\
+\## CRITICAL — FRONTEND ONLY\
+\
+All backend endpoints have already been implemented by the team.\
+\
+You may inspect backend files and Swagger documentation in read-only mode to understand API contracts.\
+\
+You MUST NOT:\
+\- Create or modify backend endpoints.\
+\- Modify backend controllers, services, DTOs, schemas, or database logic.\
+\- Modify backend configuration.\
+\- Modify any file inside \`backend/\`.\
+\
+If an existing API is missing or incompatible, report the exact issue. Do not implement a backend workaround.\
+\
+All implementation changes must remain within Member 3's authorized frontend files.\
+\
+\## 1. Inspect existing code\
+\
+Before coding:\
+\
+1\. Inspect the existing \`/moderator/airline\` dashboard.\
+2\. Inspect the moderator layout and authentication utilities.\
+3\. Inspect the actual airline profile GET and PATCH API contracts.\
+4\. Inspect the existing AirlineResponseDto and update DTO.\
+5\. Inspect how the authenticated moderator's assigned airline ID is obtained.\
+6\. Inspect the shared ImageUploader component and its exact props.\
+7\. Inspect existing form conventions using react-hook-form and Zod.\
+8\. Inspect \`apiFetch()\`, \`serverFetch()\`, \`getSession()\`, and \`setFieldErrors()\`.\
+9\. Inspect existing success/error toast utilities.\
+\
+Reuse existing code and conventions.\
+\
+Do not perform another full repository audit.\
+\
+\## 2. Implement the profile page\
+\
+Create or complete:\
+\
+\`frontend/src/app/moderator/airline/profile/page.tsx\`\
+\
+Use Dynamic Server-Side Rendering with a client form.\
+\
+The page must retrieve the authenticated moderator's assigned airline profile from the existing backend.\
+\
+Display:\
+\
+\- Airline name.\
+\- Airline code.\
+\- Current logo.\
+\- Edit controls.\
+\- Save changes button.\
+\
+Populate the form with the existing profile information.\
+\
+Do not create a blank form when the airline already has saved data.\
+\
+\## 3. Authentication and ownership\
+\
+Only an authenticated airline moderator assigned to the airline can edit its profile.\
+\
+Use the existing authentication and authorization infrastructure.\
+\
+Important:\
+\
+\- Obtain the airline ID from trusted server-side session information or the existing authorized assignment flow.\
+\- Never trust an arbitrary airline ID supplied by the browser.\
+\- Do not duplicate backend authorization logic.\
+\- Handle 401, 403, and 404 responses correctly.\
+\- Do not expose authentication tokens in JavaScript storage.\
+\
+The backend remains the authority for ownership.\
+\
+\## 4. Airline profile form\
+\
+Implement the editable fields specified by FLT-01:\
+\
+\*\*Name\*\*\
+\- Required.\
+\- Trim surrounding whitespace.\
+\- Follow the backend's actual validation rules.\
+\
+\*\*Code\*\*\
+\- Required.\
+\- Follow the backend's actual validation rules.\
+\- Do not invent additional format or uniqueness restrictions.\
+\
+\*\*Logo\*\*\
+\- Display the current logo.\
+\- Allow replacing the logo.\
+\- Allow removal only if the backend contract supports it.\
+\- Show a preview where the shared component supports it.\
+\
+Use react-hook-form and Zod following project conventions.\
+\
+Map backend field errors using \`setFieldErrors()\`.\
+\
+Do not silently discard changes.\
+\
+\## 5. ImageUploader — GEN-08\
+\
+Use the existing shared component:\
+\
+\`ImageUploader\`\
+\
+Do not recreate it.\
+\
+Do not modify Member 7's component or change its frozen props interface.\
+\
+Apply the official restrictions:\
+\
+\- JPG and PNG only.\
+\- Maximum file size: 5 MB.\
+\- Maximum count: 1 logo.\
+\- Preview and replacement behavior supported by the existing component.\
+\- Display upload and validation errors clearly.\
+\
+Use the actual backend multipart/form-data contract.\
+\
+Do not manually invent upload fields or content types.\
+\
+If the existing uploader cannot support the required operation, identify the exact interface limitation and report it rather than modifying another member's component.\
+\
+\## 6. Save and update behavior\
+\
+Use the existing airline profile update API.\
+\
+Requirements:\
+\
+1\. Submit only editable fields.\
+2\. Preserve unchanged profile information.\
+3\. Send the logo using the actual API contract.\
+4\. Prevent duplicate submissions.\
+5\. Show a loading state while saving.\
+6\. Display backend validation errors.\
+7\. Show a success toast after a confirmed successful response.\
+8\. Refresh the displayed profile after a successful update.\
+9\. Preserve the current logo if an update fails.\
+10\. Do not report success before the backend confirms it.\
+\
+Do not implement new API functionality.\
+\
+\## 7. UI/UX requirements\
+\
+Use the team's Tailwind theme and shared UI components.\
+\
+Create a clean, professional airline profile management page.\
+\
+Include:\
+\
+\- Page title and description.\
+\- Airline profile section.\
+\- Logo upload area.\
+\- Editable name and code fields.\
+\- Save button.\
+\- Loading state.\
+\- Error state with retry.\
+\- Success/error notifications.\
+\- Responsive layout at 375px, 768px, and 1280px.\
+\- Accessible form labels and keyboard navigation.\
+\
+Do not modify global styling or shared layouts.\
+\
+\## 8. Testing and verification\
+\
+Test:\
+\
+1\. Assigned airline moderator can load their profile.\
+2\. Existing profile values populate correctly.\
+3\. Name updates successfully.\
+4\. Code updates successfully.\
+5\. Valid JPG upload.\
+6\. Valid PNG upload.\
+7\. File larger than 5 MB is rejected.\
+8\. Unsupported file formats are rejected.\
+9\. More than one logo cannot be uploaded.\
+10\. Backend validation errors appear correctly.\
+11\. Unauthorized access is handled.\
+12\. Failed updates do not show false success.\
+13\. Existing logo remains displayed after failed updates.\
+14\. Successful updates refresh the profile.\
+15\. Responsive behavior.\
+\
+Run the existing frontend:\
+\
+\- TypeScript checks.\
+\- Lint.\
+\- Relevant tests.\
+\- Production build.\
+\- \`git diff --check\`.\
+\
+Verify the actual page against the running backend using a real development airline moderator account.\
+\
+Do not claim successful integration based only on mocked responses.\
+\
+\## 9. Ownership and restrictions\
+\
+Only modify:\
+\
+\- \`frontend/src/app/moderator/airline/profile/\`\
+\- \`frontend/src/features/flights/\`\
+\- Required Member 3 AI prompt-log entry.\
+\
+Do not modify:\
+\
+\- Any backend file.\
+\- Member 7's ImageUploader.\
+\- Member 1's shared infrastructure.\
+\- Member 5's airline policy editor.\
+\- Another member's folders.\
+\- Global styling or package configuration.\
+\
+Follow the team's Git and PR conventions.\
+\
+\## 10. Final report\
+\
+Provide:\
+\
+1\. Files created and modified.\
+2\. Profile fields implemented.\
+3\. ImageUploader integration.\
+4\. Actual API calls used.\
+5\. Authentication and ownership behavior.\
+6\. Tests executed and results.\
+7\. TypeScript, lint, and build results.\
+8\. Real browser verification.\
+9\. Any integration blockers.\
+10\. Suggested PR title and desktop/mobile screenshots.\
+\
+Keep the report concise and factual.\
+\
+Do not claim tests passed unless actually executed.\
+\
+Do not modify the backend.\
+\
+Do not begin another feature.\
+\
+\*\*Implement and verify \`/moderator/airline/profile\`, then stop.\*\*
+
+
+How the output was used:
+Implemented the moderator airline profile form with the existing assigned
+airline GET and PATCH endpoints. Reused ImageUploader to stage one replacement
+logo, validated the file selection, and refreshed the profile after a confirmed save.
+Passed 5 profile tests and 38 flight regressions after updating the booking test
+loader for the merged shared form helper. The production build and TypeScript passed.
+Verified name and code changes, JPG and PNG replacement, ownership, and failed-save
+behavior in Edge against real NestJS endpoints and an isolated Atlas database.
+Checked 375, 768, and 1280 pixel layouts and removed the isolated fixtures and uploads.
+================================================
+
+Date: 2026-12-07
+Student: Member 3
+Tool: ChatGPT (Codex)
 Related Requirement: Milestone 2, FLT-03, FLT-04
 Prompt:
 \# Milestone 2 — Member 3: Create Flight & Cabin Configuration\

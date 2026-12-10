@@ -55,6 +55,11 @@ export class ReviewsService {
     return review;
   }
 
+    // HTL-23: load one of my own reviews for the edit page
+  async findMineOne(id: Types.ObjectId, userId: string) {
+    return this.findOwned(id, userId);
+  }
+
   // HTL-23: edit my review
   async update(id: Types.ObjectId, userId: string, dto: UpdateReviewDto) {
     const review = await this.findOwned(id, userId);

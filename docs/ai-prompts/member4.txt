@@ -169,3 +169,153 @@ view showing the held
 ================================================================================
 ==============================   MILESTONE 2   =================================
 ================================================================================
+================================================
+Date: 2026-12-09
+Student: Laila Baher
+Tool: Claude
+Related Requirement: GEN-16
+Prompt:
+Implement the shared frontend feedback components for the Next.js app:
+Loading, Skeleton, ErrorState with an optional retry button, and a toast
+system (ToastProvider and useToast with success and error). Keep the frozen
+props from the Day-0 kit, make them accessible (aria-live, role alert/status),
+responsive at 375/768/1280 px, and use only the theme tokens used by the kit.
+How the output was used:
+Used the full feedback.tsx and toast.tsx. Toasts auto-dismiss after 4.5
+seconds, show at most four at once, and can be dismissed manually. Checked
+the files with tsc and eslint. Visual checks (desktop and mobile
+screenshots) will be done in the HTL-11 PR, where the components are first
+rendered on a page.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-11, HTL-12
+Prompt:
+Build the /hotels search page for the Next.js frontend: server-rendered
+results from GET /api/hotels/search, a search form (country or city, dates,
+guests, rooms) with react-hook-form and zod validation, price and rating
+filters, sorting, pagination, loading, error and empty states, and result
+cards linking to /hotels/[id] with the dates in the URL.
+How the output was used:
+Used the page, loading and error files, the search form, the result card and
+the helper types. Tested in the browser: results, validation messages, empty
+state, backend date error and the 375 px layout.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-02, HTL-15
+Prompt:
+Build the /hotels/[id] page for the Next.js frontend: hotel profile with
+photos, amenities, check-in/out times, cancellation policy, average rating
+and latest reviews with a link to all reviews, and the available rooms for
+the dates in the URL with room selection (one or more) leading to the
+booking page. Use the real responses of the hotel, policies, reviews and
+available-rooms endpoints.
+How the output was used:
+Used the page, the loading file, the room picker and the details types.
+Tested in the browser: page without dates, available rooms and selection,
+guest capacity warning, backend date error and unknown hotel.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-16, HTL-18
+Prompt:
+Build the /hotels/[id]/book page: adults and children ages (0-17) per room,
+at least one adult, room occupancy check, summary with total equal to
+nights times price, and "Proceed to payment" that creates the 10-minute hold
+with POST /api/hotel-bookings and redirects to /checkout/hotel/[bookingId],
+showing conflict errors. Use the real DTO of the hotel booking request.
+How the output was used:
+Used the page shell and the booking flow component. Tested: guests per room,
+validation messages, capacity limit, summary total, hold and redirect, and
+the 409 conflict banner.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-03
+Prompt:
+Add the missing backend endpoint GET /api/hotels/:id/rooms for the hotel
+moderator room list: paginated, includes inactive rooms, restricted to the
+hotel's own moderator with the ownership decorator, with its query DTO.
+How the output was used:
+Used the new query DTO, the list method in RoomsService and the controller
+route. Tested in Swagger: list, pagination, invalid id, no login (401) and a
+traveller (403).
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-03
+Prompt:
+Build the /moderator/hotel/rooms page for the Next.js frontend: server
+rendered paginated list of the hotel's rooms (including inactive) with status,
+price and a manage link, and a form to add a room with room number, type,
+beds, occupancy and price, with client validation and field-level backend
+errors (duplicate room number).
+How the output was used:
+Used the page, loading file, add-room form and room types. Tested: list,
+validation messages, adding a room, duplicate number error and role
+protection.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-04, HTL-05, HTL-06
+Prompt:
+Build the /moderator/hotel/rooms/[roomId] page: edit beds, occupancy and
+price with the backend rule error shown, add and remove non-overlapping
+bookable date ranges, block and unblock dates with a reason, deactivate and
+reactivate the room, and delete it, all destructive actions with a
+confirmation and the overlap and reservation errors from the backend shown.
+How the output was used:
+Used the page, loading file, edit form, availability component and status
+actions. Tested: edit and validation, overlapping range error, blocking and
+unblocking, removing a range, deactivating and reactivating, and deleting an
+unused room.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-08
+Prompt:
+Build the /moderator/hotel/availability page: a grid of rooms by dates for a
+chosen date range showing Available, Booked (with the reservation reference
+and status) and Blocked nights, with a date-range form, a legend, a limit of
+31 nights, pagination and loading, error and empty states.
+How the output was used:
+Used the page, loading file, grid component, date helpers and response types.
+Tested: default range, a custom range, blocked nights, range validation and
+role protection.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-22
+Prompt: Build the /moderator/hotel/reservations page: list the moderator's hotel reservations (guest, rooms, dates, status) with filters for status and dates, using GET /api/hotels/:id/reservations, with loading, error and empty states.
+How the output was used: Used the generated reservations page, its types and loading skeleton. Checked the status values against the backend BookingStatus enum and tested the status and date filters in the browser.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: ACC-04
+Prompt: Build the hotel moderator landing page /moderator/hotel: hotel name and status, summary counts (rooms, confirmed, completed, cancelled reservations) and shortcuts to the other moderator pages, with a loading skeleton.
+How the output was used: Used the generated dashboard page and loading skeleton. Checked the counts against the rooms and reservations pages and tested the role redirect and mobile layout.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-01, GEN-08
+Prompt: Add POST /api/hotels/:id/photos and DELETE /api/hotels/:id/photos/:photoId for hotel photos (JPG/PNG, max 5 MB, max 5 per hotel), using the existing UploadsService, restricted to the hotel's moderator or an admin.
+How the output was used: Used the generated HotelPhotosService and controller, registered them in HotelsModule, and tested upload, invalid file type, the 5-photo limit, ownership (403) and delete in Swagger.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-01, GEN-08
+Prompt: Build the hotel profile form (name, address, city, country, description, stars, amenities, photos max 5) used by /moderator/hotel/profile (edit) and /admin/hotels/new (create), connected to PATCH /api/hotels/:id, POST /api/hotels and the new photo endpoints.
+How the output was used: Used the generated shared HotelProfileForm, the country/city dropdowns loaded from the reference-data endpoints, and the two pages. Tested validation, saving, photo upload and delete, the file type check and the role redirects in the browser.
+protection.

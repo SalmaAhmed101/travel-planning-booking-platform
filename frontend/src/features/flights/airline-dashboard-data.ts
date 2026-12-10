@@ -4,10 +4,11 @@ import type { SessionUser } from '@/lib/types';
 
 type AirlineAssignment = Pick<SessionUser, 'providerType' | 'providerId'>;
 
-export interface DashboardAirline {
+export interface AirlineProfile {
   id: string;
   name: string;
   code: string;
+  logoUrl: string | null;
   isActive: boolean;
 }
 
@@ -19,7 +20,7 @@ export async function loadDashboardAirline(session: AirlineAssignment) {
 
   const id = providerId.toLowerCase();
   try {
-    const airline = await serverFetch<DashboardAirline>(`/api/airlines/${id}`, { auth: true });
+    const airline = await serverFetch<AirlineProfile>(`/api/airlines/${id}`, { auth: true });
     if (airline?.id === id) return { kind: 'success' as const, airline };
   } catch (error) {
     if (error instanceof ApiError) {
