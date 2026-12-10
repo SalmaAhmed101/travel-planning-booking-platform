@@ -21,6 +21,7 @@ import {
 } from './dto/update-availability.dto';
 import { SetRoomStatusDto } from './dto/set-room-status.dto';
 import { AvailabilityQueryDto } from './dto/availability-query.dto';
+import { ListRoomsQueryDto } from './dto/list-rooms-query.dto';
 import { assertValidRange, rangesOverlap, todayUtc } from './date-range.util';
 
 const MAX_NIGHTS = 366;
@@ -252,6 +253,29 @@ export class RoomsService {
   }
 
   // HTL-08: per room, per night status for a date range, merged into segments
+  // HTL-03: the moderator's room list, including inactive rooms
+  async list(hotelId: Types.ObjectId, query: ListRoomsQueryDto) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 10;
+
+    const hotelExists = await this.hotelModel.exists({ _id: hotelId });
+    if (!hotelExists) {
+      throw new NotFoundException('Hotel not found');
+    }
+
+    const [data, total] = await Promise.all([
+      this.roomModel
+        .find({ hotelId })
+        .sort({ roomNumber: 1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      this.roomModel.countDocuments({ hotelId }),
+    ]);
+
+    return { data, page, limit, total, totalPages: Math.ceil(total / limit) };
+  }
+
   async getAvailability(hotelId: Types.ObjectId, query: AvailabilityQueryDto) {
     const { from, to } = query;
     const page = query.page ?? 1;
