@@ -290,3 +290,4 @@ How the output was used:
 Used the page, loading file, grid component, date helpers and response types.
 Tested: default range, a custom range, blocked nights, range validation and
 role protection.
+protection.
