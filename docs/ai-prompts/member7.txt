@@ -63,3 +63,12 @@ How the output was used: Used the generated image controller, service and storag
 ================================================================================
 ==============================   MILESTONE 2   =================================
 ================================================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-01, GEN-04, GEN-05
+Prompt: Help me build the frontend notifications for my Member 7 part: the notification bell with the unread count, the /notifications page with mark as read, and the shared Pagination and EmptyState components.
+How the output was used: Used the generated bell, notification list and page, Pagination and EmptyState, matched them to the project's UI kit and API client, and tested them in the browser (unread count, mark as read, mark all as read, empty state, login redirect, mobile width).
+================================================
