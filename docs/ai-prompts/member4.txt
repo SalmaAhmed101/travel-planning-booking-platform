@@ -276,3 +276,4 @@ Used the page, loading file, edit form, availability component and status
 actions. Tested: edit and validation, overlapping range error, blocking and
 unblocking, removing a range, deactivating and reactivating, and deleting an
 unused room.
+protection.
