@@ -311,3 +311,10 @@ Tool: Claude
 Related Requirement: HTL-01, GEN-08
 Prompt: Add POST /api/hotels/:id/photos and DELETE /api/hotels/:id/photos/:photoId for hotel photos (JPG/PNG, max 5 MB, max 5 per hotel), using the existing UploadsService, restricted to the hotel's moderator or an admin.
 How the output was used: Used the generated HotelPhotosService and controller, registered them in HotelsModule, and tested upload, invalid file type, the 5-photo limit, ownership (403) and delete in Swagger.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-01, GEN-08
+Prompt: Build the hotel profile form (name, address, city, country, description, stars, amenities, photos max 5) used by /moderator/hotel/profile (edit) and /admin/hotels/new (create), connected to PATCH /api/hotels/:id, POST /api/hotels and the new photo endpoints.
+How the output was used: Used the generated shared HotelProfileForm, the country/city dropdowns loaded from the reference-data endpoints, and the two pages. Tested validation, saving, photo upload and delete, the file type check and the role redirects in the browser.
