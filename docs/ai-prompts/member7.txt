@@ -99,3 +99,12 @@ Related Requirement: GEN-12, FLT-02
 Prompt: Help me implement the shared reference pickers (CountrySelect, CitySelect, AirportSelect, CurrencySelect) using the /api/countries, /api/cities, /api/airports, and /api/currencies endpoints without changing their frozen props.
 How the output was used: Added a cached reference loader and updated CountrySelect (single + multi-checkbox mode), CitySelect (country filtering), AirportSelect (IATA, name, city, country), and CurrencySelect, then verified them on /dev/ui and /hotels at desktop and mobile widths.
 ================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Gemini
+Related Requirement: GEN-08
+Prompt: Help me build the shared ImageUploader slot component with JPG/PNG validation, 5 MB file-size check, max count limit, upload progress indicator, image previews, remove buttons, and backend error display.
+How the output was used: Replaced the Day-0 stub in ImageUploader.tsx while keeping its frozen props intact, added client validation and error extraction from ApiError, and verified upload, preview, remove, validation errors, and mobile layout.
+================================================
