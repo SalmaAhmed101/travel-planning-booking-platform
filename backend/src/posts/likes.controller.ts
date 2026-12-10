@@ -1,4 +1,4 @@
-import { Controller, Delete, Param, Post } from '@nestjs/common';
+import { Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import {
   ApiConflictResponse,
   ApiCookieAuth,
@@ -20,6 +20,18 @@ import { LikesService } from './likes.service';
 @Controller('posts')
 export class LikesController {
   constructor(private readonly likesService: LikesService) {}
+
+  @Get(':id/like')
+  @Roles(Role.USER)
+  @ApiOperation({ summary: 'Did I like this post, and the like count (BLG-06)' })
+  @ApiParam({ name: 'id', type: String })
+  @ApiNotFoundResponse({ description: 'Post not found' })
+  status(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.likesService.status(id, user.id);
+  }
 
   @Post(':id/like')
   @Roles(Role.USER)

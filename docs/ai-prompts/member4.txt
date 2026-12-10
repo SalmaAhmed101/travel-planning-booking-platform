@@ -304,3 +304,4 @@ Tool: Claude
 Related Requirement: ACC-04
 Prompt: Build the hotel moderator landing page /moderator/hotel: hotel name and status, summary counts (rooms, confirmed, completed, cancelled reservations) and shortcuts to the other moderator pages, with a loading skeleton.
 How the output was used: Used the generated dashboard page and loading skeleton. Checked the counts against the rooms and reservations pages and tested the role redirect and mobile layout.
+protection.
