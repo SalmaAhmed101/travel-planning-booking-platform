@@ -23,6 +23,9 @@ import { BookingsService } from '../bookings/bookings.service';
 import { CreateModeratorDto } from './dto/create-moderator.dto';
 import { AdminAccountsQueryDto } from './dto/admin-accounts-query.dto';
 import { AdminBookingsQueryDto } from './dto/admin-bookings-query.dto';
+import { AdminProvidersQueryDto } from './dto/admin-providers-query.dto';
+import { Hotel } from '../hotels/schemas/hotel.schema';
+import { Airline } from '../airlines/schemas/airline.schema';
 import {
   ADMIN_AUDIT,
   ADMIN_NOTIFICATIONS,
@@ -35,6 +38,8 @@ export class AdminService {
 
   constructor(
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    @InjectModel(Hotel.name) private readonly hotelModel: Model<Hotel>,
+    @InjectModel(Airline.name) private readonly airlineModel: Model<Airline>,
     private readonly auditService: AuditService,
     private readonly hotelsService: HotelsService,
     private readonly airlinesService: AirlinesService,
@@ -66,6 +71,77 @@ export class AdminService {
     ]);
 
     return paginate(items.map(toPublicUser), total, page, pageSize);
+  }
+
+  // ------------------------------------------------------- ACC-15, ACC-13
+  // Hotels and airlines for /admin/providers and the "new moderator" picker.
+  async listProviders(query: AdminProvidersQueryDto) {
+    const page = query.page ?? 1;
+    const pageSize = APP_CONSTANTS.PAGE_SIZE;
+
+    const filter: Record<string, unknown> = {};
+    if (query.search) {
+      filter.name = new RegExp(escapeRegex(query.search), 'i');
+    }
+    if (query.status) {
+      // isActive missing on old documents counts as active
+      filter.isActive = query.status === 'active' ? { $ne: false } : false;
+    }
+
+    const types = query.type
+      ? [query.type]
+      : [ProviderType.HOTEL, ProviderType.AIRLINE];
+    // one type: skip/limit in the database; both: take enough of each, merge by name
+    const single = types.length === 1;
+    const results = await Promise.all(
+      types.map(async (type) => {
+        const model: Model<any> =
+          type === ProviderType.HOTEL ? this.hotelModel : this.airlineModel;
+        const [docs, total] = await Promise.all([
+          model
+            .find(filter)
+            .sort({ name: 1, _id: 1 })
+            .skip(single ? (page - 1) * pageSize : 0)
+            .limit(single ? pageSize : page * pageSize)
+            .lean<ProviderRecord[]>(),
+          model.countDocuments(filter),
+        ]);
+        return { docs: docs.map((d) => toProviderRow(type, d)), total };
+      }),
+    );
+
+    let items = results.flatMap((r) => r.docs);
+    if (!single) {
+      items = items
+        .sort(
+          (a, b) =>
+            a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) ||
+            a.id.localeCompare(b.id),
+        )
+        .slice((page - 1) * pageSize, page * pageSize);
+    }
+    const total = results.reduce((sum, r) => sum + r.total, 0);
+
+    // how many moderators are linked to each provider on this page
+    const counts = await this.userModel.aggregate<{
+      _id: Types.ObjectId;
+      n: number;
+    }>([
+      {
+        $match: {
+          providerId: { $in: items.map((i) => new Types.ObjectId(i.id)) },
+        },
+      },
+      { $group: { _id: '$providerId', n: { $sum: 1 } } },
+    ]);
+    const byId = new Map(counts.map((c) => [String(c._id), c.n]));
+
+    return paginate(
+      items.map((i) => ({ ...i, moderatorCount: byId.get(i.id) ?? 0 })),
+      total,
+      page,
+      pageSize,
+    );
   }
 
   // ------------------------------------------------------- ACC-15, ACC-16
@@ -308,7 +384,7 @@ export class AdminService {
       });
     }
 
-    return this.bookingsService.findForAdmin({
+    const result = await this.bookingsService.findForAdmin({
       type: query.type,
       status: query.status,
       from,
@@ -316,6 +392,29 @@ export class AdminService {
       page: query.page ?? 1,
       pageSize: APP_CONSTANTS.PAGE_SIZE,
     });
+
+    // who booked each one (name and email only), for the admin table
+    const userIds = [
+      ...new Set(
+        (result.items as AdminBookingSource[])
+          .map((b) => (b.userId ? String(b.userId) : null))
+          .filter((id): id is string => !!id && Types.ObjectId.isValid(id)),
+      ),
+    ];
+    const users = userIds.length
+      ? await this.userModel
+          .find({ _id: { $in: userIds.map((id) => new Types.ObjectId(id)) } })
+          .select('fullName email')
+          .lean<{ _id: Types.ObjectId; fullName: string; email: string }[]>()
+      : [];
+    const byId = new Map(users.map((u) => [String(u._id), u]));
+
+    return {
+      ...result,
+      items: (result.items as AdminBookingSource[]).map((b) =>
+        toAdminBookingRow(b, byId.get(String(b.userId)) ?? null),
+      ),
+    };
   }
 
   // ------------------------------------------------------------- helpers
@@ -391,4 +490,95 @@ export class AdminService {
       this.logger.warn(`${failed} ${type} notification(s) failed`);
     return unique.length;
   }
+}
+
+interface ProviderRecord {
+  _id: Types.ObjectId;
+  name: string;
+  isActive?: boolean;
+  code?: string;
+  city_id?: string;
+  country_code?: string;
+  starClass?: number;
+}
+
+// Safe view of a hotel or airline for the admin lists
+function toProviderRow(type: ProviderType, d: ProviderRecord) {
+  return {
+    id: String(d._id),
+    type,
+    name: d.name,
+    isActive: d.isActive !== false,
+    code: type === ProviderType.AIRLINE ? (d.code ?? null) : null,
+    city: type === ProviderType.HOTEL ? (d.city_id ?? null) : null,
+    countryCode: type === ProviderType.HOTEL ? (d.country_code ?? null) : null,
+    starClass: type === ProviderType.HOTEL ? (d.starClass ?? null) : null,
+  };
+}
+
+// Fields read from flight and hotel bookings (owned by Member 5) for ACC-17
+interface AdminBookingSource {
+  _id: Types.ObjectId;
+  bookingType: 'FLIGHT' | 'HOTEL';
+  bookingReference?: string | null;
+  status: string;
+  userId?: Types.ObjectId | null;
+  totalAmount?: number;
+  currency?: string;
+  createdAt?: Date;
+  airlineName?: string;
+  flightNumber?: string;
+  departureAirport?: string;
+  arrivalAirport?: string;
+  departureTime?: Date;
+  departureTimeZone?: string;
+  tripType?: string;
+  cabinClass?: string;
+  passengers?: unknown[];
+  hotelName?: string;
+  checkIn?: string;
+  checkOut?: string;
+  nights?: number;
+  rooms?: unknown[];
+}
+
+// Read-only summary for the admin: no passenger documents or payment details
+function toAdminBookingRow(
+  b: AdminBookingSource,
+  user: { _id: Types.ObjectId; fullName: string; email: string } | null,
+) {
+  const flight = b.bookingType === 'FLIGHT';
+  return {
+    id: String(b._id),
+    bookingType: b.bookingType,
+    reference: b.bookingReference ?? null,
+    status: b.status,
+    totalAmount: b.totalAmount ?? 0,
+    currency: b.currency ?? null,
+    createdAt: b.createdAt ?? null,
+    user: user
+      ? { id: String(user._id), fullName: user.fullName, email: user.email }
+      : null,
+    provider: (flight ? b.airlineName : b.hotelName) ?? null,
+    flight: flight
+      ? {
+          flightNumber: b.flightNumber ?? null,
+          from: b.departureAirport ?? null,
+          to: b.arrivalAirport ?? null,
+          departureTime: b.departureTime ?? null,
+          departureTimeZone: b.departureTimeZone ?? null,
+          tripType: b.tripType ?? null,
+          cabinClass: b.cabinClass ?? null,
+          passengers: b.passengers?.length ?? 0,
+        }
+      : null,
+    hotel: flight
+      ? null
+      : {
+          checkIn: b.checkIn ?? null,
+          checkOut: b.checkOut ?? null,
+          nights: b.nights ?? null,
+          rooms: b.rooms?.length ?? 0,
+        },
+  };
 }

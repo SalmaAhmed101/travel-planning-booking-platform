@@ -126,3 +126,67 @@ never in public view or clones.
 ================================================================================
 ==============================   MILESTONE 2   =================================
 ================================================================================
+================================================
+Date: 2026-12-08
+Student: Nourine Rasmy (Member 6)
+Tool: Claude
+Related Requirement: ITN-01, ITN-03, ITN-05, ITN-07, ITN-08, ITN-09, ITN-10, ITN-12, ITN-14, ITN-16, ITN-18, ITN-20, ITN-21, ITN-25, ITN-26, GEN-15
+Prompt: I am Member 6 (Itineraries & Budgets) on Milestone 2. Using the project description and the team split (Appendix A frozen kit interfaces), help me plan and implement the Next.js pages and components for my slice: itinerary list, create/edit form, editor (days, reorder, activities, images, budgets, transport, visibility), detail with budget summary and currency conversion, public search/detail/clone, hotel/flight search from an itinerary, home page and /dev/ui. Also provide implementation guidance, a step-by-step runbook, and PR descriptions.
+
+How the output was used: Used the generated code and implementation suggestions as a reference and starting point for my work in src/features/itineraries and src/app/{itineraries,explore,dev/ui,page.tsx}. I integrated the features into the existing project structure, reviewed and adapted the implementation to match the team's interfaces, and verified backend field names and request bodies against Swagger, updating features/itineraries/contract.ts where needed. I ran TypeScript checks, linting, and builds, tested the pages in the browser at 375, 768, and 1280 px, and reviewed the implementation to understand how its parts work and be able to explain my contributions. I also used the runbook as a reference when managing branches, commits, and PR descriptions.
+===============
+================================================
+Date: 2026-12-09
+Student: Nourine Rasmy (Member 6)
+Tool: Claude
+Related Requirement: ITN-05, ITN-07, ITN-08, ITN-10, ITN-12, ITN-14, ITN-16, ITN-20
+
+Prompt: Review the itinerary editor's API integration against the actual Swagger responses, particularly day titles, activity fields (title, startTime, endTime, location), budget entry categories, and transport costs that are not associated with individual days.
+
+How the output was used: Used the feedback to identify and correct mismatches between the frontend API contracts and backend response structures in contract.ts. Implemented and tested the relevant itinerary operations, including adding, editing, deleting, and reordering days, activities, budgets, and transport costs. Reviewed the resulting implementation to verify that it matched the API and understood the changes made.
+
+================================================
+================================================
+Date: 2026-12-09
+Student: Nourine Rasmy 
+Tool: Claude
+Related Requirement: ITN-09, ITN-14, ITN-18
+
+Prompt: Help troubleshoot the integration of the itinerary detail page with the backend budget-summary endpoint, including city groups, category totals, days, exchange rates, completion status, and warnings.
+
+How the output was used: Used the Swagger response as a reference to map the budget-summary fields in contract.ts and connect them to the itinerary detail page. Implemented the city group and budget summary displays, then tested the displayed totals and currency switching in the browser to verify that the data was handled correctly.
+
+================================================
+================================================
+Date: 2026-12-09  
+Student: Nourine Rasmy 
+Tool: Claude  
+Related Requirement: ITN-21
+
+**Prompt:** Help with the integration of public itinerary search, the ISR-based public detail page, and the clone functionality, using the backend's actual public itinerary and clone API responses.
+
+**How the output was used:** Used the API responses to guide the implementation and resolve integration issues. Tested public itinerary search, cloning, and guest redirection in the browser. Also reviewed the page structure and component separation to understand the use of ISR for the detail page and client components for interactive viewer actions.
+
+================================================
+================================================
+Date: 2026-12-09
+Student: Nourine Rasmy 
+Tool: Claude
+Related Requirement: ITN-25, ITN-26
+
+Prompt: Help with the integration of the hotel and flight search pages linked to an itinerary, including prefilled dates from the itinerary and navigation to the agreed hotel and flight detail URLs.
+
+How the output was used: Used the API documentation to check the expected query parameter names and corrected the corresponding definitions in contract.ts. Worked on connecting the search forms to the itinerary data and the agreed detail-page URLs. Tested the forms and navigation in the browser to check that the correct parameters and dates were passed.
+
+================================================
+================================================
+Date: 2026-12-09
+Student: Nourine Rasmy 
+Tool: Claude
+Related Requirement: GEN-15
+
+Prompt: Help review the structure of the static home page, its SEO metadata, and the development-only UI kit page containing the shared components and usability checklist.
+
+How the output was used: Used the suggestions as a reference while implementing the home page and UI kit page. Checked the shared components against the usability checklist and went through the main user journeys to verify the overall usability and consistency. Reviewed the implementation to understand how the pages and shared components work.
+
+================================================

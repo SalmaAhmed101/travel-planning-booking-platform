@@ -119,14 +119,14 @@ export class PostsService {
     return this.listPublished({ ...query, tag } as ListPostsQueryDto);
   }
 
-  // BLG-12: public author page = author name + their published posts
+    // BLG-12: public author page = author name + join date + published posts + public itineraries
   async getAuthorPage(authorId: Types.ObjectId, query: PaginationQueryDto) {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 10;
 
     const stub: any = await this.postModel.populate({ authorId } as any, {
       path: 'authorId',
-      select: 'fullName',
+      select: 'fullName createdAt',
     });
     const author = stub?.authorId;
     if (!author?._id) throw new NotFoundException('Author not found');
@@ -136,13 +136,50 @@ export class PostsService {
       status: PostStatus.PUBLISHED,
       isHidden: false,
     };
-    const posts = await this.runList(filter, { publishedAt: -1 }, page, pageSize);
+
+    const [posts, rawItineraries] = await Promise.all([
+      this.runList(filter, { publishedAt: -1 }, page, pageSize),
+      this.postModel.db
+        .collection('itineraries')
+        .find(
+          {
+            ownerId: authorId,
+            visibility: 'PUBLIC',
+            isHidden: false,
+          },
+          {
+            projection: {
+              title: 1,
+              countries: 1,
+              startDate: 1,
+              days: 1,
+              createdAt: 1,
+            },
+          },
+        )
+        .sort({ createdAt: -1 })
+        .limit(20)
+        .toArray(),
+    ]);
+
+    const itineraries = rawItineraries.map((it: any) => ({
+      id: String(it._id),
+      title: it.title,
+      countries: Array.isArray(it.countries) ? it.countries : [],
+      startDate: it.startDate ?? '',
+      daysCount: Array.isArray(it.days) ? it.days.length : 0,
+    }));
+
     return {
-      author: { id: author._id, fullName: author.fullName ?? null },
+      author: {
+        id: author._id,
+        fullName: author.fullName ?? null,
+        joinDate: author.createdAt ?? null,
+      },
       posts,
+      itineraries,
     };
   }
-
   // BLG-09: ranked by likes + comments, then newest
   private async runRankedList(
     filter: Record<string, any>,
