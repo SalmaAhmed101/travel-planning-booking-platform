@@ -179,3 +179,14 @@ Prompt: Help with the integration of the hotel and flight search pages linked to
 How the output was used: Used the API documentation to check the expected query parameter names and corrected the corresponding definitions in contract.ts. Worked on connecting the search forms to the itinerary data and the agreed detail-page URLs. Tested the forms and navigation in the browser to check that the correct parameters and dates were passed.
 
 ================================================
+================================================
+Date: 2026-12-09
+Student: Nourine Rasmy 
+Tool: Claude
+Related Requirement: GEN-15
+
+Prompt: Help review the structure of the static home page, its SEO metadata, and the development-only UI kit page containing the shared components and usability checklist.
+
+How the output was used: Used the suggestions as a reference while implementing the home page and UI kit page. Checked the shared components against the usability checklist and went through the main user journeys to verify the overall usability and consistency. Reviewed the implementation to understand how the pages and shared components work.
+
+================================================

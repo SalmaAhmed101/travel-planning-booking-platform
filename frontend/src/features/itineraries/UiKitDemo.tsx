@@ -1,6 +1,6 @@
 'use client';
 /** GEN-15: the living UI-kit page. Every kit component in every state, so the team (and the examiner) can see consistency. */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   AirportSelect, Badge, Button, Card, Checkbox, CitySelect, CountrySelect, CurrencySelect, EmptyState,
   ErrorState, FormField, Input, Money, Pagination, Select, Skeleton, TextArea, useConfirm, useToast,
@@ -28,7 +28,14 @@ export const USABILITY_CHECKLIST: { group: string; items: string[] }[] = [
     'Guests who hit a restricted action are sent to login and return to that action afterwards.',
   ]},
 ];
-
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="space-y-3">
+      <h2 className="border-b border-gray-200 pb-1 text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
 export function UiKitDemo() {
   const toast = useToast();
   const confirm = useConfirm();
@@ -39,13 +46,7 @@ export function UiKitDemo() {
   const [checked, setChecked] = useState(true);
   const [retries, setRetries] = useState(0);
 
-  const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <section aria-label={title} className="space-y-3">
-      <h2 className="border-b border-gray-200 pb-1 text-lg font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-
+  
   return (
     <div className="space-y-10">
       <Section title="Buttons">
