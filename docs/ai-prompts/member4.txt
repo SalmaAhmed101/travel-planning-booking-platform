@@ -186,3 +186,18 @@ seconds, show at most four at once, and can be dismissed manually. Checked
 the files with tsc and eslint. Visual checks (desktop and mobile
 screenshots) will be done in the HTL-11 PR, where the components are first
 rendered on a page.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-11, HTL-12
+Prompt:
+Build the /hotels search page for the Next.js frontend: server-rendered
+results from GET /api/hotels/search, a search form (country or city, dates,
+guests, rooms) with react-hook-form and zod validation, price and rating
+filters, sorting, pagination, loading, error and empty states, and result
+cards linking to /hotels/[id] with the dates in the URL.
+How the output was used:
+Used the page, loading and error files, the search form, the result card and
+the helper types. Tested in the browser: results, validation messages, empty
+state, backend date error and the 375 px layout.
