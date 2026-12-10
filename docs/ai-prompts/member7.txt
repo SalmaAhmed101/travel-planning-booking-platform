@@ -108,3 +108,12 @@ Related Requirement: BLG-12, HTL-23, HTL-24
 Prompt: Help me build the public author page (/authors/[id]) with join date, published posts, and public itineraries, plus the hotel review pages (/reviews/hotel/[hotelId], /reviews/new, /reviews/[id]/edit).
 How the output was used: Extended getAuthorPage in posts.service.ts with joinDate and public itineraries, added GET /api/reviews/:id in reviews/, built the ISR author page, Dynamic SSR hotel reviews page with rating distribution, and client create/edit/delete review pages, then tested desktop and 375px mobile views.
 ================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-09, GEN-10, BLG-03
+Prompt: Help me build the report page, the admin report queue, the admin content moderation page, and the my-posts page for my Member 7 frontend part.
+How the output was used: Used the generated pages and components, matched them to the project's UI kit and API client, and tested them in the browser against the real backend (report once, already reported, dismiss, hide, delete, confirmation dialogs, my posts, login redirect).
+================================================
