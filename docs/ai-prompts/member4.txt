@@ -217,3 +217,18 @@ How the output was used:
 Used the page, the loading file, the room picker and the details types.
 Tested in the browser: page without dates, available rooms and selection,
 guest capacity warning, backend date error and unknown hotel.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-16, HTL-18
+Prompt:
+Build the /hotels/[id]/book page: adults and children ages (0-17) per room,
+at least one adult, room occupancy check, summary with total equal to
+nights times price, and "Proceed to payment" that creates the 10-minute hold
+with POST /api/hotel-bookings and redirects to /checkout/hotel/[bookingId],
+showing conflict errors. Use the real DTO of the hotel booking request.
+How the output was used:
+Used the page shell and the booking flow component. Tested: guests per room,
+validation messages, capacity limit, summary total, hold and redirect, and
+the 409 conflict banner.
