@@ -304,4 +304,11 @@ Tool: Claude
 Related Requirement: ACC-04
 Prompt: Build the hotel moderator landing page /moderator/hotel: hotel name and status, summary counts (rooms, confirmed, completed, cancelled reservations) and shortcuts to the other moderator pages, with a loading skeleton.
 How the output was used: Used the generated dashboard page and loading skeleton. Checked the counts against the rooms and reservations pages and tested the role redirect and mobile layout.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-01, GEN-08
+Prompt: Add POST /api/hotels/:id/photos and DELETE /api/hotels/:id/photos/:photoId for hotel photos (JPG/PNG, max 5 MB, max 5 per hotel), using the existing UploadsService, restricted to the hotel's moderator or an admin.
+How the output was used: Used the generated HotelPhotosService and controller, registered them in HotelsModule, and tested upload, invalid file type, the 5-photo limit, ownership (403) and delete in Swagger.
 protection.

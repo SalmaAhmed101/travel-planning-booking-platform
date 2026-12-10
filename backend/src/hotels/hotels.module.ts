@@ -9,7 +9,10 @@ import {
   Country,
   CountrySchema,
 } from '../reference-data/schemas/reference-data.schema';
+import { UploadsModule } from '../uploads/uploads.module';
 import { HotelsController } from './hotels.controller';
+import { HotelPhotosController } from './hotel-photos.controller';
+import { HotelPhotosService } from './hotel-photos.service';
 import { HotelSearchController } from './hotel-search.controller';
 import { HotelsService } from './hotels.service';
 import { HotelSearchService } from './hotel-search.service';
@@ -30,11 +33,22 @@ import {
       { name: Country.name, schema: CountrySchema },
       { name: HotelBooking.name, schema: HotelBookingSchema },
     ]),
+    UploadsModule,
   ],
   // HotelSearchController must come first so GET /hotels/search is matched
   // before GET /hotels/:id
-  controllers: [HotelSearchController, HotelsController, HotelReservationsController],
-  providers: [HotelsService, HotelSearchService, HotelReservationsService],
+  controllers: [
+    HotelSearchController,
+    HotelsController,
+    HotelPhotosController,
+    HotelReservationsController,
+  ],
+  providers: [
+    HotelsService,
+    HotelSearchService,
+    HotelReservationsService,
+    HotelPhotosService,
+  ],
   exports: [HotelsService, HotelSearchService],
 })
 export class HotelsModule {}
