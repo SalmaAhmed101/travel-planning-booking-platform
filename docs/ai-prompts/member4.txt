@@ -201,3 +201,19 @@ How the output was used:
 Used the page, loading and error files, the search form, the result card and
 the helper types. Tested in the browser: results, validation messages, empty
 state, backend date error and the 375 px layout.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-02, HTL-15
+Prompt:
+Build the /hotels/[id] page for the Next.js frontend: hotel profile with
+photos, amenities, check-in/out times, cancellation policy, average rating
+and latest reviews with a link to all reviews, and the available rooms for
+the dates in the URL with room selection (one or more) leading to the
+booking page. Use the real responses of the hotel, policies, reviews and
+available-rooms endpoints.
+How the output was used:
+Used the page, the loading file, the room picker and the details types.
+Tested in the browser: page without dates, available rooms and selection,
+guest capacity warning, backend date error and unknown hotel.
