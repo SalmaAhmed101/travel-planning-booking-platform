@@ -104,6 +104,15 @@ How the output was used: Added a cached reference loader and updated CountrySele
 Date: 2026-12-10
 Student: Malak
 Tool: Gemini
+Related Requirement: BLG-12, HTL-23, HTL-24
+Prompt: Help me build the public author page (/authors/[id]) with join date, published posts, and public itineraries, plus the hotel review pages (/reviews/hotel/[hotelId], /reviews/new, /reviews/[id]/edit).
+How the output was used: Extended getAuthorPage in posts.service.ts with joinDate and public itineraries, added GET /api/reviews/:id in reviews/, built the ISR author page, Dynamic SSR hotel reviews page with rating distribution, and client create/edit/delete review pages, then tested desktop and 375px mobile views.
+================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Gemini
 Related Requirement: GEN-08
 Prompt: Help me build the shared ImageUploader slot component with JPG/PNG validation, 5 MB file-size check, max count limit, upload progress indicator, image previews, remove buttons, and backend error display.
 How the output was used: Replaced the Day-0 stub in ImageUploader.tsx while keeping its frozen props intact, added client validation and error extraction from ApiError, and verified upload, preview, remove, validation errors, and mobile layout.
