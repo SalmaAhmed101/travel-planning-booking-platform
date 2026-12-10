@@ -260,3 +260,20 @@ How the output was used:
 Used the page, loading file, add-room form and room types. Tested: list,
 validation messages, adding a room, duplicate number error and role
 protection.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-04, HTL-05, HTL-06
+Prompt:
+Build the /moderator/hotel/rooms/[roomId] page: edit beds, occupancy and
+price with the backend rule error shown, add and remove non-overlapping
+bookable date ranges, block and unblock dates with a reason, deactivate and
+reactivate the room, and delete it, all destructive actions with a
+confirmation and the overlap and reservation errors from the backend shown.
+How the output was used:
+Used the page, loading file, edit form, availability component and status
+actions. Tested: edit and validation, overlapping range error, blocking and
+unblocking, removing a range, deactivating and reactivating, and deleting an
+unused room.
+protection.
