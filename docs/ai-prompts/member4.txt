@@ -276,4 +276,18 @@ Used the page, loading file, edit form, availability component and status
 actions. Tested: edit and validation, overlapping range error, blocking and
 unblocking, removing a range, deactivating and reactivating, and deleting an
 unused room.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-08
+Prompt:
+Build the /moderator/hotel/availability page: a grid of rooms by dates for a
+chosen date range showing Available, Booked (with the reservation reference
+and status) and Blocked nights, with a date-range form, a legend, a limit of
+31 nights, pagination and loading, error and empty states.
+How the output was used:
+Used the page, loading file, grid component, date helpers and response types.
+Tested: default range, a custom range, blocked nights, range validation and
+role protection.
 protection.
