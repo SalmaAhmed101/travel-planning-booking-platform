@@ -99,3 +99,12 @@ Related Requirement: GEN-12, FLT-02
 Prompt: Help me implement the shared reference pickers (CountrySelect, CitySelect, AirportSelect, CurrencySelect) using the /api/countries, /api/cities, /api/airports, and /api/currencies endpoints without changing their frozen props.
 How the output was used: Added a cached reference loader and updated CountrySelect (single + multi-checkbox mode), CitySelect (country filtering), AirportSelect (IATA, name, city, country), and CurrencySelect, then verified them on /dev/ui and /hotels at desktop and mobile widths.
 ================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Gemini
+Related Requirement: BLG-12, HTL-23, HTL-24
+Prompt: Help me build the public author page (/authors/[id]) with join date, published posts, and public itineraries, plus the hotel review pages (/reviews/hotel/[hotelId], /reviews/new, /reviews/[id]/edit).
+How the output was used: Extended getAuthorPage in posts.service.ts with joinDate and public itineraries, added GET /api/reviews/:id in reviews/, built the ISR author page, Dynamic SSR hotel reviews page with rating distribution, and client create/edit/delete review pages, then tested desktop and 375px mobile views.
+================================================
