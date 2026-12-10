@@ -290,4 +290,11 @@ How the output was used:
 Used the page, loading file, grid component, date helpers and response types.
 Tested: default range, a custom range, blocked nights, range validation and
 role protection.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-22
+Prompt: Build the /moderator/hotel/reservations page: list the moderator's hotel reservations (guest, rooms, dates, status) with filters for status and dates, using GET /api/hotels/:id/reservations, with loading, error and empty states.
+How the output was used: Used the generated reservations page, its types and loading skeleton. Checked the status values against the backend BookingStatus enum and tested the status and date filters in the browser.
 protection.
