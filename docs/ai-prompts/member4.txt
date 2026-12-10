@@ -232,3 +232,16 @@ How the output was used:
 Used the page shell and the booking flow component. Tested: guests per room,
 validation messages, capacity limit, summary total, hold and redirect, and
 the 409 conflict banner.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-03
+Prompt:
+Add the missing backend endpoint GET /api/hotels/:id/rooms for the hotel
+moderator room list: paginated, includes inactive rooms, restricted to the
+hotel's own moderator with the ownership decorator, with its query DTO.
+How the output was used:
+Used the new query DTO, the list method in RoomsService and the controller
+route. Tested in Swagger: list, pagination, invalid id, no login (401) and a
+traveller (403).
