@@ -81,3 +81,12 @@ Related Requirement: BLG-02, BLG-08, BLG-09
 Prompt: Help me build the frontend blog list for my Member 7 part: a paginated list of published posts, a search box ranked by interactions, a tag filter page, and empty and error states.
 How the output was used: Used the generated blog helpers, post card, list, search form and the /blog and /blog/tags pages, matched them to the project's UI kit and API client, and tested them in the browser (list, search, no results, tag page, guest view, backend down, mobile width).
 ================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-02, BLG-04, BLG-05, BLG-06, BLG-07
+Prompt: Help me build the frontend post page for my Member 7 part: the full post, a like/unlike button, comments (add, edit, delete my own with a confirmation), and edit/delete buttons for the author.
+How the output was used: Used the generated post page, like button, comments section and owner actions, matched them to the project's UI kit, API client, confirm dialog and toasts, and tested them in the browser (comments, edit, delete, like and unlike, guest redirect, other user, missing post, mobile width).
+================================================
