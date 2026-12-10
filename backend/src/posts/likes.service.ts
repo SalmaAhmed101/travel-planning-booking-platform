@@ -17,6 +17,19 @@ export class LikesService {
     @InjectModel(Post.name) private readonly postModel: Model<PostDocument>,
   ) {}
 
+  // BLG-06: did I like this post? + the current count
+  async status(postId: Types.ObjectId, userId: string) {
+    const [liked, post] = await Promise.all([
+      this.likeModel.exists({
+        postId,
+        userId: new Types.ObjectId(userId),
+      }),
+      this.postModel.findById(postId).select('likeCount').lean(),
+    ]);
+    if (!post) throw new NotFoundException('Post not found');
+    return { liked: !!liked, likeCount: post.likeCount ?? 0 };
+  }
+
   // BLG-06: like once
   async like(postId: Types.ObjectId, userId: string) {
     const post = await this.postModel.findOne({

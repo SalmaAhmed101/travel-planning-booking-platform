@@ -1,5 +1,9 @@
-// Day-0 stub — Owner: M7 (Req: GEN-12)
+// Owner: M7 (Req: GEN-12). City picker from /api/cities, optionally narrowed by country code.
 'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { Select } from '@/components/ui/Select';
+import { loadCities, type ReferenceCity } from './ref-cache';
 
 export function CitySelect({
   value,
@@ -10,14 +14,55 @@ export function CitySelect({
   onChange: (val: string) => void;
   country?: string;
 }) {
+  const [cities, setCities] = useState<ReferenceCity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    loadCities()
+      .then((data) => {
+        if (active) {
+          setCities(data);
+          setError(false);
+        }
+      })
+      .catch(() => {
+        if (active) setError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filtered = useMemo(() => {
+    if (!country) return cities;
+    return cities.filter((c) => c.country_code === country);
+  }, [cities, country]);
+
   return (
-    <select
+    <Select
       data-country={country}
-      value={value}
+      value={value ?? ''}
       onChange={(e) => onChange(e.target.value)}
-      className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm"
+      hasError={error}
+      disabled={loading}
     >
-      <option value="">Select city...</option>
-    </select>
+      <option value="">
+        {loading
+          ? 'Loading cities...'
+          : error
+            ? 'Could not load cities'
+            : 'Select city...'}
+      </option>
+      {filtered.map((c) => (
+        <option key={c.city_id} value={c.city_id}>
+          {country ? c.name : `${c.name} (${c.country_code})`}
+        </option>
+      ))}
+    </Select>
   );
 }

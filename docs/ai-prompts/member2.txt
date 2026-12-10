@@ -146,3 +146,272 @@ Swagger. The list is empty until Member 5 implements findForAdmin.
 ================================================================================
 ==============================   MILESTONE 2   =================================
 ================================================================================
+================================================
+Date: 2026-12-07
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-04, ACC-05, ACC-10, ACC-07a
+Prompt:
+Write the Next.js App Router page /login for my Member 2 part using the team's
+shared UI kit (Card, FormField, Input, Button), react-hook-form with zod and
+the shared apiFetch and useSession helpers. It must call POST /api/auth/login,
+show the backend's own messages for invalid credentials, the 5-attempt lockout
+(with the minutes left) and suspended or deactivated accounts, refresh the
+shared session so the header updates, and then go to the safe ?next= path or
+the role's homePath. An account with a temporary password must be sent to
+/change-password?forced=1 first. Reject open redirects such as //evil.com.
+How the output was used:
+Used the LoginForm component, the static /login page with metadata, and the
+safeNext, postLoginDestination and withNext helpers with their node:test
+unit tests. Tested empty fields, a wrong password, the lockout after five
+attempts, a suspended account, admin landing on /admin, ?next= with a query,
+//evil.com being ignored and the forced password change in the browser.
+================================================
+Date: 2026-12-07
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-01, ACC-10, ACC-18, ACC-06
+Prompt:
+Write the Next.js page /register (full name, email, password with the same
+8-character letter-and-digit rule as the backend, confirm password and a
+mandatory terms-and-privacy checkbox) that calls POST /api/auth/register,
+shows field errors from the backend and "email already registered" under the
+email field, then signs the user in and returns them to ?next=. Also replace
+the Day-0 UserMenu header slot with a menu showing the user's name, email and
+role with links to My account and Change password and a Sign out button that
+calls POST /api/auth/logout; guests see Sign in (keeping the current page as
+?next=) and Sign up.
+How the output was used:
+Used the RegisterForm component, the static /register page and the new
+UserMenu. Tested the empty form, a weak password, mismatching passwords, the
+missing terms consent, a duplicate email, registering from a restricted page
+and returning to it, the header showing the signed-in user, and signing out
+(session ended on the server) in the browser.
+================================================
+Date: 2026-12-07
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-09, ACC-12, ACC-11, GEN-03
+Prompt:
+Write the Next.js page /account for my Member 2 part. It is server-rendered
+with the user's cookies: guests go to /login?next=/account and an account
+with a temporary password goes to the forced password change first. It loads
+GET /api/users/me and the currency list from GET /api/currencies, and shows a
+profile form (read-only email, full name, optional phone, preferred currency)
+with the same rules as the backend UpdateProfileDto that saves through
+PATCH /api/users/me, shows backend field errors and updates the header name.
+Registered users also get a "Deactivate account" card that asks for
+confirmation with the shared useConfirm and calls DELETE /api/users/me,
+showing the backend message when there are upcoming confirmed bookings and
+sending the user to /login?deactivated=1 on success.
+How the output was used:
+Used the /account page, ProfileForm, DeactivateAccountCard and the
+AccountProfile type, and added the "account deactivated" notice to my login
+form. Tested a guest being redirected, invalid name and phone (nothing
+saved), saving and reloading, clearing the phone, cancelling the
+confirmation, being blocked by an upcoming confirmed booking, deactivating
+and then not being able to sign in, and the admin not seeing the
+deactivate card, in the browser.
+================================================
+Date: 2026-12-07
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-08, ACC-07a, ACC-13, ACC-10
+Prompt:
+Write the Next.js page /change-password (current password, new password with
+the 8-character letter-and-digit rule, confirm) that calls
+PATCH /api/auth/change-password and shows "Current password is incorrect"
+under the field. With ?forced=1 (a temporary password set by an admin) it
+explains why, labels the first field "Temporary password", and after saving
+refreshes the session and continues to the safe ?next= path or the role's
+home page.
+How the output was used:
+Used the /change-password page and ChangePasswordForm. Tested the empty form,
+a weak password, mismatching passwords, reusing the current password, a wrong
+current password, a successful change (old password rejected, new one works),
+and the forced flow after an admin reset with and without ?next=, in the
+browser.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-10, ACC-11, ACC-06
+Prompt:
+Implement my Member 2 Next.js proxy.ts (Next 16's renamed middleware) so a
+guest who opens a restricted page (/account, /bookings, /checkout, /admin,
+/moderator ...) is redirected to /login?next=<that page and its query> before
+the page renders. Also keep signed-in users signed in when the 15-minute
+access cookie expires: the refresh cookie is httpOnly and only sent to
+/api/auth, so restore the session with POST /api/auth/refresh from the login
+page (then continue to ?next=) and from the header when a public page loads,
+only for browsers that had a session (guests must not call refresh), one
+refresh at a time because the backend rotates the token, and show the
+backend's "session expired after 30 minutes of inactivity" message.
+How the output was used:
+Used proxy.ts, the session-refresh helper (session hint, single in-flight
+silent refresh) and the changes to LoginForm, UserMenu and the deactivate
+card. Tested with a 20-second access token: guest redirects with the query
+kept, guests never calling refresh, coming back after signing in, an expired
+cookie on a protected page, on a public page and during a save, signing out,
+the 30-minute inactivity message, and a traveller opening /admin going to
+/forbidden, in the browser.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: GEN-03, ACC-12
+Prompt:
+Replace the Day-0 confirm stub (window.confirm) in components/ui/confirm.tsx
+with a real accessible confirmation dialog for the whole team, keeping the
+same useConfirm() API: { title, message, confirmLabel, danger } returning a
+Promise<boolean>. It needs role="alertdialog", focus on Cancel for dangerous
+actions, Tab kept inside the dialog, Escape and clicking outside cancel,
+focus returning to the button afterwards, the page not scrolling behind it,
+and a layout that works on mobile.
+How the output was used:
+Used the new ConfirmProvider and dialog unchanged in the API, so the
+teammates' booking cancellation and flight change confirmations keep working.
+Tested Cancel, Escape, clicking outside, Tab wrapping, focus return,
+confirming (account deactivated) and the mobile layout in the browser.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-04, ACC-14
+Prompt:
+Write the Next.js admin home page /admin (the ADMIN role's landing page) for
+my Member 2 part: server-rendered, admin only, with cards linking to every
+admin page (accounts, new moderator, providers, new airline, new hotel,
+bookings, analytics, reports, content, audit logs) grouped by area, and three
+small counts (accounts, moderators, suspended) taken from
+GET /api/admin/accounts totals, still working if the counts fail. Then write
+/admin/accounts: a server-rendered paginated table (10 per page) of name,
+email, role, status, registration date and last sign-in, searchable by name
+or email and filterable by role and status. The filters must live in the URL
+(plain GET form, no JavaScript needed), unknown values in the URL must be
+ignored, and previous/next links must keep the filters.
+How the output was used:
+Used the /admin page, the /admin/accounts page with its loading state, the
+AdminPager component and the admin-accounts helpers (filter parsing, query
+building, allowed actions, temporary password generator) with node:test unit
+tests. Tested the admin landing on /admin, the cards, 10 rows per page and the
+next page, search, role and status filters, bad values in the URL, the empty
+state, a traveller and a guest being blocked, and the mobile layout in the
+browser.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, ACC-16, ACC-07a, GEN-03
+Prompt:
+Add the row actions for /admin/accounts as a client component: Suspend opens
+a modal with an optional reason (PATCH /api/admin/accounts/:id/suspend),
+Reactivate asks for confirmation with the shared useConfirm dialog
+(PATCH .../reactivate), and Reset password opens a modal that pre-fills a
+generated temporary password that always passes the password rule, lets the
+admin show/hide, regenerate or type one, calls
+POST /api/admin/users/:id/reset-password and then shows the password once
+with a Copy button. Admin accounts get no actions and deactivated accounts
+cannot be suspended or reset, matching the backend rules; backend messages
+are shown on errors and the table refreshes after each action.
+How the output was used:
+Used AccountRowActions with the suspend and reset-password modals. Tested
+suspending with a reason (the user then cannot sign in), reactivating (the
+user can sign in again), rejecting a weak temporary password, setting a
+generated one (shown once, "Must change password" badge, the user is sent to
+the forced change at sign-in) and checking the audit log entry does not
+contain the password, in the browser.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, ACC-13
+Prompt:
+Add a read-only endpoint to my Member 2 NestJS admin module:
+GET /api/admin/providers?type=hotel|airline&status=active|inactive&search=&page=
+(admin only, 10 per page like the other admin lists) returning hotels and
+airlines with id, type, name, status, airline code or hotel city, country
+and stars, and how many moderators are linked to each. With no type it must
+list both, sorted together by name, with correct paging. Validate the query
+with a DTO (bad type/status gives 400), count missing isActive as active,
+register the Hotel and Airline models in AdminModule the same way other
+modules do, and document it in Swagger. Do not change the hotels or airlines
+modules owned by other members.
+How the output was used:
+Used the AdminProvidersQueryDto, listProviders in AdminService and the new
+route in AdminController. Tested both types sorted together over two pages,
+each filter, search, bad values (400), a traveller (403), a guest (401) and
+the moderator count after creating a moderator, through the API and the
+admin pages.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, ACC-13, GEN-03
+Prompt:
+Write the Next.js pages /admin/providers and /admin/moderators/new. The
+providers page is server-rendered with search, type and status filters in
+the URL, a paginated table (name with city/stars or airline code, type,
+status, number of moderators) and row actions: Deactivate/Reactivate with
+the shared confirm dialog explaining that confirmed bookings stay valid and
+people are notified, and an "Add moderator" link that pre-fills the form. The
+new-moderator form chooses hotel or airline moderator, picks one active
+provider from a search-as-you-type list, takes name, email and a generated
+temporary password that passes the rule, calls POST /api/admin/moderators,
+shows "email already registered" under the email field, and afterwards shows
+the temporary password once with Copy.
+How the output was used:
+Used the providers page, ProviderRowActions, ProviderPicker, NewModeratorForm,
+the moderators/new page and the admin-providers helpers with node:test unit
+tests. Tested the table and filters, deactivating and reactivating a hotel
+(audit log written), the pre-filled form from a row, empty-form errors, only
+active airlines listed, search in the picker, creating an airline moderator
+who then has to change the password and lands on /moderator/airline, a
+duplicate email, a traveller being blocked and the mobile layout, in the
+browser.
+================================================
+Date: 2026-12-09
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-17
+Prompt:
+Make my Member 2 admin endpoint GET /api/admin/bookings return a safe,
+read-only summary instead of the raw booking documents from Member 5's
+BookingsService.findForAdmin: id, type, booking reference, status, total and
+currency, booking date, the traveller's name and email (looked up in one
+query), the airline or hotel name, and a short flight summary (route, flight
+number, departure time and its time zone, passengers count) or stay summary
+(check-in, check-out, nights, rooms count). No passport numbers or payment
+details. Keep the existing type, status and date filters and the "from after
+to" validation, and do not change the bookings module. Then write the
+server-rendered page /admin/bookings with those filters in the URL, a
+read-only table and paging.
+How the output was used:
+Used the mapping in AdminService.listBookings, the updated Swagger text, the
+/admin/bookings page with its loading state and the admin-bookings helpers
+with node:test unit tests. Tested the table (traveller, route, departure in
+the airport's time zone, amounts), page 2, type and status filters, a
+"from" date after the "to" date, bookings without a reference, the empty
+state, that no passport data reaches the page, a traveller being blocked and
+the mobile layout, in the browser.
+================================================
+Date: 2026-12-09
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: GEN-07
+Prompt:
+Write the server-rendered admin page /admin/audit-logs on top of the
+existing GET /api/admin/audit-logs (Member 1's audit module, which returns
+all entries newest first with the admin populated) without changing that
+module. Add search (admin, target id, provider name, reason), an action
+filter built from the actions present, a UTC date range, 10 entries per page
+with previous/next links that keep the filters, readable action labels with
+colours, and short details from the metadata without ids. Put the filtering
+in a pure helper so it can be unit-tested.
+How the output was used:
+Used the /admin/audit-logs page with its loading state and the admin-audit
+helpers (filterAuditLogs, labels, notes) with node:test unit tests. Tested
+newest first, the action filter, search by provider name, an empty date
+range, a page past the end, a new suspension appearing on top with its
+reason, a traveller being blocked and the mobile layout, in the browser.
+================================================

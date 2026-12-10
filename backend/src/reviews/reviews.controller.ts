@@ -49,6 +49,19 @@ export class ReviewsController {
     return this.reviewsService.create(id, user.id, dto);
   }
 
+    @Get('reviews/:id')
+  @Roles(Role.USER)
+  @ApiOperation({ summary: 'Get my review to edit (HTL-23)' })
+  @ApiParam({ name: 'id', type: String })
+  @ApiForbiddenResponse({ description: 'Not your review' })
+  @ApiNotFoundResponse({ description: 'Review not found' })
+  findOne(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.reviewsService.findMineOne(id, user.id);
+  }
+  
   @Patch('reviews/:id')
   @Roles(Role.USER)
   @ApiOperation({ summary: 'Edit my review (HTL-23)' })
