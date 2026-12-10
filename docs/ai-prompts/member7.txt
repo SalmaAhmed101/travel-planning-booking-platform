@@ -90,3 +90,12 @@ Related Requirement: BLG-02, BLG-04, BLG-05, BLG-06, BLG-07
 Prompt: Help me build the frontend post page for my Member 7 part: the full post, a like/unlike button, comments (add, edit, delete my own with a confirmation), and edit/delete buttons for the author.
 How the output was used: Used the generated post page, like button, comments section and owner actions, matched them to the project's UI kit, API client, confirm dialog and toasts, and tested them in the browser (comments, edit, delete, like and unlike, guest redirect, other user, missing post, mobile width).
 ================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Gemini
+Related Requirement: GEN-12, FLT-02
+Prompt: Help me implement the shared reference pickers (CountrySelect, CitySelect, AirportSelect, CurrencySelect) using the /api/countries, /api/cities, /api/airports, and /api/currencies endpoints without changing their frozen props.
+How the output was used: Added a cached reference loader and updated CountrySelect (single + multi-checkbox mode), CitySelect (country filtering), AirportSelect (IATA, name, city, country), and CurrencySelect, then verified them on /dev/ui and /hotels at desktop and mobile widths.
+================================================
