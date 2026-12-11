@@ -139,15 +139,26 @@ export default async function HotelDetailsPage({
 
       {/* photos */}
       {hotel.photos.length > 0 ? (
-        <section aria-label="Photos" className="grid gap-2 sm:grid-cols-3">
-          {hotel.photos.map((src, i) => (
+        <section
+          aria-label="Photos"
+          className={`grid gap-2 ${
+            hotel.photos.length === 1 ? 'grid-cols-1' : 'sm:grid-cols-2'
+          }`}
+        >
+      {hotel.photos.map((src, i) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={src}
               src={src}
               alt={`${hotel.name} photo ${i + 1}`}
               className={`w-full rounded-xl object-cover ${
-                i === 0 ? 'h-64 sm:col-span-2 sm:row-span-2 sm:h-full' : 'h-32 sm:h-40'
+                i === 0 && hotel.photos.length >= 3
+                  ? 'h-64 sm:row-span-2 sm:h-[328px]'
+                  : hotel.photos.length === 2
+                    ? 'h-64'
+                    : i === 0
+                      ? 'h-72'
+                      : 'h-32 sm:h-40'
               }`}
             />
           ))}
