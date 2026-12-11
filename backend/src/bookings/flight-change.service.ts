@@ -312,7 +312,25 @@ export class FlightChangeService {
       }
     }
 
-    // Atomically reserve seats on the new flight cabin
+    // Atomically reserve seats on the new flight cabin (optimistic concurrency check)
+    const fresh = await this.flightModel
+      .findById(target.flight._id)
+      .lean<Flight & { _id: Types.ObjectId }>();
+    const freshCabin = fresh?.cabins.find((c) =>
+      new Types.ObjectId(String(c._id)).equals(target.cabinId),
+    );
+    if (
+      !fresh ||
+      fresh.status !== FlightStatus.SCHEDULED ||
+      !freshCabin ||
+      freshCabin.seatCount - freshCabin.bookedSeats - freshCabin.heldSeats <
+        target.seatedCount
+    ) {
+      throw new ConflictException(
+        'Seats on the selected flight are no longer available',
+      );
+    }
+
     const reserveResult = await this.flightModel.updateOne(
       {
         _id: target.flight._id,
@@ -320,17 +338,8 @@ export class FlightChangeService {
         cabins: {
           $elemMatch: {
             _id: target.cabinId,
-            $expr: {
-              $gte: [
-                {
-                  $subtract: [
-                    '$seatCount',
-                    { $add: ['$bookedSeats', '$heldSeats'] },
-                  ],
-                },
-                target.seatedCount,
-              ],
-            },
+            bookedSeats: freshCabin.bookedSeats,
+            heldSeats: freshCabin.heldSeats,
           },
         },
       },
@@ -341,32 +350,8 @@ export class FlightChangeService {
     );
 
     if (reserveResult.modifiedCount === 0) {
-      // Fallback atomic check using MongoDB element filter if $expr inside $elemMatch isn't supported
-      const fresh = await this.flightModel
-        .findById(target.flight._id)
-        .lean<Flight & { _id: Types.ObjectId }>();
-      const freshCabin = fresh?.cabins.find((c) =>
-        c._id.equals(target.cabinId),
-      );
-      if (
-        !freshCabin ||
-        freshCabin.seatCount - freshCabin.bookedSeats - freshCabin.heldSeats <
-          target.seatedCount
-      ) {
-        throw new ConflictException(
-          'Seats on the selected flight are no longer available',
-        );
-      }
-      await this.flightModel.updateOne(
-        {
-          _id: target.flight._id,
-          'cabins._id': target.cabinId,
-          'cabins.bookedSeats': freshCabin.bookedSeats,
-        },
-        {
-          $inc: { 'cabins.$.bookedSeats': target.seatedCount },
-          $set: { hasBooking: true },
-        },
+      throw new ConflictException(
+        'Seat availability changed while processing your request. Please try again.',
       );
     }
 
@@ -449,10 +434,10 @@ export class FlightChangeService {
     booking.arrivalTimeZone = target.arrivalAirport.time_zone;
     booking.basePrice = target.newBasePrice;
     booking.totalAmount = target.newTotalAmount;
-    booking.passengers = booking.passengers.map((p) => ({
-      ...p,
-      seatNumber: null,
-    }));
+    for (const p of booking.passengers) {
+      p.seatNumber = null;
+    }
+
     if (refundDoc) {
       booking.refundId = refundDoc._id as Types.ObjectId;
     }
