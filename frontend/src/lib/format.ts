@@ -1,6 +1,6 @@
 import { format, parseISO } from 'date-fns';
 
-export const DEFAULT_CURRENCY = 'USD';
+export const DEFAULT_CURRENCY = 'EGP';
 
 export function formatMoney(
   amount: number,

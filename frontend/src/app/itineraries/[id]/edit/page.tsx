@@ -18,7 +18,7 @@ export default async function EditItineraryPage({ params }: { params: Promise<{ 
   const itinerary = normalizeItinerary(raw);
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
-      <EditorClient initial={itinerary} defaultCurrency={user.preferredCurrency || 'USD'} />
+      <EditorClient initial={itinerary} defaultCurrency={user.preferredCurrency || 'EGP'} />
     </main>
   );
 }

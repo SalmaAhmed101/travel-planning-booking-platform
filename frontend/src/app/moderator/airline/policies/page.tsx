@@ -31,7 +31,7 @@ export default async function AirlinePoliciesPage() {
         extraKgFee: 0,
         maxExtraBags: 3,
         maxExtraWeightKg: 23,
-        currency: 'USD',
+        currency: 'EGP',
       },
       cancellationTiers: [],
     };

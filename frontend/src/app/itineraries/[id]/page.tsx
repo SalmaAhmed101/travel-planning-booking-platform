@@ -22,7 +22,7 @@ export default async function ItineraryDetailPage({ params }: { params: Promise<
   if (!user) redirect(loginHref(`/itineraries/${id}`));
 
   const it = normalizeItinerary(await sget<unknown>(`/itineraries/${id}`, `/itineraries/${id}`));
-  const currency = user.preferredCurrency || 'USD';
+  const currency = user.preferredCurrency || 'EGP';
 
   // The summary can fail on its own (FX provider down). The page must still render (ITN-18).
   let summary: BudgetSummary | null = null;

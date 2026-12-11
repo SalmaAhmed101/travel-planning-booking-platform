@@ -51,7 +51,7 @@ function activity(raw: unknown): Activity {
 
 function budget(raw: unknown): BudgetEntry {
   const o = obj(raw);
-  return { id: str(o.id), category: normalizeCategory(o.category), amount: num(o.amount), currency: str(o.currency, 'USD') };
+  return { id: str(o.id), category: normalizeCategory(o.category), amount: num(o.amount), currency: str(o.currency, 'EGP') };
 }
 
 function day(raw: unknown, i: number): Day {
@@ -71,7 +71,7 @@ function transport(raw: unknown): TransportCost {
   const o = obj(raw);
   return {
     id: str(o.id), mode: str(o.mode), fromCity: str(o.fromCity), toCity: str(o.toCity),
-    amount: num(o.amount), currency: str(o.currency, 'USD'),
+    amount: num(o.amount), currency: str(o.currency, 'EGP'),
   };
 }
 
@@ -103,7 +103,7 @@ export function normalizeSummary(raw: unknown): BudgetSummary {
   const rates = obj(o.exchangeRates);
   const unconvertible = (Array.isArray(o.unconvertible) ? o.unconvertible : []).map((x) => `Could not convert: ${typeof x === 'string' ? x : JSON.stringify(x)}`);
   return {
-    currency: str(o.currency, 'USD'),
+    currency: str(o.currency, 'EGP'),
     total: num(totals.grandTotal),
     dailyTotal: num(totals.dailyBudget),
     transportTotal: num(totals.intercityTransport),
