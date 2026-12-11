@@ -25,7 +25,7 @@ export class User {
     type: String,
     uppercase: true,
     trim: true,
-    default: () => process.env.PLATFORM_CURRENCY || 'USD',
+    default: () => process.env.PLATFORM_CURRENCY || 'EGP',
   })
   preferredCurrency: string;
 

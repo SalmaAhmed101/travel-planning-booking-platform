@@ -42,7 +42,7 @@ export function UiKitDemo() {
   const [country, setCountry] = useState('');
   const [city, setCity] = useState('');
   const [airport, setAirport] = useState('');
-  const [currency, setCurrency] = useState('USD');
+  const [currency, setCurrency] = useState('EGP');
   const [checked, setChecked] = useState(true);
   const [retries, setRetries] = useState(0);
 
@@ -79,7 +79,7 @@ export function UiKitDemo() {
       <Section title="Badges, cards, money">
         <div className="flex flex-wrap items-center gap-3">
           <Badge>Public</Badge><Badge>Private</Badge><Badge>Hidden</Badge><Badge>Confirmed</Badge>
-          <span>Price: <strong><Money amount={1234.5} currency="USD" /></strong></span>
+          <span>Price: <strong><Money amount={1234.5} currency="EGP" /></strong></span>
         </div>
         <Card className="p-4">A card — the container used for every list item and form section.</Card>
       </Section>

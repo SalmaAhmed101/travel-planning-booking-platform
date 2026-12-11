@@ -154,7 +154,7 @@ export function AirlinePoliciesForm({
               Extra-Baggage Policy
             </h2>
             <p className="text-xs text-muted">
-              Set the extra bag price (USD) and maximum extra bags allowed per
+              Set the extra bag price and maximum extra bags allowed per
               passenger.
             </p>
           </div>
