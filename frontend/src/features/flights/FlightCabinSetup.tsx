@@ -20,6 +20,7 @@ import {
   cabinSetupValues,
   type CabinSetupFields,
   type CreatedFlight,
+  type EditableCabin,
   type SavedCabin,
 } from './flight-setup-form';
 import { CABINS } from './search-query';
@@ -39,34 +40,42 @@ const numberInputs = [
   },
 ] as const;
 
-function CabinSetupForm({
+export function CabinSetupForm({
   cabin,
   cabins,
   flightId,
   onClose,
   onSaved,
+  returnPath,
+  onRejected,
 }: {
-  cabin?: SavedCabin;
-  cabins: SavedCabin[];
+  cabin?: EditableCabin;
+  cabins: readonly EditableCabin[];
   flightId: string;
   onClose: () => void;
   onSaved: (saved: SavedCabin) => void;
+  returnPath?: string;
+  onRejected?: (error: unknown) => void | Promise<void>;
 }) {
   const usedClasses = useMemo(() => cabins.map((item) => item.cabinClass), [cabins]);
-  const schema = useMemo(() => cabinSetupSchema(cabin ? [] : usedClasses), [cabin, usedClasses]);
+  const capacityOptional = cabin !== undefined && cabin.seatCount === undefined;
+  const schema = useMemo(
+    () => cabinSetupSchema(cabin ? [] : usedClasses, capacityOptional),
+    [cabin, usedClasses, capacityOptional],
+  );
   const form = useForm<CabinSetupFields>({
     resolver: zodResolver(schema),
     mode: 'onTouched',
     defaultValues: {
       cabinClass: cabin?.cabinClass ?? '',
-      seatCount: cabin ? String(cabin.seatCount) : '',
+      seatCount: cabin?.seatCount === undefined ? '' : String(cabin.seatCount),
       price: cabin ? String(cabin.price) : '',
       freeBaggageCount: cabin ? String(cabin.freeBaggageCount) : '0',
       maxBagWeightKg: cabin ? String(cabin.maxBagWeightKg) : '',
     },
   });
   const { errors, isSubmitting, isDirty } = form.formState;
-  const reportFailure = useFlightSetupFailure(form);
+  const reportFailure = useFlightSetupFailure(form, returnPath);
   const inProgress = useRef(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -78,7 +87,10 @@ function CabinSetupForm({
         const path = `/api/flights/${encodeURIComponent(flightId)}/cabins`;
         const numbers = cabinSetupValues(values);
         const json = cabin
-          ? cabinSetupPatch(cabin, numbers)
+          ? cabinSetupPatch(cabin, {
+              ...numbers,
+              seatCount: values.seatCount ? numbers.seatCount : undefined,
+            })
           : { cabinClass: values.cabinClass, ...numbers };
         if (!Object.keys(json).length) {
           onClose();
@@ -100,6 +112,7 @@ function CabinSetupForm({
             if (error.message.startsWith('Capacity must cover')) field = 'seatCount';
           }
           reportFailure(error, 'The cabin could not be saved. Try again.', field);
+          await onRejected?.(error);
         }
       })(event);
     } finally {
@@ -155,16 +168,20 @@ function CabinSetupForm({
                   htmlFor={id}
                   error={error}
                   hint={
-                    field === 'price' ? 'Enter the amount in the platform currency.' : undefined
+                    field === 'seatCount' && capacityOptional
+                      ? 'Leave blank to keep the saved capacity.'
+                      : field === 'price'
+                        ? 'Enter the amount in the platform currency.'
+                        : undefined
                   }
-                  required
+                  required={field !== 'seatCount' || !capacityOptional}
                 >
                   <Input
                     {...form.register(field)}
                     {...attributes}
                     id={id}
                     type="number"
-                    aria-required="true"
+                    aria-required={field !== 'seatCount' || !capacityOptional}
                     aria-invalid={Boolean(error)}
                     hasError={Boolean(error)}
                   />

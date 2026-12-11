@@ -3203,3 +3203,355 @@ fare edit in Edge against the real NestJS API and an isolated Atlas database.
 Checked the layout at 375px, 768px, and 1280px and removed the test data.
 The Finish setup link reaches the correct ID. The management page is pending.
 ================================================
+
+Date: 2026-12-07
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-04, FLT-05, FLT-06, FLT-30
+Prompt:
+\# Milestone 2 — Member 3: Flight Management\
+\## FLT-04, FLT-05, FLT-06, FLT-30\
+\### \`/moderator/airline/flights/[id]\`\
+\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, UI/UX Engineer, and Frontend Integration Specialist.\
+\
+Implement Member 3's next frontend deliverable:\
+\
+\*\*Flight Management — \`/moderator/airline/flights/[id]\`\*\*\
+\
+Requirements:\
+\- FLT-04: Cabin configuration management.\
+\- FLT-05: Edit scheduled flights.\
+\- FLT-06: Cancel flights.\
+\- FLT-30: Flight status display and action restrictions.\
+\
+Follow the official Milestone 2 Team Split, existing frontend architecture, and established backend API contracts.\
+\
+\## CRITICAL — STRICT FRONTEND ONLY\
+\
+All backend endpoints have already been implemented by the team.\
+\
+You may inspect backend source files and Swagger documentation in read-only mode.\
+\
+You MUST NOT:\
+\- Create or modify backend endpoints.\
+\- Modify controllers, services, DTOs, schemas, or database logic.\
+\- Modify backend configuration.\
+\- Modify any file inside \`backend/\`.\
+\
+If an existing API is missing or incompatible, report the exact issue. Do not implement a backend workaround.\
+\
+All changes must remain within Member 3's authorized frontend folders.\
+\
+\## 1. Inspect existing implementation\
+\
+Before coding:\
+\
+1\. Inspect the completed flight creation page.\
+2\. Inspect the existing \`/moderator/airline\` dashboard.\
+3\. Inspect the actual flight details GET contract.\
+4\. Inspect the existing flight update PATCH contract.\
+5\. Inspect the flight cancellation endpoint.\
+6\. Inspect the cabin creation and update contracts.\
+7\. Inspect the actual response DTOs and validation rules.\
+8\. Inspect the shared LocalDateTime, Money, AirportSelect, and form components.\
+9\. Inspect existing authentication and authorization utilities.\
+\
+Reuse existing components, types, and API clients.\
+\
+Do not repeat a full repository audit.\
+\
+\## 2. Flight details and status\
+\
+Implement:\
+\
+\`frontend/src/app/moderator/airline/flights/[id]/page.tsx\`\
+\
+Use Dynamic SSR with client-side editing interactions.\
+\
+Display:\
+\
+\- Flight number.\
+\- Airline.\
+\- Departure airport.\
+\- Arrival airport.\
+\- Departure local date and time.\
+\- Arrival local date and time.\
+\- Flight duration, if provided.\
+\- Flight status.\
+\- Cabin categories.\
+\- Seat capacities.\
+\- Available seats.\
+\- Cabin prices.\
+\- Included baggage.\
+\- Maximum baggage weight per bag.\
+\
+Use the shared LocalDateTime component for airport-local times.\
+\
+Use the shared Money component for prices.\
+\
+Use actual backend data only.\
+\
+\### Status handling — FLT-30\
+\
+Display the correct status badges:\
+\
+\- Scheduled.\
+\- Cancelled.\
+\- Departed.\
+\
+Use the backend's actual status values.\
+\
+The status must determine which actions are available.\
+\
+Only Scheduled flights can be edited or cancelled where the workbook requires this restriction.\
+\
+For Cancelled and Departed flights, display the information in read-only mode.\
+\
+Do not independently invent flight status transitions or timestamps.\
+\
+\## 3. Edit flight information — FLT-05\
+\
+Allow the moderator to edit the fields permitted by the existing backend contract.\
+\
+Support:\
+\
+\- Departure date and time.\
+\- Arrival date and time.\
+\- Other editable fields explicitly allowed by the backend.\
+\
+\### Airport restrictions\
+\
+Airports must become locked once the flight has bookings.\
+\
+Use the actual backend response or existing contract to determine whether airport editing is allowed.\
+\
+Do not assume that an empty frontend booking list is sufficient proof that no bookings exist.\
+\
+If the backend rejects an airport change, display its actual validation error.\
+\
+\### Validation\
+\
+Provide clear feedback for:\
+\
+\- Invalid departure or arrival times.\
+\- Arrival not after departure.\
+\- Past departures.\
+\- Invalid date-time inputs.\
+\- Airport changes that are no longer allowed.\
+\- Other backend validation errors.\
+\
+Do not reproduce complex timezone or booking rules independently.\
+\
+Use the existing API response as the authority.\
+\
+\## 4. Cabin management — FLT-04\
+\
+Display and manage the four available cabin categories:\
+\
+\- Economy.\
+\- Premium Economy.\
+\- Business.\
+\- First.\
+\
+For each cabin display:\
+\
+\- Cabin class.\
+\- Seat capacity.\
+\- Fare.\
+\- Included baggage count.\
+\- Maximum weight per bag.\
+\
+Allow permitted edits using the existing cabin update API.\
+\
+\### Validation\
+\
+\- Do not allow duplicate cabin classes.\
+\- Seat count must follow backend validation.\
+\- Fare must follow backend validation.\
+\- Baggage values must follow backend validation.\
+\- Do not allow a capacity reduction below the existing held/booked seat requirement.\
+\
+Show the exact backend error when a requested reduction is rejected.\
+\
+Do not implement inventory calculations independently.\
+\
+Do not create new cabins through an unsupported workflow.\
+\
+\## 5. Flight cancellation — FLT-06\
+\
+Provide a clearly distinguishable Cancel Flight action for eligible Scheduled flights.\
+\
+Before submission:\
+\
+\- Show a confirmation dialog.\
+\- Explain that cancellation affects the flight.\
+\- Require explicit confirmation.\
+\
+Use the existing cancellation API.\
+\
+After a successful response:\
+\
+\- Update the displayed flight status to Cancelled.\
+\- Disable editing and cancellation.\
+\- Display a clear success notification.\
+\- Refresh the displayed flight information.\
+\
+Handle conflicts and validation errors returned by the backend.\
+\
+Never show a successful cancellation before receiving a successful backend response.\
+\
+Do not implement inventory-release logic or payment/refund processing in the frontend.\
+\
+\## 6. Authentication and ownership\
+\
+Only the assigned airline moderator should access and manage the flight.\
+\
+Use existing session and authorization infrastructure.\
+\
+Never trust an airline ID supplied by the browser as the authorization source.\
+\
+Handle:\
+\
+\- 401 unauthenticated.\
+\- 403 unauthorized role or airline assignment.\
+\- 404 missing flight.\
+\- 400 invalid input.\
+\- 409 booking, inventory, or status conflicts.\
+\
+Do not duplicate backend authorization logic.\
+\
+\## 7. UI/UX requirements\
+\
+Use the team's existing Tailwind theme and shared UI components.\
+\
+Build a professional flight management dashboard with:\
+\
+\- Flight overview.\
+\- Status badge.\
+\- Flight information section.\
+\- Editable schedule form.\
+\- Cabin management cards or table.\
+\- Save changes buttons.\
+\- Cancel Flight action.\
+\- Confirmation dialog.\
+\- Loading indicators.\
+\- Success and error notifications.\
+\- Read-only state for ineligible flights.\
+\- Responsive layouts at 375px, 768px, and 1280px.\
+\
+Make the difference between editable and read-only fields obvious.\
+\
+Do not introduce new libraries or modify global styling.\
+\
+\## 8. Testing and verification\
+\
+Test:\
+\
+1\. Successful flight details retrieval.\
+2\. Correct flight status display.\
+3\. Successful departure-time update.\
+4\. Successful arrival-time update.\
+5\. Invalid schedule validation.\
+6\. Airport editing restrictions after bookings.\
+7\. Successful cabin updates.\
+8\. Duplicate cabin prevention.\
+9\. Invalid seat capacity.\
+10\. Capacity reduction below held/booked seats.\
+11\. Successful flight cancellation.\
+12\. Cancellation confirmation dialog.\
+13\. Editing disabled for Cancelled flights.\
+14\. Editing disabled for Departed flights.\
+15\. Cancellation disabled for ineligible flights.\
+16\. Unauthorized moderator access.\
+17\. Missing flight handling.\
+18\. Responsive behavior.\
+\
+Run the available frontend:\
+\
+\- TypeScript checks.\
+\- Lint.\
+\- Relevant tests.\
+\- Production build.\
+\- \`git diff --check\`.\
+\
+Verify against the actual running backend using real development test data.\
+\
+Do not claim real integration success based only on mocks.\
+\
+\## 9. Ownership restrictions\
+\
+Only modify:\
+\
+\- \`frontend/src/app/moderator/airline/flights/[id]/\`\
+\- \`frontend/src/features/flights/\`\
+\- Required Member 3 AI prompt-log entry.\
+\
+Do not modify backend files, shared components owned by other members, global styling, or another member's folders.\
+\
+Do not change existing API contracts.\
+\
+Follow the team's Git and PR conventions.\
+\
+\## 10. Screenshot Guide & Browser Verification\
+\
+After completing the implementation, provide a beginner-friendly screenshot guide for my university submission.\
+\
+Include:\
+\
+1\. Exact local URLs, including port and complete route.\
+2\. Required login account and role.\
+3\. Required test data and how to prepare it using existing functionality.\
+4\. Exact step-by-step navigation and button clicks.\
+5\. The information that must be visible in each screenshot.\
+6\. Successful edit screenshots.\
+7\. Cabin editing screenshots.\
+8\. Flight cancellation confirmation and resulting status screenshots.\
+9\. Read-only screenshots for Cancelled or Departed flights.\
+10\. Any validation-error screenshots worth submitting.\
+\
+Provide a numbered checklist titled \*\*Screenshots to Submit\*\*.\
+\
+Do not invent credentials, URLs, or test records.\
+\
+Clearly distinguish screenshots that can actually be captured from scenarios that require additional test data.\
+\
+\## 11. Final report\
+\
+Provide:\
+\
+1\. Files created and modified.\
+2\. Flight editing functionality.\
+3\. Cabin management functionality.\
+4\. Cancellation functionality.\
+5\. Status handling.\
+6\. Existing APIs used.\
+7\. Tests actually executed.\
+8\. Build and lint results.\
+9\. Browser verification results.\
+10\. Screenshot guide.\
+11\. Remaining integration blockers.\
+12\. Suggested PR title.\
+\
+Do not claim tests passed unless actually executed.\
+\
+Do not modify backend code.\
+\
+Do not begin another feature.\
+\
+\*\*Implement and verify the flight management page, then stop.\*\*
+
+
+How the output was used:
+Implemented the moderator flight management page using the existing flight,
+cabin and cancellation endpoints. The schedule form uses airport-local
+inputs and sends a partial patch. Cabin changes use the saved flight and cabin
+IDs. Cancellation uses explicit confirmation and displays the returned status.
+The existing flight read omits capacity and airport edit eligibility and
+hides cancelled, departed and inactive-airline flights on fresh reads.
+Passed 54 focused and regression tests, TypeScript, scoped lint and the
+production build. Verified schedule changes, cabin updates, the booking
+airport lock, held-seat rejection and cancellation in Edge against the real
+NestJS service and isolated Atlas data. Verified cross-airline access and
+the departure cutoff. Checked responsive layouts at 375, 768 and 1280 px.
+================================================

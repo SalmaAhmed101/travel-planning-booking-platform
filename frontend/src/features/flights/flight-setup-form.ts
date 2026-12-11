@@ -113,7 +113,7 @@ const numberField = (valid: (value: number) => boolean, message: string) =>
   z.string().refine((value) => value.trim().length > 0 && valid(Number(value)), message);
 const wholeNumber = (value: number) => Number.isSafeInteger(value);
 
-export function cabinSetupSchema(used: readonly CabinClass[] = []) {
+export function cabinSetupSchema(used: readonly CabinClass[] = [], capacityOptional = false) {
   return z.object({
     cabinClass: z
       .string()
@@ -122,10 +122,13 @@ export function cabinSetupSchema(used: readonly CabinClass[] = []) {
         (value) => !used.some((cabin) => cabin === value),
         'This cabin class is already configured.',
       ),
-    seatCount: numberField(
-      (value) => wholeNumber(value) && value > 0,
-      'Enter a positive whole number of seats.',
-    ),
+    seatCount: z
+      .string()
+      .refine(
+        (value) =>
+          (capacityOptional && value === '') || (wholeNumber(Number(value)) && Number(value) > 0),
+        'Enter a positive whole number of seats.',
+      ),
     price: numberField(
       (value) => Number.isFinite(value) && value >= 0.01 && value === Number(value.toFixed(2)),
       'Enter a positive fare with up to two decimal places.',
@@ -151,6 +154,8 @@ export interface SavedCabin extends CabinNumbers {
   currency: string;
 }
 
+export type EditableCabin = Omit<SavedCabin, 'seatCount'> & { seatCount?: number };
+
 export function cabinSetupValues(verified: CabinSetupFields): CabinNumbers {
   return {
     seatCount: Number(verified.seatCount),
@@ -160,10 +165,11 @@ export function cabinSetupValues(verified: CabinSetupFields): CabinNumbers {
   };
 }
 
-export function cabinSetupPatch(saved: CabinNumbers, verified: CabinNumbers) {
+export function cabinSetupPatch(saved: Partial<CabinNumbers>, verified: Partial<CabinNumbers>) {
   const changes: Partial<CabinNumbers> = {};
   for (const field of cabinNumberFields) {
-    if (saved[field] !== verified[field]) changes[field] = verified[field];
+    if (verified[field] !== undefined && saved[field] !== verified[field])
+      changes[field] = verified[field];
   }
   return changes;
 }

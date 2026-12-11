@@ -19,23 +19,27 @@ import { flightSetupSchema, type CreatedFlight, type FlightSetupFields } from '.
 import type { ReferenceAirport } from './search-types';
 import { useFlightSetupFailure } from './useFlightSetupFailure';
 
-function flightErrorField(error: unknown): keyof FlightSetupFields | undefined {
+export function flightErrorField(error: unknown): keyof FlightSetupFields | undefined {
   if (!(error instanceof ApiError)) return;
-  if (error.status === 409) return 'flightNumber';
+  if (error.status === 409 && error.message.includes('flight number')) return 'flightNumber';
   if (/^Departure airport/.test(error.message)) return 'departureAirportId';
   if (/^Arrival airport/.test(error.message)) return 'arrivalAirportId';
   if (/^Departure (?:time|date-time)/.test(error.message)) return 'departureDateTime';
   if (/^Arrival (?:time|date-time)/.test(error.message)) return 'arrivalDateTime';
 }
 
-function FlightEndpoint({
+export function FlightEndpoint({
   direction,
   airports,
   form,
+  airportLocked = false,
+  clearTimeOnAirportChange = false,
 }: {
   direction: 'departure' | 'arrival';
   airports: ReferenceAirport[];
   form: UseFormReturn<FlightSetupFields>;
+  airportLocked?: boolean;
+  clearTimeOnAirportChange?: boolean;
 }) {
   const airportKey = `${direction}AirportId` as const;
   const timeKey = `${direction}DateTime` as const;
@@ -85,10 +89,19 @@ function FlightEndpoint({
                 select.setAttribute('aria-required', 'true');
                 select.setAttribute('aria-invalid', String(fieldState.invalid));
                 select.value = field.value;
+                select.disabled = airportLocked;
                 field.ref(select);
               }}
             >
-              <AirportSelect value={field.value} onChange={field.onChange} />
+              <AirportSelect
+                value={field.value}
+                onChange={(id) => {
+                  if (clearTimeOnAirportChange && id !== field.value) {
+                    form.setValue(timeKey, '', { shouldDirty: true });
+                  }
+                  field.onChange(id);
+                }}
+              />
             </div>
           </FormField>
         )}
@@ -105,6 +118,7 @@ function FlightEndpoint({
           })}
           id={timeKey}
           type="datetime-local"
+          step={1}
           aria-describedby={`${timeKey}-zone`}
           aria-required="true"
           aria-invalid={Boolean(timeError)}
