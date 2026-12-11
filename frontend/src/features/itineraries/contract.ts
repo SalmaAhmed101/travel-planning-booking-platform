@@ -161,7 +161,7 @@ export function activityPayload(v: ActivityValues) {
   if (v.location.trim()) p.location = v.location.trim();
   return p;
 }
-export const IMAGE_FIELD = 'files'; // TODO: multipart field name of POST /activities/:id/images
+export const IMAGE_FIELD = 'file'; // TODO: multipart field name of POST /activities/:id/images
 
 export type BudgetValues = { category: Category; amount: string; currency: string };
 export const budgetPayload = (v: BudgetValues) => ({ category: categoryWire(v.category), amount: Number(v.amount), currency: v.currency });

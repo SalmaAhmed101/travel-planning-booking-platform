@@ -190,3 +190,13 @@ Prompt: Help review the structure of the static home page, its SEO metadata, and
 How the output was used: Used the suggestions as a reference while implementing the home page and UI kit page. Checked the shared components against the usability checklist and went through the main user journeys to verify the overall usability and consistency. Reviewed the implementation to understand how the pages and shared components work.
 
 ================================================
+================================================
+Date: 2026-12-10
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-12
+
+Prompt: Teammate reported that POST /api/activities/:id/images rejects my upload with "Unexpected file field - files".  How do i fix the issue?
+
+How the output was used: Changed the multipart field name to "file" (the backend uses FileInterceptor('file')) and made uploads send one file per request. Tested uploading one and two images in the editor.
+================================================
