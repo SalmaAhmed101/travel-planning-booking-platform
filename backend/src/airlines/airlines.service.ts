@@ -36,12 +36,15 @@ export class AirlinesService {
     dto: CreateAirlineDto,
     logo?: Express.Multer.File,
   ): Promise<AirlineResponseDto> {
-    const logoFilename = logo ? await this.airlineLogos.save(logo) : undefined;
-    const airline = await this.persistProfile(logoFilename, () =>
+    const uploadedFilename = logo
+      ? await this.airlineLogos.save(logo)
+      : undefined;
+    const storedLogo = uploadedFilename ?? dto.logoUrl ?? null;
+    const airline = await this.persistProfile(uploadedFilename, () =>
       this.airlineModel.create({
         name: dto.name,
         code: dto.code,
-        logoFilename: logoFilename ?? null,
+        logoFilename: storedLogo,
       }),
     );
     return this.toResponse(airline);
@@ -75,13 +78,18 @@ export class AirlinesService {
   ): Promise<AirlineResponseDto> {
     this.assertProfileAccess(user, id, 'edit');
 
-    const { name, code, ...unexpectedFields } = dto;
+    const { name, code, logoUrl, ...unexpectedFields } = dto;
     if (Object.keys(unexpectedFields).length > 0) {
       throw new BadRequestException(
         'Only airline profile fields can be updated',
       );
     }
-    if (name === undefined && code === undefined && !logo) {
+    if (
+      name === undefined &&
+      code === undefined &&
+      logoUrl === undefined &&
+      !logo
+    ) {
       throw new BadRequestException('No airline profile fields to update');
     }
 
@@ -90,7 +98,11 @@ export class AirlinesService {
     if (name !== undefined) changes.name = name.trim();
     if (code !== undefined) changes.code = code.trim();
     const logoFilename = logo ? await this.airlineLogos.save(logo) : undefined;
-    if (logoFilename) changes.logoFilename = logoFilename;
+    if (logoFilename) {
+      changes.logoFilename = logoFilename;
+    } else if (logoUrl !== undefined) {
+      changes.logoFilename = logoUrl.trim();
+    }
 
     // Use the pre-update document so concurrent replacements each clean up
     // only the file that their own atomic update replaced.
@@ -108,7 +120,11 @@ export class AirlinesService {
       }
       return airline;
     });
-    if (logoFilename && previous.logoFilename) {
+    if (
+      changes.logoFilename &&
+      previous.logoFilename &&
+      previous.logoFilename !== changes.logoFilename
+    ) {
       await this.airlineLogos.remove(previous.logoFilename);
     }
     return this.toResponse({ ...previous, ...changes });

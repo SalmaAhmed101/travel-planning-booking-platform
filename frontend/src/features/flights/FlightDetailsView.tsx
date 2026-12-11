@@ -199,17 +199,29 @@ export function FlightDetailsView({
     <div className="mx-auto max-w-6xl space-y-5">
       <BackToFlights />
       <header className="rounded-2xl bg-petrol bg-linear-to-r from-petrol to-primary px-5 py-7 text-primary-foreground sm:px-8">
-        <p className="text-sm font-medium text-primary-foreground/85">
-          {flight.airline.name} · {flight.flightNumber}
-        </p>
-        <h1 className="mt-1 flex flex-wrap items-center gap-x-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-          {flight.departureAirport.iataCode}
-          <ArrowRight size={22} aria-label="to" role="img" />
-          {flight.arrivalAirport.iataCode}
-        </h1>
-        <p className="mt-2 text-sm text-primary-foreground/85">
-          {selection.roundTrip ? 'Round trip' : 'One way'}
-        </p>
+        <div className="flex items-center gap-4">
+          {flight.airline.logoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={flight.airline.logoUrl}
+              alt={`${flight.airline.name} logo`}
+              className="h-14 w-14 shrink-0 rounded-xl bg-white object-contain p-1.5 shadow-sm"
+            />
+          )}
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-primary-foreground/85">
+              {flight.airline.name} · {flight.flightNumber}
+            </p>
+            <h1 className="mt-1 flex flex-wrap items-center gap-x-3 text-3xl font-semibold tracking-tight sm:text-4xl">
+              {flight.departureAirport.iataCode}
+              <ArrowRight size={22} aria-label="to" role="img" />
+              {flight.arrivalAirport.iataCode}
+            </h1>
+            <p className="mt-2 text-sm text-primary-foreground/85">
+              {selection.roundTrip ? 'Round trip' : 'One way'}
+            </p>
+          </div>
+        </div>
       </header>
       <div className="grid gap-3 lg:grid-cols-2">
         <FlightSchedule

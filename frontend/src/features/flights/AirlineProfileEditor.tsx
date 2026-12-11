@@ -30,6 +30,8 @@ interface PendingLogo {
   url: string;
 }
 
+const HTTP_URL_RE = /^https?:\/\/.+/i;
+
 function LogoPreview({ label, src }: { label: string; src: string | null }) {
   return (
     <figure className="space-y-2">
@@ -61,7 +63,9 @@ function profileFields({ name, code }: AirlineProfile): AirlineProfileFields {
 export function AirlineProfileEditor({ airline }: { airline: AirlineProfile }) {
   const [saved, setSaved] = useState(airline);
   const [pendingLogo, setPendingLogo] = useState<PendingLogo | null>(null);
+  const [logoUrlInput, setLogoUrlInput] = useState('');
   const [logoError, setLogoError] = useState<string>();
+  const [logoUrlError, setLogoUrlError] = useState<string>();
   const [confirmation, setConfirmation] = useState('');
   const submissionInProgress = useRef(false);
   const router = useRouter();
@@ -72,8 +76,13 @@ export function AirlineProfileEditor({ airline }: { airline: AirlineProfile }) {
   });
   const { errors, isSubmitting } = form.formState;
   const [name, code] = useWatch({ control: form.control, name: ['name', 'code'] });
+  const trimmedLogoUrl = logoUrlInput.trim();
+  const hasValidPreviewUrl = !pendingLogo && HTTP_URL_RE.test(trimmedLogoUrl);
   const hasChanges =
-    Boolean(pendingLogo) || name.trim() !== saved.name || code.trim() !== saved.code;
+    Boolean(pendingLogo) ||
+    Boolean(trimmedLogoUrl) ||
+    name.trim() !== saved.name ||
+    code.trim() !== saved.code;
   const previewUrl = pendingLogo?.url;
 
   useEffect(() => {
@@ -97,24 +106,46 @@ export function AirlineProfileEditor({ airline }: { airline: AirlineProfile }) {
     setLogoError(error);
     setConfirmation('');
     if (error || !files[0]) return;
+    setLogoUrlInput('');
+    setLogoUrlError(undefined);
     setPendingLogo({ file: files[0], url: URL.createObjectURL(files[0]) });
   }
 
   async function save(values: AirlineProfileFields) {
-    const update = airlineProfilePatch(saved, values, pendingLogo?.file);
-    if (!update) return;
+    setLogoUrlError(undefined);
+    if (!pendingLogo && trimmedLogoUrl && !HTTP_URL_RE.test(trimmedLogoUrl)) {
+      setLogoUrlError('Logo URL must start with http:// or https://');
+      return;
+    }
+
+    let requestInit: { body?: FormData; json?: Record<string, string> } | null = null;
+
+    if (pendingLogo) {
+      requestInit = airlineProfilePatch(saved, values, pendingLogo.file);
+    } else if (trimmedLogoUrl) {
+      const json: Record<string, string> = { logoUrl: trimmedLogoUrl };
+      if (values.name.trim() !== saved.name) json.name = values.name.trim();
+      if (values.code.trim() !== saved.code) json.code = values.code.trim();
+      requestInit = { json };
+    } else {
+      requestInit = airlineProfilePatch(saved, values, undefined);
+    }
+
+    if (!requestInit) return;
     form.clearErrors('root');
     setConfirmation('');
     try {
       const updated = await apiFetch<AirlineProfile>(`/api/airlines/${saved.id}`, {
         method: 'PATCH',
-        ...update,
+        ...requestInit,
       });
       if (updated?.id !== saved.id) throw new Error('Unexpected airline profile response');
       setSaved(updated);
       form.reset(profileFields(updated));
       setPendingLogo(null);
+      setLogoUrlInput('');
       setLogoError(undefined);
+      setLogoUrlError(undefined);
       const message = 'Airline profile saved.';
       toast.success(message);
       setConfirmation(message);
@@ -204,6 +235,9 @@ export function AirlineProfileEditor({ airline }: { airline: AirlineProfile }) {
             <div className="flex flex-wrap gap-4">
               <LogoPreview label="Current logo" src={saved.logoUrl} />
               {pendingLogo && <LogoPreview label="Replacement preview" src={pendingLogo.url} />}
+              {hasValidPreviewUrl && (
+                <LogoPreview label="URL preview" src={trimmedLogoUrl} />
+              )}
             </div>
             <fieldset
               aria-describedby={
@@ -213,7 +247,7 @@ export function AirlineProfileEditor({ airline }: { airline: AirlineProfile }) {
               onChangeCapture={validatePickerChange}
             >
               <legend className="text-sm font-medium">
-                <label htmlFor="airline-logo-file">Replace logo</label>
+                <label htmlFor="airline-logo-file">Upload from device</label>
               </legend>
               <p id="airline-logo-rules" className="text-sm text-muted">
                 One JPG or PNG image, up to 5 MB.
@@ -261,6 +295,31 @@ export function AirlineProfileEditor({ airline }: { airline: AirlineProfile }) {
                 </p>
               )}
             </fieldset>
+
+            <div className="border-t pt-3">
+              <FormField
+                label="Or paste logo image URL"
+                htmlFor="airline-logo-url"
+                error={logoUrlError}
+              >
+                <Input
+                  id="airline-logo-url"
+                  type="url"
+                  placeholder="https://i.ibb.co/example/airline-logo.png"
+                  value={logoUrlInput}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setLogoUrlInput(next);
+                    setLogoUrlError(undefined);
+                    if (next.trim()) {
+                      setPendingLogo(null);
+                      setLogoError(undefined);
+                    }
+                  }}
+                  hasError={Boolean(logoUrlError)}
+                />
+              </FormField>
+            </div>
           </Card>
         </div>
       </fieldset>

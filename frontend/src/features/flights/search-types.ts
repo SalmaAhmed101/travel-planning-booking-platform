@@ -33,7 +33,7 @@ interface SearchFare {
 export interface FlightLeg {
   id: string;
   flightNumber: string;
-  airline: { name: string; code: string };
+  airline: { name: string; code: string; logoUrl?: string | null };
   departureAirport: FlightAirport;
   arrivalAirport: FlightAirport;
   departureTime: string;

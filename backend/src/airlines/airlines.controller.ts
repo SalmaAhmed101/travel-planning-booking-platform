@@ -40,7 +40,7 @@ import { CreateAirlineDto } from './dto/create-airline.dto';
 import { UpdateAirlineDto } from './dto/update-airline.dto';
 
 const AirlineLogoInterceptor = FileInterceptor('logo', {
-  limits: { fields: 2, files: 1, fileSize: MAX_AIRLINE_LOGO_BYTES },
+  limits: { fields: 3, files: 1, fileSize: MAX_AIRLINE_LOGO_BYTES },
 });
 
 const airlineIdParameter = {
