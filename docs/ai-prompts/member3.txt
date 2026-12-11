@@ -3555,3 +3555,308 @@ airport lock, held-seat rejection and cancellation in Edge against the real
 NestJS service and isolated Atlas data. Verified cross-airline access and
 the departure cutoff. Checked responsive layouts at 375, 768 and 1280 px.
 ================================================
+
+Date: 2026-12-07
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-29
+Prompt:
+\# Milestone 2 — Member 3: Flight Bookings & Passenger Management\
+\## FLT-29 — \`/moderator/airline/flights/[id]/bookings\`\
+\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, and Frontend Integration Specialist.\
+\
+Implement Member 3's next frontend deliverable:\
+\
+\*\*Flight Bookings and Passenger List — \`/moderator/airline/flights/[id]/bookings\`\*\*\
+\
+Requirement:\
+\- FLT-29: Display flight bookings, passengers, cabin, booking status, remaining seats, and CSV export.\
+\
+Follow the official Milestone 2 Team Split, existing frontend architecture, and established backend API contracts.\
+\
+\## CRITICAL — STRICT FRONTEND ONLY\
+\
+All backend endpoints have already been implemented by the team.\
+\
+You may inspect backend source files and Swagger documentation in read-only mode to understand the actual API contracts.\
+\
+You MUST NOT:\
+\- Create or modify backend endpoints.\
+\- Modify backend controllers, services, DTOs, schemas, or database logic.\
+\- Modify backend configuration.\
+\- Modify any file inside \`backend/\`.\
+\
+If an existing API is missing or incompatible, report the exact issue. Do not implement a backend workaround.\
+\
+All changes must remain within Member 3's authorized frontend folders.\
+\
+\## 1. Inspect existing implementation\
+\
+Before coding:\
+\
+1\. Inspect the airline moderator dashboard.\
+2\. Inspect the flight management page.\
+3\. Inspect the actual flight bookings GET endpoint.\
+4\. Inspect the existing passenger CSV export endpoint.\
+5\. Inspect the actual booking and passenger response DTOs.\
+6\. Inspect Member 5's booking model and response contracts in read-only mode.\
+7\. Inspect existing pagination, table, badge, and download utilities.\
+8\. Inspect authentication and authorization conventions.\
+\
+Reuse existing components and API clients.\
+\
+Do not repeat a full repository audit.\
+\
+Do not invent response fields or query parameters.\
+\
+\## 2. Implement the bookings page\
+\
+Create or complete:\
+\
+\`frontend/src/app/moderator/airline/flights/[id]/bookings/page.tsx\`\
+\
+Use Dynamic Server-Side Rendering.\
+\
+Retrieve the flight's bookings using the existing backend API.\
+\
+Display a clear flight overview:\
+\
+\- Flight number.\
+\- Departure airport.\
+\- Arrival airport.\
+\- Departure date and time.\
+\- Flight status.\
+\- Total cabin capacity where available.\
+\- Remaining seats.\
+\
+Use the shared LocalDateTime component for airport-local times.\
+\
+Use actual backend data only.\
+\
+\## 3. Bookings and passenger table\
+\
+Display the booking and passenger information required by FLT-29:\
+\
+\- Booking reference or ID.\
+\- Passenger name.\
+\- Passenger type, where provided.\
+\- Cabin class.\
+\- Booking status.\
+\- Assigned seat, where available.\
+\
+Ensure the table correctly handles bookings with multiple passengers.\
+\
+If a booking has multiple passengers, display each passenger without duplicating or incorrectly counting the booking.\
+\
+Use the actual backend response structure to determine the relationship between bookings and passengers.\
+\
+Do not expose passport numbers, identification documents, authentication information, or other unnecessary sensitive information.\
+\
+\### Booking statuses\
+\
+Use the actual backend booking status values.\
+\
+Display readable status badges while preserving the underlying values.\
+\
+Do not invent additional booking states.\
+\
+\## 4. Remaining seats\
+\
+Display remaining seats using the actual flight/cabin inventory data returned by the backend.\
+\
+Where multiple cabin classes exist, display the remaining seats per cabin if the API provides that information.\
+\
+Do not calculate inventory from the number of rows displayed in the bookings table.\
+\
+Do not count expired holds as confirmed bookings.\
+\
+The backend is the authority for inventory.\
+\
+If the API does not provide a required remaining-seat value, report the missing field rather than inventing a calculation.\
+\
+\## 5. CSV export\
+\
+Implement the existing passenger CSV export functionality.\
+\
+Use the existing endpoint:\
+\
+\`GET /api/flights/:id/passengers/export\`\
+\
+Verify its actual response and download behavior before implementation.\
+\
+The export button must:\
+\
+1\. Request the CSV from the backend.\
+2\. Handle the returned file correctly.\
+3\. Download it through the browser.\
+4\. Use the filename provided by the server where available.\
+5\. Display loading and error states.\
+6\. Prevent repeated downloads while a request is processing.\
+\
+If the backend returns a Blob, handle it correctly using the project's existing API utilities or an appropriate frontend-only download mechanism.\
+\
+Do not reconstruct the passenger CSV independently if the backend already generates it.\
+\
+Do not expose sensitive information in the page or logs.\
+\
+\## 6. Filtering and pagination\
+\
+Inspect the existing backend response to determine whether pagination and filters are supported.\
+\
+If supported:\
+\
+\- Use the shared Pagination component.\
+\- Preserve page parameters in the URL.\
+\- Preserve applicable filters.\
+\- Display accurate total counts.\
+\- Avoid client-side pagination of already paginated data.\
+\
+Do not invent filtering parameters that the backend does not accept.\
+\
+If pagination is not part of the actual contract, display the complete returned result appropriately.\
+\
+\## 7. Authentication and authorization\
+\
+Only the assigned airline moderator should access the flight's bookings and passenger export.\
+\
+Use existing authentication and session utilities.\
+\
+Do not trust an arbitrary airline ID supplied by the browser.\
+\
+Handle:\
+\
+\- 401 unauthenticated.\
+\- 403 unauthorized role or airline assignment.\
+\- 404 missing flight.\
+\- Backend errors and unavailable data.\
+\
+Do not duplicate backend authorization logic.\
+\
+Do not expose tokens in browser storage.\
+\
+\## 8. UI/UX requirements\
+\
+Use the existing Tailwind design system and shared components.\
+\
+Create a professional airline passenger-management interface.\
+\
+Include:\
+\
+\- Flight overview.\
+\- Booking count.\
+\- Passenger table.\
+\- Cabin information.\
+\- Booking status badges.\
+\- Remaining seats.\
+\- CSV export button.\
+\- Loading state.\
+\- Empty state.\
+\- Error state with retry.\
+\- Pagination if supported.\
+\- Responsive layouts at 375px, 768px, and 1280px.\
+\
+On mobile, make the passenger information readable without breaking the page layout.\
+\
+Do not introduce new libraries or modify global styling.\
+\
+\## 9. Testing and verification\
+\
+Test:\
+\
+1\. Successful booking list retrieval.\
+2\. Correct passenger information.\
+3\. Multiple passengers in one booking.\
+4\. Correct cabin display.\
+5\. Correct booking statuses.\
+6\. Remaining seats display.\
+7\. Empty bookings state.\
+8\. Missing flight handling.\
+9\. Unauthorized moderator access.\
+10\. Cross-airline access denial.\
+11\. CSV export success.\
+12\. CSV download filename and content type.\
+13\. CSV export error handling.\
+14\. Pagination if supported.\
+15\. Sensitive information is not displayed unnecessarily.\
+16\. Responsive behavior.\
+\
+Run the available frontend:\
+\
+\- TypeScript checks.\
+\- Lint.\
+\- Relevant tests.\
+\- Production build.\
+\- \`git diff --check\`.\
+\
+Verify the page against the actual running backend using legitimate development test data.\
+\
+Test the CSV download in a real browser.\
+\
+Do not claim real integration success based only on mocked responses.\
+\
+\## 10. Screenshot Guide & Browser Verification\
+\
+After implementation, provide a beginner-friendly screenshot guide for my university submission.\
+\
+Include:\
+\
+1\. Exact local URL, including port and complete route.\
+2\. Required account and role.\
+3\. Required test data and how to prepare it through existing functionality.\
+4\. Exact navigation steps from the moderator dashboard.\
+5\. Which bookings and passenger information must be visible.\
+6\. How to demonstrate different cabin classes and booking statuses.\
+7\. How to demonstrate remaining seats.\
+8\. Exact steps to download the CSV.\
+9\. How to verify that the downloaded CSV contains the expected data.\
+10\. Which screenshots should be captured.\
+\
+Provide a numbered checklist titled \*\*Screenshots to Submit\*\*.\
+\
+Do not invent credentials or test records.\
+\
+Clearly identify any scenarios that cannot be demonstrated because test data or API functionality is missing.\
+\
+\## 11. Final report\
+\
+Provide:\
+\
+1\. Files created and modified.\
+2\. Booking table functionality.\
+3\. Passenger information displayed.\
+4\. Remaining-seat integration.\
+5\. CSV export implementation.\
+6\. Actual APIs used.\
+7\. Tests actually executed.\
+8\. Build and lint results.\
+9\. Real browser verification results.\
+10\. Screenshot guide.\
+11\. Remaining integration blockers.\
+12\. Suggested PR title.\
+\
+Keep the report concise and factual.\
+\
+Do not claim tests passed unless actually executed.\
+\
+Do not modify backend code.\
+\
+Do not begin another feature.\
+\
+\*\*Implement and verify the flight bookings and passenger export page, then stop.\*\*
+
+
+How the output was used:
+Implemented the airline moderator flight bookings page, linked it from
+flight management, and displayed the API booking groups, passenger names,
+seats, booking statuses, and cabin availability. The page uses server
+pagination and downloads the original CSV using the server attachment name.
+The booking API does not provide passenger type or total cabin capacity.
+The public flight overview has limited visibility for historical flights.
+Passed 61 focused and regression tests, TypeScript, the production build,
+and scoped lint. In Edge with the real NestJS backend and isolated Atlas
+records, verified grouped passengers, booking status and availability,
+pagination, cross-airline denial, empty and historical states, and the
+CSV filename, content type and exact bytes. Verified the retryable error
+and protection against repeated clicks. Checked 375, 768 and 1280 px.
+================================================
