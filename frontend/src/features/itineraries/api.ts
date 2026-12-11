@@ -50,10 +50,14 @@ export const itineraryApi = {
   updateActivity: (activityId: string, v: ActivityValues) =>
     apiFetch<unknown>(`/api/activities/${activityId}`, J('PATCH', activityPayload(v))),
   removeActivity: (activityId: string) => apiFetch<unknown>(`/api/activities/${activityId}`, J('DELETE')),
-  async uploadActivityImages(activityId: string, files: File[]): Promise<void> {
-    const fd = new FormData();
-    files.forEach((f) => fd.append(IMAGE_FIELD, f));
-    await apiFetch<unknown>(`/api/activities/${activityId}/images`, { method: 'POST', body: fd });
+   async uploadActivityImages(activityId: string, files: File[]): Promise<void> {
+    // the backend accepts ONE file per request (field name "file"), so upload them one after another;
+    // the first failure throws, and the ImageUploader shows the backend's message
+    for (const file of files) {
+      const fd = new FormData();
+      fd.append(IMAGE_FIELD, file);
+      await apiFetch<unknown>(`/api/activities/${activityId}/images`, { method: 'POST', body: fd });
+    }
   },
   removeActivityImage: (activityId: string, imageId: string) =>
     apiFetch<unknown>(`/api/activities/${activityId}/images/${imageId}`, J('DELETE')),

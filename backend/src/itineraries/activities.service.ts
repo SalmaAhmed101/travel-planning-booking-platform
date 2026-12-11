@@ -92,6 +92,7 @@ export class ActivitiesService {
       location: dto.location,
       order: last ? last.order + 1 : 0,
     });
+await this.itinerariesService.touch(it._id);
 
     return toActivityResponse(created.toObject() as unknown as ActivityLean);
   }
@@ -116,6 +117,7 @@ export class ActivitiesService {
     );
 
     await this.activityModel.updateOne({ _id: activity._id }, { $set: set });
+    await this.itinerariesService.touch(activity.itineraryId);
     return this.getById(activity._id);
   }
 
@@ -126,6 +128,7 @@ export class ActivitiesService {
     for (const image of activity.images ?? []) {
       await removeImageFile(ACTIVITY_IMAGE_DIR, image.filename);
     }
+    await this.itinerariesService.touch(activity.itineraryId);
     return { message: 'Activity deleted' };
   }
 
@@ -170,7 +173,7 @@ export class ActivitiesService {
         `An activity can have at most ${MAX_IMAGES_PER_ACTIVITY} images`,
       );
     }
-
+await this.itinerariesService.touch(activity.itineraryId);
     return this.getById(activity._id);
   }
 
@@ -193,7 +196,7 @@ export class ActivitiesService {
       { $pull: { images: { _id: imageId } } },
     );
     await removeImageFile(ACTIVITY_IMAGE_DIR, image.filename);
-
+await this.itinerariesService.touch(activity.itineraryId);
     return this.getById(activity._id);
   }
 }

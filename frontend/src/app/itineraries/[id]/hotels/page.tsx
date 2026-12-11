@@ -3,8 +3,8 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/session';
 import { loginHref } from '@/lib/auth-redirect';
-import { sget } from '@/features/itineraries/server';
-import { hotelLookupQuery, itemsOf, normalizeItinerary, normalizeLookupHotel } from '@/features/itineraries/contract';
+import { errMessage, statusOf } from '@/features/itineraries/errors';
+import { sget } from '@/features/itineraries/server';import { hotelLookupQuery, itemsOf, normalizeItinerary, normalizeLookupHotel } from '@/features/itineraries/contract';
 import { addDaysISO, groupDays } from '@/features/itineraries/grouping';
 import { Button, Card, EmptyState, Money } from '@/features/itineraries/ui';
 import { HotelLookupForm } from '@/features/itineraries/HotelLookupForm';
@@ -37,11 +37,17 @@ export default async function ItineraryHotelsPage({ params, searchParams }: { pa
     rooms: Math.max(1, Number(sp.rooms) || 1),
   };
 
-  let hotels: ReturnType<typeof normalizeLookupHotel>[] | null = null;
+   let hotels: ReturnType<typeof normalizeLookupHotel>[] | null = null;
+  let searchError: string | null = null;
   if (sp.searched && groups[gi]) {
     const q = hotelLookupQuery({ groupIndex: gi, city: groups[gi].city, ...defaults });
-    const raw = await sget<unknown>(`/itineraries/${id}/hotels?${q}`, `/itineraries/${id}/hotels`);
-    hotels = itemsOf(raw).map(normalizeLookupHotel);
+    try {
+      const raw = await sget<unknown>(`/itineraries/${id}/hotels?${q}`, `/itineraries/${id}/hotels`);
+      hotels = itemsOf(raw).map(normalizeLookupHotel);
+    } catch (e) {
+      if (statusOf(e) === 400) searchError = errMessage(e);
+      else throw e;
+    }
   }
 
   return (
@@ -57,7 +63,8 @@ export default async function ItineraryHotelsPage({ params, searchParams }: { pa
           action={<Link href={`/itineraries/${id}/edit`}><Button type="button">Edit itinerary</Button></Link>} />
       ) : (
         <>
-          <HotelLookupForm itineraryId={id} groups={groups} groupDates={groupDates} defaults={defaults} />
+                   <HotelLookupForm itineraryId={id} groups={groups} groupDates={groupDates} defaults={defaults} />
+          {searchError && <p role="alert" className="text-sm text-red-600">{searchError}</p>}
           {hotels && (hotels.length === 0 ? (
             <EmptyState title="No hotels available" message="Nothing is available in this city for those dates and guests. Try different dates or fewer rooms." />
           ) : (

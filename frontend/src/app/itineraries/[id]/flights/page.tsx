@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/session';
 import { loginHref } from '@/lib/auth-redirect';
+import { errMessage, statusOf } from '@/features/itineraries/errors';
 import { sget } from '@/features/itineraries/server';
 import { flightLookupQuery, itemsOf, normalizeItinerary, normalizeLookupFlight } from '@/features/itineraries/contract';
 import { lastDayDate } from '@/features/itineraries/grouping';
@@ -37,14 +38,28 @@ export default async function ItineraryFlightsPage({ params, searchParams }: { p
     cabin: sp.cabin ?? '',
   };
 
-  let flights: ReturnType<typeof normalizeLookupFlight>[] | null = null;
-  if (sp.searched && defaults.origin) {
-    const raw = await sget<unknown>(`/itineraries/${id}/flights?${flightLookupQuery(defaults)}`, `/itineraries/${id}/flights`);
-    flights = itemsOf(raw).map(normalizeLookupFlight);
+   let flights: ReturnType<typeof normalizeLookupFlight>[] | null = null;
+  let searchError: string | null = null;
+  if (sp.searched && defaults.origin && it.days.length > 0) {
+    try {
+      const raw = await sget<unknown>(`/itineraries/${id}/flights?${flightLookupQuery(defaults)}`, `/itineraries/${id}/flights`);
+      flights = itemsOf(raw).map(normalizeLookupFlight);
+    } catch (e) {
+      if (statusOf(e) === 400) searchError = errMessage(e);
+      else throw e;
+    }
   }
-  // frozen hand-off (URL only): /flights/<flightId>?adults=&children=&infants=&cabin=
-  const handoff = (flightId: string) =>
-    `/flights/${flightId}?${new URLSearchParams({ adults: String(defaults.adults), children: String(defaults.children), infants: String(defaults.infants), cabin: defaults.cabin })}`;
+  // hand-off (URL only): /flights/<flightId>?adults=&children=&infants=&cabin=&returnFlightId=
+  const handoff = (f: ReturnType<typeof normalizeLookupFlight>) => {
+    const q = new URLSearchParams({
+      adults: String(defaults.adults),
+      children: String(defaults.children),
+      infants: String(defaults.infants),
+    });
+    if (defaults.cabin) q.set('cabin', defaults.cabin);
+    if (f.returnFlightId) q.set('returnFlightId', f.returnFlightId);
+    return `/flights/${f.id}?${q}`;
+  };
 
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-8">
@@ -53,33 +68,44 @@ export default async function ItineraryFlightsPage({ params, searchParams }: { p
         <Link href={`/itineraries/${id}`} className="hover:underline">{it.title}</Link> / Flights
       </nav>
       <h1 className="text-2xl font-bold">Find flights</h1>
-      <FlightLookupForm itineraryId={id} defaults={defaults} />
-
-      {flights && (flights.length === 0 ? (
-        <EmptyState title="No flights found" message="Try different dates, another departure airport, or a different cabin." />
+            {it.days.length === 0 ? (
+        <EmptyState
+          title="Add days first"
+          message="Flights are searched to the first city of your itinerary, so add at least one day first."
+          action={<Link href={`/itineraries/${id}/edit`}><Button type="button">Edit itinerary</Button></Link>}
+        />
       ) : (
-        <ul className="space-y-4">
-          {flights.map((f) => (
-            <li key={f.id}>
-              <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
-                <div>
-                  <h2 className="font-semibold"><Link href={handoff(f.id)} className="hover:underline">{f.airline} {f.flightNumber}</Link></h2>
-                  <p className="text-sm text-gray-600">
-                    {f.from} → {f.to} ·{' '}
-                    {f.fromZone ? <LocalDateTime utc={f.departureUtc} zone={f.fromZone} withZone /> : f.departureUtc}
-                    {' – '}
-                    {f.toZone ? <LocalDateTime utc={f.arrivalUtc} zone={f.toZone} withZone /> : f.arrivalUtc}
-                  </p>
-                </div>
-                <div className="flex items-center gap-4">
-                  {f.price != null && <p className="text-sm">from <strong><Money amount={f.price} currency={f.currency ?? undefined} /></strong></p>}
-                  <Link href={handoff(f.id)}><Button type="button">View flight</Button></Link>
-                </div>
-              </Card>
-            </li>
+        <>
+          <FlightLookupForm itineraryId={id} defaults={defaults} />
+          {searchError && <p role="alert" className="text-sm text-red-600">{searchError}</p>}
+
+          {flights && (flights.length === 0 ? (
+            <EmptyState title="No flights found" message="Try different dates, another departure airport, or a different cabin." />
+          ) : (
+            <ul className="space-y-4">
+              {flights.map((f) => (
+                <li key={f.returnFlightId ? `${f.id}-${f.returnFlightId}` : f.id}>
+                  <Card className="flex flex-wrap items-center justify-between gap-3 p-4">
+                    <div>
+                      <h2 className="font-semibold"><Link href={handoff(f)} className="hover:underline">{f.airline} {f.flightNumber}</Link></h2>
+                      <p className="text-sm text-gray-600">
+                        {f.from} → {f.to} ·{' '}
+                        {f.fromZone ? <LocalDateTime utc={f.departureUtc} zone={f.fromZone} withZone /> : f.departureUtc}
+                        {' – '}
+                        {f.toZone ? <LocalDateTime utc={f.arrivalUtc} zone={f.toZone} withZone /> : f.arrivalUtc}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      {f.price != null && <p className="text-sm">from <strong><Money amount={f.price} currency={f.currency ?? undefined} /></strong></p>}
+                      <Link href={handoff(f)}><Button type="button">View flight</Button></Link>
+                    </div>
+                  </Card>
+                </li>
+              ))}
+            </ul>
           ))}
-        </ul>
-      ))}
+        </>
+      )}
     </main>
   );
 }

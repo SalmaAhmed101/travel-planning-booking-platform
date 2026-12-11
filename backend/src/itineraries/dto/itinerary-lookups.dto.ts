@@ -34,6 +34,26 @@ export class ItineraryHotelsQueryDto {
   @Min(1)
   group?: number;
 
+  @ApiPropertyOptional({
+    example: '2027-12-20',
+    description: 'Optional check-in override (YYYY-MM-DD). Defaults to the city group start date.',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'checkIn must be in YYYY-MM-DD format',
+  })
+  checkIn?: string;
+
+  @ApiPropertyOptional({
+    example: '2027-12-22',
+    description: 'Optional check-out override (YYYY-MM-DD). Defaults to the day after the city group ends.',
+  })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'checkOut must be in YYYY-MM-DD format',
+  })
+  checkOut?: string;
+
   @ApiPropertyOptional({ default: 1, description: 'Total number of guests' })
   @IsOptional()
   @Type(() => Number)

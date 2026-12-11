@@ -4,8 +4,13 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AirportSelect, Button, FormField, Input, Select } from './ui';
 
-const CABINS = ['', 'Economy', 'Premium Economy', 'Business', 'First'];
-
+const CABINS = [
+  { value: '', label: 'Any cabin' },
+  { value: 'ECONOMY', label: 'Economy' },
+  { value: 'PREMIUM_ECONOMY', label: 'Premium Economy' },
+  { value: 'BUSINESS', label: 'Business' },
+  { value: 'FIRST', label: 'First' },
+];
 export type FlightLookupDefaults = {
   origin: string; tripType: 'one-way' | 'round-trip'; departDate: string; returnDate: string;
   adults: number; children: number; infants: number; cabin: string;
@@ -49,7 +54,7 @@ export function FlightLookupForm({ itineraryId, defaults }: { itineraryId: strin
       </FormField>
       <FormField label="Cabin">
         <Select value={v.cabin} onChange={(e) => set('cabin', e.target.value)}>
-          {CABINS.map((c) => <option key={c} value={c}>{c || 'Any cabin'}</option>)}
+         {CABINS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
         </Select>
       </FormField>
       <FormField label="Departure"><Input type="date" value={v.departDate} onChange={(e) => set('departDate', e.target.value)} /></FormField>

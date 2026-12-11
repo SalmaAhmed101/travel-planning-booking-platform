@@ -59,6 +59,7 @@ export class TransportCostsService {
       currency: dto.currency,
       description: dto.description,
     });
+    await this.itinerariesService.touch(it._id);
     return toTransportCostResponse(
       created.toObject() as unknown as TransportCostLean,
     );
@@ -88,6 +89,7 @@ export class TransportCostsService {
     );
 
     await this.transportModel.updateOne({ _id: cost._id }, { $set: set });
+    await this.itinerariesService.touch(cost.itineraryId);
     const fresh = await this.transportModel.findById(cost._id).lean();
     return toTransportCostResponse(fresh as unknown as TransportCostLean);
   }
@@ -95,6 +97,7 @@ export class TransportCostsService {
   async remove(id: Types.ObjectId, userId: string) {
     const cost = await this.loadOwnedCost(id, userId);
     await this.transportModel.deleteOne({ _id: cost._id });
+    await this.itinerariesService.touch(cost.itineraryId);
     return { message: 'Transport cost deleted' };
   }
 }

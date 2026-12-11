@@ -35,6 +35,8 @@ import {
 
 // Allowed values for ?sort= (anything else is rejected with a 400)
 const SORT_OPTIONS: Record<string, Record<string, 1 | -1>> = {
+  updatedAt: { updatedAt: 1 },
+  '-updatedAt': { updatedAt: -1 },
   createdAt: { createdAt: 1 },
   '-createdAt': { createdAt: -1 },
   startDate: { startDate: 1 },
@@ -42,7 +44,6 @@ const SORT_OPTIONS: Record<string, Record<string, 1 | -1>> = {
   title: { title: 1 },
   '-title': { title: -1 },
 };
-
 const MAX_PAGE_SIZE = 50;
 
 // Escapes characters like ( * . so user text is searched literally (regex injection)
@@ -175,8 +176,8 @@ export class ItinerariesService {
       MAX_PAGE_SIZE,
     );
 
-    const sortKey = query.sort ?? '-createdAt';
-    const sort = SORT_OPTIONS[sortKey];
+    const sortKey = query.sort ?? '-updatedAt';
+        const sort = SORT_OPTIONS[sortKey];
     if (!sort) {
       throw new BadRequestException(
         `sort must be one of: ${Object.keys(SORT_OPTIONS).join(', ')}`,
@@ -361,11 +362,18 @@ export class ItinerariesService {
       .lean();
   }
 
-  // The itinerary if the user owns it, otherwise a 404
+    // The itinerary if the user owns it, otherwise a 404
   async getOwned(id: string, userId: string): Promise<any> {
     return this.loadOwned(id, userId);
   }
 
+  // Bump updatedAt when child collections (activities, budgets, transport, bookings) change
+  async touch(id: Types.ObjectId | string): Promise<void> {
+    await this.itineraryModel.updateOne(
+      { _id: this.toObjectId(id) },
+      { $set: { updatedAt: new Date() } },
+    );
+  }
   // Admin moderation: hide / unhide an itinerary
   async setHidden(id: string, isHidden: boolean): Promise<any> {
     const updated = await this.itineraryModel

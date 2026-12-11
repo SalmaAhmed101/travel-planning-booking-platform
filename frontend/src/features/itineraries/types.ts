@@ -92,7 +92,7 @@ export type LookupHotel = {
 };
 
 export type LookupFlight = {
-  id: string; airline: string; flightNumber: string; from: string; to: string;
+  id: string; returnFlightId?: string | null; airline: string; flightNumber: string; from: string; to: string;
   departureUtc: string; arrivalUtc: string; fromZone: string | null; toZone: string | null;
   price: number | null; currency: string | null;
 };
