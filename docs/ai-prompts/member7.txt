@@ -109,20 +109,31 @@ Prompt: Help me build the public author page (/authors/[id]) with join date, pub
 How the output was used: Extended getAuthorPage in posts.service.ts with joinDate and public itineraries, added GET /api/reviews/:id in reviews/, built the ISR author page, Dynamic SSR hotel reviews page with rating distribution, and client create/edit/delete review pages, then tested desktop and 375px mobile views.
 ================================================
 
-================================================
+
+===============================================
+Date: 2026-12-10
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-09, GEN-10, BLG-03
+Prompt: Help me build the report page, the admin report queue, the admin content moderation page, and the my-posts page for my Member 7 frontend part.
+How the output was used: Used the generated pages and components, matched them to the project's UI kit and API client, and tested them in the browser against the real backend (report once, already reported, dismiss, hide, delete, confirmation dialogs, my posts, login redirect).
+===============================================
+
+===============================================
 Date: 2026-12-10
 Student: Malak
 Tool: Gemini
 Related Requirement: GEN-08
 Prompt: Help me build the shared ImageUploader slot component with JPG/PNG validation, 5 MB file-size check, max count limit, upload progress indicator, image previews, remove buttons, and backend error display.
 How the output was used: Replaced the Day-0 stub in ImageUploader.tsx while keeping its frozen props intact, added client validation and error extraction from ApiError, and verified upload, preview, remove, validation errors, and mobile layout.
-================================================
+===============================================
 
-================================================
+===============================================
 Date: 2026-12-10
 Student: Malak
 Tool: Gemini
 Related Requirement: BLG-01, BLG-03, BLG-04, BLG-08, BLG-10
 Prompt: Help me build the frontend blog post editor (/blog/new, /blog/[id]/edit) with tag input (max 5, 30 chars), ImageUploader integration (max 5), Save draft/Publish, delete confirmation, and /blog/mine page.
 How the output was used: Implemented PostEditor with react-hook-form + zod + setFieldErrors, interactive tag pills, multipart 'file' upload to /api/posts/:id/images, Dynamic SSR wrappers for /blog/new, /blog/[id]/edit, and /blog/mine, and verified all create, draft, publish, image, delete, guest redirect, and mobile flows.
-================================================
+===============================================
+

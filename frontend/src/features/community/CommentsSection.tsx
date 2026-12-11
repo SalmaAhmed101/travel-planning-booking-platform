@@ -258,6 +258,14 @@ export function CommentsSection({ postId }: { postId: string }) {
                         {wasEdited(c) ? ' (edited)' : ''}
                       </span>
                     </p>
+                                       {!mine && c.author?.id && (
+                      <Link
+                        href={`/report?type=comment&id=${c._id}`}
+                        className="text-xs text-muted hover:text-danger hover:underline"
+                      >
+                        Report
+                      </Link>
+                    )}
                     {mine && !editing && (
                       <div className="flex gap-2">
                         <Button
