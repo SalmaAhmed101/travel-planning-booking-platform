@@ -2941,3 +2941,265 @@ Verified name and code changes, JPG and PNG replacement, ownership, and failed-s
 behavior in Edge against real NestJS endpoints and an isolated Atlas database.
 Checked 375, 768, and 1280 pixel layouts and removed the isolated fixtures and uploads.
 ================================================
+
+Date: 2026-12-07
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-03, FLT-04
+Prompt:
+\# Milestone 2 — Member 3: Create Flight & Cabin Configuration\
+\## FLT-03 + FLT-04 — \`/moderator/airline/flights/new\`\
+\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, and Frontend Integration Specialist.\
+\
+Implement Member 3's next frontend deliverable:\
+\
+\*\*Create Flight — \`/moderator/airline/flights/new\`\*\*\
+\
+Requirements:\
+\- FLT-03: Flight creation.\
+\- FLT-04: Cabin configuration.\
+\
+Follow the official Team Split — Milestone 2, the existing frontend architecture, and all established backend API contracts.\
+\
+\## CRITICAL — STRICT FRONTEND ONLY\
+\
+All backend endpoints have already been implemented by the team.\
+\
+You may inspect backend source files and Swagger in read-only mode to understand the actual API contracts.\
+\
+You MUST NOT:\
+\- Create or modify backend endpoints.\
+\- Modify controllers, services, DTOs, schemas, or database logic.\
+\- Modify backend configuration.\
+\- Modify any file inside \`backend/\`.\
+\
+If an existing API is missing or incompatible, report the exact issue. Do not implement a backend workaround.\
+\
+All changes must remain within Member 3's authorized frontend folders.\
+\
+\## 1. Inspect existing implementation\
+\
+Before coding:\
+\
+1\. Inspect the airline moderator dashboard and profile page.\
+2\. Inspect the existing flight creation endpoint \`POST /api/flights\`.\
+3\. Inspect the cabin creation endpoint \`POST /api/flights/:id/cabins\`.\
+4\. Inspect the cabin update endpoint \`PATCH /api/flights/:id/cabins/:cabinId\`.\
+5\. Inspect the actual DTOs and response types.\
+6\. Inspect the AirportSelect component and LocalDateTime utilities.\
+7\. Inspect authentication, session, form validation, and notification utilities.\
+8\. Inspect the existing flight management route \`/moderator/airline/flights/[id]\`.\
+\
+Reuse existing components and conventions. Do not repeat a full repository audit.\
+\
+\## 2. Flight creation form — FLT-03\
+\
+Create or complete:\
+\
+\`frontend/src/app/moderator/airline/flights/new/page.tsx\`\
+\
+Use Dynamic SSR with a client-side interactive form.\
+\
+The form must collect:\
+\
+\- Flight number.\
+\- Departure airport.\
+\- Arrival airport.\
+\- Departure local date and time.\
+\- Arrival local date and time.\
+\
+Use the shared \`AirportSelect\` component for airport selection.\
+\
+Use the established local date-time conventions.\
+\
+\### Validation\
+\
+Provide immediate frontend validation for:\
+\
+\- Required fields.\
+\- Different departure and arrival airports.\
+\- Valid date-time inputs.\
+\- Departure not in the past.\
+\- Arrival after departure.\
+\- Correct formatting.\
+\
+The backend remains authoritative for timezone conversion, DST validation, duplicate flight numbers, and all business rules.\
+\
+Display backend validation errors clearly using the existing \`setFieldErrors()\` utility.\
+\
+Do not reproduce complex timezone logic independently in the browser.\
+\
+\## 3. Cabin configuration — FLT-04\
+\
+After successful flight creation, provide the cabin configuration workflow using the existing cabin APIs.\
+\
+Support the four available cabin classes:\
+\
+\- Economy.\
+\- Premium Economy.\
+\- Business.\
+\- First.\
+\
+For each cabin collect:\
+\
+\- Cabin class.\
+\- Seat capacity.\
+\- Fare.\
+\- Included baggage count.\
+\- Maximum weight per bag in kilograms.\
+\
+\### Validation\
+\
+\- Only one cabin of each class per flight.\
+\- Seat count must be a positive whole number.\
+\- Fare must be positive.\
+\- Included baggage count must follow backend validation.\
+\- Maximum bag weight must follow backend validation.\
+\- Display backend errors accurately.\
+\
+Allow the moderator to configure multiple cabin categories without creating duplicate classes.\
+\
+Use the existing cabin creation and update APIs only.\
+\
+Do not create a separate cabin management backend workflow.\
+\
+\## 4. Creation workflow\
+\
+Implement a clear sequence:\
+\
+\*\*Step 1:\*\* Enter flight information.\
+\
+\*\*Step 2:\*\* Submit flight creation.\
+\
+\*\*Step 3:\*\* Use the returned flight ID.\
+\
+\*\*Step 4:\*\* Configure cabin categories.\
+\
+\*\*Step 5:\*\* Save each cabin through the existing API.\
+\
+\*\*Step 6:\*\* Show successful completion and navigate to:\
+\
+\`/moderator/airline/flights/[id]\`\
+\
+The flight ID must come from the actual backend response.\
+\
+Do not assume flight creation and cabin configuration are one atomic API operation.\
+\
+If cabin creation fails after the flight was successfully created, preserve the flight ID and allow the moderator to retry cabin configuration without creating another flight.\
+\
+\## 5. Authentication and ownership\
+\
+Only authenticated airline moderators should access this page.\
+\
+Use the existing authentication and session infrastructure.\
+\
+The airline association must come from trusted server-side authentication, never from a user-editable airline ID field.\
+\
+Handle:\
+\
+\- 401 unauthenticated.\
+\- 403 unauthorized role or assignment.\
+\- 400 invalid input.\
+\- 404 missing airport.\
+\- 409 duplicate flight or cabin conflicts.\
+\
+Do not implement authorization independently.\
+\
+\## 6. UI/UX requirements\
+\
+Use the existing Tailwind design system and shared components.\
+\
+Build a professional, responsive flight creation experience.\
+\
+Include:\
+\
+\- Clear page heading.\
+\- Flight information form.\
+\- Airport selection.\
+\- Local date-time inputs.\
+\- Cabin configuration cards.\
+\- Add cabin action.\
+\- Save and cancel actions.\
+\- Loading indicators.\
+\- Success and error notifications.\
+\- Field-level validation.\
+\- Responsive layouts at 375px, 768px, and 1280px.\
+\
+Do not introduce new libraries or modify global styling.\
+\
+\## 7. Testing and verification\
+\
+Test:\
+\
+1\. Successful flight creation.\
+2\. Invalid flight number.\
+3\. Missing airports.\
+4\. Identical departure and arrival airports.\
+5\. Invalid departure and arrival times.\
+6\. Backend timezone validation errors.\
+7\. Duplicate flight number.\
+8\. Successful cabin creation.\
+9\. All four cabin categories.\
+10\. Duplicate cabin class rejection.\
+11\. Invalid seat count.\
+12\. Invalid fare.\
+13\. Invalid baggage values.\
+14\. Cabin creation retry after partial failure.\
+15\. Correct navigation using the returned flight ID.\
+16\. Unauthorized access.\
+17\. Mobile responsiveness.\
+\
+Run existing frontend tests, TypeScript checks, lint, production build, and \`git diff --check\`.\
+\
+Verify the actual frontend against the running backend using legitimate development test data.\
+\
+Do not claim real API integration succeeded if only mocked responses were used.\
+\
+\## 8. Ownership restrictions\
+\
+Only modify:\
+\
+\- \`frontend/src/app/moderator/airline/flights/new/\`\
+\- \`frontend/src/features/flights/\`\
+\- Required Member 3 AI prompt-log entry.\
+\
+Do not modify backend files, shared components owned by other members, global styling, or another member's folders.\
+\
+Follow the team's Git and PR conventions.\
+\
+\## 9. Final report\
+\
+Provide:\
+\
+1\. Files created and modified.\
+2\. Flight creation functionality.\
+3\. Cabin configuration functionality.\
+4\. Actual API endpoints and request sequence used.\
+5\. Authentication and error handling.\
+6\. Automated test results.\
+7\. TypeScript, lint, and build results.\
+8\. Actual browser/API verification.\
+9\. Remaining integration blockers.\
+10\. Suggested PR title.\
+\
+Do not claim tests passed unless actually executed.\
+\
+Do not modify backend code.\
+\
+Do not begin the next feature.\
+\
+\*\*Implement and verify the flight creation and cabin configuration workflow, then stop.\*\*
+
+
+How the output was used:
+Implemented the airline moderator flight creation page and cabin setup.
+The flight POST supplies the ID for individual cabin POST and PATCH requests.
+The frontend uses the reference airport directory, the shared AirportSelect,
+and airport-local date-time display. Failed cabin saves keep the flight and
+entered fields available for retry. Passed 48 focused and regression tests.
+Verified flight creation, validation, all four cabins, retry, and a persisted
+fare edit in Edge against the real NestJS API and an isolated Atlas database.
+Checked the layout at 375px, 768px, and 1280px and removed the test data.
+The Finish setup link reaches the correct ID. The management page is pending.
+================================================
