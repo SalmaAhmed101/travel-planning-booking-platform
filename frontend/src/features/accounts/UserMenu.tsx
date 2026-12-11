@@ -85,7 +85,14 @@ export function UserMenu() {
     return (
       <div className="flex items-center gap-1">
         <Link
-          href={loginHref()} // ACC-10: come back to this page after signing in
+          href="/login"
+          // ACC-10: come back to this page after signing in. The target is read at click
+          // time, so after a logout it is the page you are on now, not the previous user's page.
+          onClick={(e) => {
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+            e.preventDefault();
+            router.push(loginHref());
+          }}
           className="rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-surface-muted"
         >
           Sign in
