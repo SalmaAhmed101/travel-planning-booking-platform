@@ -75,6 +75,7 @@ export class ItineraryBookingsService {
         status: booking.status,
         reference: booking.reference,
       });
+      await this.itinerariesService.touch(it._id);
       return toBookingLinkResponse(
         created.toObject() as unknown as BookingLinkLean,
       );

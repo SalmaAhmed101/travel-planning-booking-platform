@@ -52,6 +52,7 @@ export class BudgetsService {
       currency: dto.currency,
       description: dto.description,
     });
+    await this.itinerariesService.touch(it._id);
     return toBudgetResponse(created.toObject() as unknown as BudgetLean);
   }
 
@@ -68,6 +69,7 @@ export class BudgetsService {
     }
 
     await this.budgetModel.updateOne({ _id: entry._id }, { $set: set });
+    await this.itinerariesService.touch(entry.itineraryId);
     const fresh = await this.budgetModel.findById(entry._id).lean();
     return toBudgetResponse(fresh as unknown as BudgetLean);
   }
@@ -75,6 +77,7 @@ export class BudgetsService {
   async remove(id: Types.ObjectId, userId: string) {
     const entry = await this.loadOwnedEntry(id, userId);
     await this.budgetModel.deleteOne({ _id: entry._id });
+    await this.itinerariesService.touch(entry.itineraryId);
     return { message: 'Budget entry deleted' };
   }
 }

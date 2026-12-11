@@ -117,32 +117,79 @@ export function normalizeSummary(raw: unknown): BudgetSummary {
   };
 }
 
-/* TODO: hotel / flight lookup results — no sample yet, so these are tolerant guesses */
 export function itemsOf(raw: unknown): unknown[] {
   if (Array.isArray(raw)) return raw;
-  return arr(obj(raw).items ?? obj(raw).data ?? obj(raw).results);
+  const o = obj(raw);
+  if (Array.isArray(o.items)) return o.items;
+  if (Array.isArray(o.data)) return o.data;
+  if (Array.isArray(o.results)) return o.results;
+  const results = obj(o.results);
+  if (Array.isArray(results.data)) return results.data;
+  if (Array.isArray(results.items)) return results.items;
+  return [];
 }
+
 export function normalizeLookupHotel(raw: unknown): LookupHotel {
   const o = obj(raw);
-  const photo = arr(o.photos)[0] as unknown;
+  const photo = o.photo ?? arr(o.photos)[0];
   return {
-    id: str(o.id), name: str(o.name), city: str(obj(o.city).name ?? o.city),
-    stars: numOrNull(o.stars ?? o.starRating), rating: numOrNull(o.averageRating ?? o.rating),
+    id: str(o.hotelId ?? o.id ?? o._id),
+    name: str(o.name),
+    city: str(obj(o.city).name ?? o.city ?? o.city_id),
+    stars: numOrNull(o.starClass ?? o.stars ?? o.starRating),
+    rating: numOrNull(o.averageRating ?? o.rating),
     pricePerNight: numOrNull(o.pricePerNight ?? o.lowestPrice ?? o.minPrice ?? o.price),
     currency: o.currency ? str(o.currency) : null,
     photo: photo ? str(typeof photo === 'string' ? photo : obj(photo).url) : null,
   };
 }
+
+function cheapestCabin(leg: R): { price: number | null; currency: string | null } {
+  let bestPrice: number | null = null;
+  let bestCurrency: string | null = null;
+  for (const c of arr(leg.cabins)) {
+    const p = numOrNull(c.price);
+    if (p != null && (bestPrice == null || p < bestPrice)) {
+      bestPrice = p;
+      bestCurrency = c.currency ? str(c.currency) : null;
+    }
+  }
+  return { price: bestPrice, currency: bestCurrency };
+}
+
 export function normalizeLookupFlight(raw: unknown): LookupFlight {
   const o = obj(raw);
-  const dep = obj(o.departureAirport ?? o.origin);
-  const arv = obj(o.arrivalAirport ?? o.destination);
+  const isPair = Boolean(o.outbound && typeof o.outbound === 'object');
+  const leg = isPair ? obj(o.outbound) : o;
+  const ret = isPair && o.return && typeof o.return === 'object' ? obj(o.return) : null;
+  const dep = obj(leg.departureAirport ?? leg.origin);
+  const arv = obj(leg.arrivalAirport ?? leg.destination);
+  const fare = obj(o.searchFare ?? leg.searchFare);
+  const outBest = cheapestCabin(leg);
+  const retBest = ret ? cheapestCabin(ret) : { price: null, currency: null };
+  const pairPrice =
+    outBest.price != null && retBest.price != null ? outBest.price + retBest.price : outBest.price;
+  const price = numOrNull(
+    fare.amount ?? leg.price ?? leg.lowestPrice ?? leg.minPrice ?? (isPair ? pairPrice : outBest.price),
+  );
+  const currency =
+    (fare.currency ? str(fare.currency) : null) ??
+    (leg.currency ? str(leg.currency) : null) ??
+    outBest.currency;
+
   return {
-    id: str(o.id), airline: str(obj(o.airline).name ?? o.airline ?? o.airlineName), flightNumber: str(o.flightNumber),
-    from: str(dep.code ?? dep.iata ?? o.from), to: str(arv.code ?? arv.iata ?? o.to),
-    departureUtc: str(o.departureTime ?? o.departureUtc), arrivalUtc: str(o.arrivalTime ?? o.arrivalUtc),
-    fromZone: dep.timeZone ? str(dep.timeZone) : null, toZone: arv.timeZone ? str(arv.timeZone) : null,
-    price: numOrNull(o.price ?? o.lowestPrice ?? o.minPrice), currency: o.currency ? str(o.currency) : null,
+    id: str(leg.id ?? leg._id),
+    returnFlightId: ret ? str(ret.id ?? ret._id) || null : null,
+    airline: str(obj(leg.airline).name ?? leg.airline ?? leg.airlineName),
+    flightNumber: str(leg.flightNumber),
+    from: str(dep.iataCode ?? dep.code ?? dep.iata ?? leg.from),
+    to: str(arv.iataCode ?? arv.code ?? arv.iata ?? leg.to),
+    departureUtc: str(leg.departureTime ?? leg.departureUtc),
+    arrivalUtc: str(leg.arrivalTime ?? leg.arrivalUtc),
+    fromZone: dep.timeZone ? str(dep.timeZone) : null,
+    toZone: arv.timeZone ? str(arv.timeZone) : null,
+    price,
+    currency,
   };
 }
 
@@ -192,22 +239,37 @@ if (sp.q) p.set('q', sp.q);
   return p.toString();
 }
 export function hotelLookupQuery(v: { groupIndex: number; city: string; checkIn: string; checkOut: string; guests: number; rooms: number }) {
-  // TODO: confirm parameter names of GET /itineraries/:id/hotels
-  return new URLSearchParams({
-    groupIndex: String(v.groupIndex), city: v.city, checkIn: v.checkIn, checkOut: v.checkOut,
-    guests: String(v.guests), rooms: String(v.rooms),
-  }).toString();
+  const p = new URLSearchParams({
+    group: String(v.groupIndex + 1), // backend expects 1-based group index
+    guests: String(v.guests),
+    rooms: String(v.rooms),
+  });
+  if (v.checkIn) p.set('checkIn', v.checkIn);
+  if (v.checkOut) p.set('checkOut', v.checkOut);
+  return p.toString();
 }
+
+const CABIN_TO_WIRE: Record<string, string> = {
+  ECONOMY: 'ECONOMY',
+  PREMIUM_ECONOMY: 'PREMIUM_ECONOMY',
+  'PREMIUM ECONOMY': 'PREMIUM_ECONOMY',
+  BUSINESS: 'BUSINESS',
+  FIRST: 'FIRST',
+};
+
 export function flightLookupQuery(v: {
   origin: string; tripType: 'one-way' | 'round-trip'; departDate: string; returnDate: string;
   adults: number; children: number; infants: number; cabin: string;
 }) {
-  // TODO: confirm parameter names of GET /itineraries/:id/flights
   const p = new URLSearchParams({
-    origin: v.origin, tripType: v.tripType, departDate: v.departDate,
-    adults: String(v.adults), children: String(v.children), infants: String(v.infants),
+    origin: v.origin.trim().toUpperCase(),
+    departureDate: v.departDate,
+    adults: String(v.adults),
+    children: String(v.children),
+    infants: String(v.infants),
   });
   if (v.tripType === 'round-trip' && v.returnDate) p.set('returnDate', v.returnDate);
-  if (v.cabin) p.set('cabin', v.cabin);
+  const cabinWire = CABIN_TO_WIRE[v.cabin.trim().toUpperCase()];
+  if (cabinWire) p.set('cabinClass', cabinWire);
   return p.toString();
 }

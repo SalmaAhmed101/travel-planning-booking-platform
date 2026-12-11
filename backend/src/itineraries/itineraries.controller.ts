@@ -61,8 +61,8 @@ export class ItinerariesController {
     name: 'sort',
     required: false,
     type: String,
-    description: 'createdAt, -createdAt, startDate, -startDate, title, -title',
-  })
+description:
+      'updatedAt, -updatedAt, createdAt, -createdAt, startDate, -startDate, title, -title',  })
   list(@GetUser() user: AuthUser, @Query() query: ListItinerariesQueryDto) {
     return this.itinerariesService.listMine(getUserId(user), query);
   }

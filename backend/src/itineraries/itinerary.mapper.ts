@@ -242,7 +242,6 @@ export function toItineraryResponse(
   };
 }
 
-// Lighter version for lists (no day details)
 export function toItinerarySummary(it: ItineraryLean) {
   const days = buildDays(it);
   return {
@@ -257,5 +256,6 @@ export function toItinerarySummary(it: ItineraryLean) {
     totalDays: days.length,
     clonedFrom: it.clonedFrom ?? null,
     createdAt: it.createdAt,
+    updatedAt: it.updatedAt,
   };
 }
