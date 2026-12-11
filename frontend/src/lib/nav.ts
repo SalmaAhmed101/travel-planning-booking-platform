@@ -97,7 +97,6 @@ export const MENUS: Record<'GUEST' | Role, NavItem[]> = {
     { label: 'My Itineraries', href: '/itineraries' },
     { label: 'Explore', href: '/explore/itineraries' },
     { label: 'Blog', href: '/blog' },
-    { label: 'Favourites', href: '/favourites' },
   ],
   AIRLINE_MODERATOR: [
     { label: 'Dashboard', href: '/moderator/airline' },
