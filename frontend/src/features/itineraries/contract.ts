@@ -179,7 +179,7 @@ export const DURATION_OPTIONS: { value: DurationBucket; label: string }[] = [
 ];
 export function publicSearchQuery(sp: { q?: string; duration?: string; country?: string; city?: string; page?: number }) {
   const p = new URLSearchParams(); // TODO: confirm parameter names
-  if (sp.q) p.set('keyword', sp.q);
+if (sp.q) p.set('q', sp.q);
   if (sp.country) p.set('country', sp.country);
   if (sp.city) p.set('city', sp.city);
   if (sp.duration) {
