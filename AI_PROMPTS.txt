@@ -1,10 +1,10 @@
-AI PROMPTS LOG - Travel Planning & Booking Platform - Milestone 1
-Combined from docs/ai-prompts/ (one section per member)
+################################################################################
+######################### MILESTONE 1 - BACKEND & API ##########################
+################################################################################
 
-
-######################################################
-######## Member 1 (Team Leader)
-######################################################
+------------------------------------------------------------
+---- Member 1 - Salma Ahmed (Team Leader)
+------------------------------------------------------------
 
 ================================================
 Date: 2026-11-05
@@ -127,11 +127,9 @@ How the output was used:
 Created MailService and @Global() MailModule in backend/src/mail/, installed nodemailer and @types/nodemailer, wired MailModule into AppModule, and documented SMTP placeholder variables in .env.example. Verified clean build and startup.
 ================================================
 
-
-
-######################################################
-######## Member 2
-######################################################
+------------------------------------------------------------
+---- Member 2 - Logien Shawky
+------------------------------------------------------------
 
 ================================================
 Date: 2026-11-14
@@ -278,9 +276,9 @@ and the controller route. Tested the list with no filters, with all filters,
 from after to (400), invalid status and date (400) and normal user (403) in
 Swagger. The list is empty until Member 5 implements findForAdmin.
 
-######################################################
-######## Member 3
-######################################################
+------------------------------------------------------------
+---- Member 3 - Mohamed Sameh
+------------------------------------------------------------
 
 ================================================
 Date: 2026-11-19
@@ -1989,10 +1987,9 @@ traveler's old seat and leave cabin counters unchanged. Verified both
 legs, expiry and cancellation release, and captured Swagger's live 200.
 ================================================
 
-
-######################################################
-######## Member 4
-######################################################
+------------------------------------------------------------
+---- Member 4 - Laila Baher
+------------------------------------------------------------
 
 ================================================
 Date: 2026-11-08
@@ -2162,9 +2159,9 @@ Tested twelve cases in Swagger: single and multi-room holds, repeated hold
 (409), all-or-nothing rollback, block conflict with a held room, availability
 view showing the held
 
-######################################################
-######## Member 5
-######################################################
+------------------------------------------------------------
+---- Member 5 - Engy Mohamed Taher
+------------------------------------------------------------
 
 ================================================
 Date: 2026-11-19
@@ -2196,9 +2193,9 @@ and mapped the 'airline' | 'hotel' parameter to the ProviderType enum inside Pol
 while keeping the shared method signature unchanged for Members 3 and 4.
 ================================================
 
-######################################################
-######## Member 6
-######################################################
+------------------------------------------------------------
+---- Member 6 - Nourine Rasmy
+------------------------------------------------------------
 
 ================================================
 Date: 2026-11-18
@@ -2325,9 +2322,9 @@ with their day or itinerary; bookings are shown only in the owner's view,
 never in public view or clones.
 ================================================
 
-######################################################
-######## Member 7
-######################################################
+------------------------------------------------------------
+---- Member 7 - Malak Elkomy
+------------------------------------------------------------
 
 ================================================
 Date: 2026-11-19
@@ -2390,3 +2387,3104 @@ Related Requirement: BLG-10, GEN-08
 Prompt: Help me implement post images for my Member 7 part: upload a JPG/PNG (max 5 MB) to my own post and delete an image from my post, following the pattern Member 6 used for activity images.
 How the output was used: Used the generated image controller, service and storage helper, added the filename field to the post schema, registered them in the posts module, and tested all cases in Swagger (valid upload, fake image, wrong type, too large, no file, delete, delete twice, 5-image limit, other user, logged out).
 ================================================
+
+################################################################################
+##################### MILESTONE 2 - FRONTEND & INTEGRATION #####################
+################################################################################
+
+------------------------------------------------------------
+---- Member 1 - Salma Ahmed (Team Leader)
+------------------------------------------------------------
+
+================================================
+Date: 2026-11-25
+Student: Salma Ahmed (Member 1 - Team Leader)
+Tool: Gemini
+Related Requirements: GEN-01, GEN-02, GEN-03, GEN-04, GEN-05, GEN-14, GEN-15, ACC-19
+
+Prompt Summary:
+1. "Set up the Day-0 Next.js App Router frontend foundation including core API/auth helpers (apiFetch, serverFetch, session, useSession, auth-redirect), shared TypeScript types, and typed navigation routes/menus."
+2. "Create the shared UI Kit primitives in frontend/src/components/ui/ (Button, Input, Select, Textarea, Card, Badge, Modal, Tabs, Toast, EmptyState, Pagination, Skeleton, DataTable, Money, ConfirmDialog) and a /dev/ui showcase page."
+3. "Create the shared layout components (Header, Footer, AdminSidebar, ModeratorSidebar), error/fallback boundaries (not-found.tsx, error.tsx, forbidden/page.tsx), protected route layouts (admin/layout.tsx, moderator/layout.tsx), middleware/proxy, and placeholder slot stubs for teammate-owned widgets."
+4. "Fix an infinite /login?next=... redirect loop triggered when unauthenticated users load pages calling useSession(), and verify the Day-0 setup with npm run build."
+
+How the Output Was Used:
+- Scaffolded the Next.js App Router project structure, Tailwind design tokens, and shared TypeScript contracts in frontend/src/lib/types.ts.
+- Implemented browser and server HTTP clients (api.ts and server-api.ts) supporting httpOnly cookie credentials, automatic silent token refresh on 401 TOKEN_EXPIRED, and structured ApiError handling.
+- Added guards in auth-redirect.ts and api.ts so visiting /login or unauthenticated guest checks do not trigger recursive ?next=/login redirect loops.
+- Built the shared UI component library in frontend/src/components/ui/, the responsive Header/Footer/Sidebar layouts in frontend/src/components/layout/, and custom 404/403/error pages.
+- Created minimal placeholder stubs for teammate-owned slots (UserMenu, NotificationBell, FavouriteButton, ImageUploader) to avoid merge conflicts.
+- Verified all UI components on /dev/ui, tested fallback routes and role guards locally, and confirmed zero TypeScript or Turbopack errors via `npm run build`.
+================================================
+================================================
+Date: 2026-12-05
+Student: Salma Ahmed
+Tool: Gemini
+Related Requirement: GEN-14, ACC-11, ACC-19
+Prompt:
+Optimize session caching across RootLayout, Header, and useSession so admin
+navigation stays responsive without flashing guest menu items or firing
+duplicate /api/auth/me requests.
+How the output was used:
+Wrapped getSession() in React cache() in frontend/src/lib/session.ts, added
+initialUser hydration and shared module state in frontend/src/lib/use-session.ts,
+and passed server-resolved initialUser from frontend/src/app/layout.tsx into
+Header.tsx.
+================================================
+================================================
+Date: 2026-12-06
+Student: Salma Ahmed
+Tool: Gemini
+Related Requirement: GEN-14, ACC-11, ACC-19
+Prompt:
+Optimize session caching across RootLayout, protected layouts, Header, and
+useSession using React cache() and useSyncExternalStore while keeping
+RootLayout static for SSG/ISR pages.
+How the output was used:
+Wrapped getSession() in React cache() in frontend/src/lib/session.ts,
+implemented a browser-scoped external store with useSyncExternalStore in
+frontend/src/lib/use-session.ts so refresh() and initialUser sync all
+subscribers immediately, and added SessionHydrator in
+frontend/src/app/admin/layout.tsx and frontend/src/app/moderator/layout.tsx
+while keeping frontend/src/app/layout.tsx non-async.
+================================================
+
+------------------------------------------------------------
+---- Member 2 - Logien Shawky
+------------------------------------------------------------
+
+================================================
+Date: 2026-12-07
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-04, ACC-05, ACC-10, ACC-07a
+Prompt:
+Write the Next.js App Router page /login for my Member 2 part using the team's
+shared UI kit (Card, FormField, Input, Button), react-hook-form with zod and
+the shared apiFetch and useSession helpers. It must call POST /api/auth/login,
+show the backend's own messages for invalid credentials, the 5-attempt lockout
+(with the minutes left) and suspended or deactivated accounts, refresh the
+shared session so the header updates, and then go to the safe ?next= path or
+the role's homePath. An account with a temporary password must be sent to
+/change-password?forced=1 first. Reject open redirects such as //evil.com.
+How the output was used:
+Used the LoginForm component, the static /login page with metadata, and the
+safeNext, postLoginDestination and withNext helpers with their node:test
+unit tests. Tested empty fields, a wrong password, the lockout after five
+attempts, a suspended account, admin landing on /admin, ?next= with a query,
+//evil.com being ignored and the forced password change in the browser.
+================================================
+Date: 2026-12-07
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-01, ACC-10, ACC-18, ACC-06
+Prompt:
+Write the Next.js page /register (full name, email, password with the same
+8-character letter-and-digit rule as the backend, confirm password and a
+mandatory terms-and-privacy checkbox) that calls POST /api/auth/register,
+shows field errors from the backend and "email already registered" under the
+email field, then signs the user in and returns them to ?next=. Also replace
+the Day-0 UserMenu header slot with a menu showing the user's name, email and
+role with links to My account and Change password and a Sign out button that
+calls POST /api/auth/logout; guests see Sign in (keeping the current page as
+?next=) and Sign up.
+How the output was used:
+Used the RegisterForm component, the static /register page and the new
+UserMenu. Tested the empty form, a weak password, mismatching passwords, the
+missing terms consent, a duplicate email, registering from a restricted page
+and returning to it, the header showing the signed-in user, and signing out
+(session ended on the server) in the browser.
+================================================
+Date: 2026-12-07
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-09, ACC-12, ACC-11, GEN-03
+Prompt:
+Write the Next.js page /account for my Member 2 part. It is server-rendered
+with the user's cookies: guests go to /login?next=/account and an account
+with a temporary password goes to the forced password change first. It loads
+GET /api/users/me and the currency list from GET /api/currencies, and shows a
+profile form (read-only email, full name, optional phone, preferred currency)
+with the same rules as the backend UpdateProfileDto that saves through
+PATCH /api/users/me, shows backend field errors and updates the header name.
+Registered users also get a "Deactivate account" card that asks for
+confirmation with the shared useConfirm and calls DELETE /api/users/me,
+showing the backend message when there are upcoming confirmed bookings and
+sending the user to /login?deactivated=1 on success.
+How the output was used:
+Used the /account page, ProfileForm, DeactivateAccountCard and the
+AccountProfile type, and added the "account deactivated" notice to my login
+form. Tested a guest being redirected, invalid name and phone (nothing
+saved), saving and reloading, clearing the phone, cancelling the
+confirmation, being blocked by an upcoming confirmed booking, deactivating
+and then not being able to sign in, and the admin not seeing the
+deactivate card, in the browser.
+================================================
+Date: 2026-12-07
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-08, ACC-07a, ACC-13, ACC-10
+Prompt:
+Write the Next.js page /change-password (current password, new password with
+the 8-character letter-and-digit rule, confirm) that calls
+PATCH /api/auth/change-password and shows "Current password is incorrect"
+under the field. With ?forced=1 (a temporary password set by an admin) it
+explains why, labels the first field "Temporary password", and after saving
+refreshes the session and continues to the safe ?next= path or the role's
+home page.
+How the output was used:
+Used the /change-password page and ChangePasswordForm. Tested the empty form,
+a weak password, mismatching passwords, reusing the current password, a wrong
+current password, a successful change (old password rejected, new one works),
+and the forced flow after an admin reset with and without ?next=, in the
+browser.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-10, ACC-11, ACC-06
+Prompt:
+Implement my Member 2 Next.js proxy.ts (Next 16's renamed middleware) so a
+guest who opens a restricted page (/account, /bookings, /checkout, /admin,
+/moderator ...) is redirected to /login?next=<that page and its query> before
+the page renders. Also keep signed-in users signed in when the 15-minute
+access cookie expires: the refresh cookie is httpOnly and only sent to
+/api/auth, so restore the session with POST /api/auth/refresh from the login
+page (then continue to ?next=) and from the header when a public page loads,
+only for browsers that had a session (guests must not call refresh), one
+refresh at a time because the backend rotates the token, and show the
+backend's "session expired after 30 minutes of inactivity" message.
+How the output was used:
+Used proxy.ts, the session-refresh helper (session hint, single in-flight
+silent refresh) and the changes to LoginForm, UserMenu and the deactivate
+card. Tested with a 20-second access token: guest redirects with the query
+kept, guests never calling refresh, coming back after signing in, an expired
+cookie on a protected page, on a public page and during a save, signing out,
+the 30-minute inactivity message, and a traveller opening /admin going to
+/forbidden, in the browser.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: GEN-03, ACC-12
+Prompt:
+Replace the Day-0 confirm stub (window.confirm) in components/ui/confirm.tsx
+with a real accessible confirmation dialog for the whole team, keeping the
+same useConfirm() API: { title, message, confirmLabel, danger } returning a
+Promise<boolean>. It needs role="alertdialog", focus on Cancel for dangerous
+actions, Tab kept inside the dialog, Escape and clicking outside cancel,
+focus returning to the button afterwards, the page not scrolling behind it,
+and a layout that works on mobile.
+How the output was used:
+Used the new ConfirmProvider and dialog unchanged in the API, so the
+teammates' booking cancellation and flight change confirmations keep working.
+Tested Cancel, Escape, clicking outside, Tab wrapping, focus return,
+confirming (account deactivated) and the mobile layout in the browser.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-04, ACC-14
+Prompt:
+Write the Next.js admin home page /admin (the ADMIN role's landing page) for
+my Member 2 part: server-rendered, admin only, with cards linking to every
+admin page (accounts, new moderator, providers, new airline, new hotel,
+bookings, analytics, reports, content, audit logs) grouped by area, and three
+small counts (accounts, moderators, suspended) taken from
+GET /api/admin/accounts totals, still working if the counts fail. Then write
+/admin/accounts: a server-rendered paginated table (10 per page) of name,
+email, role, status, registration date and last sign-in, searchable by name
+or email and filterable by role and status. The filters must live in the URL
+(plain GET form, no JavaScript needed), unknown values in the URL must be
+ignored, and previous/next links must keep the filters.
+How the output was used:
+Used the /admin page, the /admin/accounts page with its loading state, the
+AdminPager component and the admin-accounts helpers (filter parsing, query
+building, allowed actions, temporary password generator) with node:test unit
+tests. Tested the admin landing on /admin, the cards, 10 rows per page and the
+next page, search, role and status filters, bad values in the URL, the empty
+state, a traveller and a guest being blocked, and the mobile layout in the
+browser.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, ACC-16, ACC-07a, GEN-03
+Prompt:
+Add the row actions for /admin/accounts as a client component: Suspend opens
+a modal with an optional reason (PATCH /api/admin/accounts/:id/suspend),
+Reactivate asks for confirmation with the shared useConfirm dialog
+(PATCH .../reactivate), and Reset password opens a modal that pre-fills a
+generated temporary password that always passes the password rule, lets the
+admin show/hide, regenerate or type one, calls
+POST /api/admin/users/:id/reset-password and then shows the password once
+with a Copy button. Admin accounts get no actions and deactivated accounts
+cannot be suspended or reset, matching the backend rules; backend messages
+are shown on errors and the table refreshes after each action.
+How the output was used:
+Used AccountRowActions with the suspend and reset-password modals. Tested
+suspending with a reason (the user then cannot sign in), reactivating (the
+user can sign in again), rejecting a weak temporary password, setting a
+generated one (shown once, "Must change password" badge, the user is sent to
+the forced change at sign-in) and checking the audit log entry does not
+contain the password, in the browser.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, ACC-13
+Prompt:
+Add a read-only endpoint to my Member 2 NestJS admin module:
+GET /api/admin/providers?type=hotel|airline&status=active|inactive&search=&page=
+(admin only, 10 per page like the other admin lists) returning hotels and
+airlines with id, type, name, status, airline code or hotel city, country
+and stars, and how many moderators are linked to each. With no type it must
+list both, sorted together by name, with correct paging. Validate the query
+with a DTO (bad type/status gives 400), count missing isActive as active,
+register the Hotel and Airline models in AdminModule the same way other
+modules do, and document it in Swagger. Do not change the hotels or airlines
+modules owned by other members.
+How the output was used:
+Used the AdminProvidersQueryDto, listProviders in AdminService and the new
+route in AdminController. Tested both types sorted together over two pages,
+each filter, search, bad values (400), a traveller (403), a guest (401) and
+the moderator count after creating a moderator, through the API and the
+admin pages.
+================================================
+Date: 2026-12-08
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-15, ACC-13, GEN-03
+Prompt:
+Write the Next.js pages /admin/providers and /admin/moderators/new. The
+providers page is server-rendered with search, type and status filters in
+the URL, a paginated table (name with city/stars or airline code, type,
+status, number of moderators) and row actions: Deactivate/Reactivate with
+the shared confirm dialog explaining that confirmed bookings stay valid and
+people are notified, and an "Add moderator" link that pre-fills the form. The
+new-moderator form chooses hotel or airline moderator, picks one active
+provider from a search-as-you-type list, takes name, email and a generated
+temporary password that passes the rule, calls POST /api/admin/moderators,
+shows "email already registered" under the email field, and afterwards shows
+the temporary password once with Copy.
+How the output was used:
+Used the providers page, ProviderRowActions, ProviderPicker, NewModeratorForm,
+the moderators/new page and the admin-providers helpers with node:test unit
+tests. Tested the table and filters, deactivating and reactivating a hotel
+(audit log written), the pre-filled form from a row, empty-form errors, only
+active airlines listed, search in the picker, creating an airline moderator
+who then has to change the password and lands on /moderator/airline, a
+duplicate email, a traveller being blocked and the mobile layout, in the
+browser.
+================================================
+Date: 2026-12-09
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: ACC-17
+Prompt:
+Make my Member 2 admin endpoint GET /api/admin/bookings return a safe,
+read-only summary instead of the raw booking documents from Member 5's
+BookingsService.findForAdmin: id, type, booking reference, status, total and
+currency, booking date, the traveller's name and email (looked up in one
+query), the airline or hotel name, and a short flight summary (route, flight
+number, departure time and its time zone, passengers count) or stay summary
+(check-in, check-out, nights, rooms count). No passport numbers or payment
+details. Keep the existing type, status and date filters and the "from after
+to" validation, and do not change the bookings module. Then write the
+server-rendered page /admin/bookings with those filters in the URL, a
+read-only table and paging.
+How the output was used:
+Used the mapping in AdminService.listBookings, the updated Swagger text, the
+/admin/bookings page with its loading state and the admin-bookings helpers
+with node:test unit tests. Tested the table (traveller, route, departure in
+the airport's time zone, amounts), page 2, type and status filters, a
+"from" date after the "to" date, bookings without a reference, the empty
+state, that no passport data reaches the page, a traveller being blocked and
+the mobile layout, in the browser.
+================================================
+Date: 2026-12-09
+Student: Logien Shawky
+Tool: Claude
+Related Requirement: GEN-07
+Prompt:
+Write the server-rendered admin page /admin/audit-logs on top of the
+existing GET /api/admin/audit-logs (Member 1's audit module, which returns
+all entries newest first with the admin populated) without changing that
+module. Add search (admin, target id, provider name, reason), an action
+filter built from the actions present, a UTC date range, 10 entries per page
+with previous/next links that keep the filters, readable action labels with
+colours, and short details from the metadata without ids. Put the filtering
+in a pure helper so it can be unit-tested.
+How the output was used:
+Used the /admin/audit-logs page with its loading state and the admin-audit
+helpers (filterAuditLogs, labels, notes) with node:test unit tests. Tested
+newest first, the action filter, search by provider name, an empty date
+range, a page past the end, a new suspension appearing on top with its
+reason, a traveller being blocked and the mobile layout, in the browser.
+================================================
+
+------------------------------------------------------------
+---- Member 3 - Mohamed Sameh
+------------------------------------------------------------
+
+Date: 2026-11-28
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-11, FLT-12, FLT-15
+Prompt:
+create a branch for the part you will implment and do the work in frontend folder# Milestone 2 — Member 3: Flight Search Page\
+\## FLT-11, FLT-12, FLT-15 — Senior Frontend Engineering Implementation\
+\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, UI/UX Engineer, and API Integration Engineer.\
+\
+We are building Milestone 2 of the \*\*Travel Planning and Booking Platform\*\*.\
+\
+I am Member 3 — Flights.\
+\
+Your task is to implement my first frontend deliverable:\
+\
+\*\*\`/flights\` — Flight search form and server-rendered results.\*\*\
+\
+Requirements:\
+\- FLT-11: Flight search and availability.\
+\- FLT-12: One-way/round-trip, passenger types, cabin filtering.\
+\- FLT-15: Price filtering and sorting.\
+\
+Follow the uploaded Team Split — Milestone 2 document, particularly the Member 3 section, shared technical decisions, route map, and Appendix A.\
+\
+Our backend is already implemented using NestJS and MongoDB. The frontend must connect to real backend APIs.\
+\
+Do not recreate backend business logic.\
+\
+\## PHASE 1 — Inspect the existing project\
+\
+Before editing:\
+\
+1\. Inspect the current \`frontend/\` structure.\
+2\. Inspect Member 1's existing Next.js App Router scaffold.\
+3\. Inspect the installed Tailwind theme and UI components.\
+4\. Inspect \`src/lib/server-api.ts\`, \`src/lib/api.ts\`, \`src/lib/types.ts\`, and the existing shared components.\
+5\. Inspect existing \`/flights\` page placeholders.\
+6\. Inspect the actual Swagger/DTO contract for \`GET /api/flights/search\`.\
+7\. Inspect the real FLT-11, FLT-12, and FLT-15 query parameters, response types, pagination, and errors.\
+8\. Inspect existing navigation and routing conventions.\
+9\. Confirm how \`BACKEND_URL\` and \`/api\` rewrites are configured.\
+\
+Reuse the existing code and conventions rather than rebuilding them.\
+\
+Do not repeat an unnecessary full-backend audit.\
+\
+\### File ownership\
+\
+You may modify:\
+\
+\- \`frontend/src/app/flights/\`\
+\- \`frontend/src/features/flights/\`\
+\
+Do not modify files owned by other members.\
+\
+Do not change shared layout, global CSS, theme configuration, API utilities, package files, or shared component interfaces.\
+\
+If something is missing from the shared kit, identify the dependency and use the frozen Appendix A contract. Coordinate shared changes with Member 1.\
+\
+Do not install packages without approval.\
+\
+\## PHASE 2 — Implement \`/flights\`\
+\
+Use the existing Next.js App Router and Dynamic Server-Side Rendering.\
+\
+The page must support:\
+\
+\### Search form\
+\
+\- One-way and round-trip selection.\
+\- Departure airport.\
+\- Arrival airport.\
+\- Departure date.\
+\- Return date for round trips.\
+\- Adult passenger count.\
+\- Child passenger count.\
+\- Infant passenger count.\
+\- Cabin class.\
+\- Search button.\
+\
+Use Member 7's \`AirportSelect\` shared component and the existing UI kit.\
+\
+Apply the backend's passenger-count and date validation rules in the frontend for user experience, but always treat backend validation as authoritative.\
+\
+\### Search parameters\
+\
+Store search criteria in URL query parameters.\
+\
+When a search is submitted:\
+\
+1\. Validate the form.\
+2\. Update the URL with the selected criteria.\
+3\. Let the Next.js server page read \`searchParams\`.\
+4\. Call the actual backend search service.\
+5\. Render the returned results.\
+\
+Preserve criteria when filtering, sorting, or changing result pages.\
+\
+Do not invent parameter names: use those accepted by the actual API.\
+\
+\### One-way and round-trip results\
+\
+For one-way searches, display the available flights and cabins.\
+\
+For round trips, use the existing backend's compatible-pairs response.\
+\
+Preserve the established rules:\
+\
+\- Correct outbound and return directions.\
+\- Return departure after outbound arrival in UTC.\
+\- Same-airline round trips, as required by the current booking model.\
+\- Seat availability for the passenger party.\
+\- Eligible cabin classes.\
+\
+Do not recompute or alter these business rules on the frontend.\
+\
+\## PHASE 3 — Flight results interface\
+\
+Create a clean, professional, responsive flight-results interface.\
+\
+Each result should clearly display the information provided by the API, including where available:\
+\
+\- Airline name.\
+\- Flight number.\
+\- Departure airport and time.\
+\- Arrival airport and time.\
+\- Flight duration.\
+\- Cabin category.\
+\- Fare per seated passenger.\
+\- Available seats.\
+\- Outbound and return segments for round trips.\
+\- A primary action to view or select the flight.\
+\
+Use the team's shared design system, Tailwind theme tokens, and UI components.\
+\
+Do not use another CSS framework.\
+\
+\### Time and currency\
+\
+Use:\
+\
+\- The shared \`LocalDateTime\`/\`formatLocal()\` contract for airport-local time display.\
+\- The shared \`Money\` component for displaying prices.\
+\
+Never treat the browser's timezone as the airport timezone.\
+\
+Do not invent currency symbols or conversion rules.\
+\
+\### Filtering and sorting\
+\
+Support FLT-15:\
+\
+\- Minimum price.\
+\- Maximum price.\
+\- Sort by price.\
+\- Sort by flight duration.\
+\- Sort by departure time.\
+\
+Use the exact backend query contract.\
+\
+Price filtering must follow the established per-seated-passenger fare calculation.\
+\
+Round-trip duration is the sum of both flights' elapsed durations.\
+\
+Preserve other search criteria when filters change.\
+\
+\### Pagination\
+\
+Use the shared \`Pagination\` component.\
+\
+\- Page size: 10.\
+\- Bind pagination to \`?page=\`.\
+\- Keep filters and search criteria when changing pages.\
+\- Use the backend's reported total and page count.\
+\
+Do not paginate an already paginated response a second time.\
+\
+\## PHASE 4 — UX and error handling\
+\
+Implement the Milestone 2 definition of done.\
+\
+Include:\
+\
+1\. A clear loading state.\
+2\. An error state with retry.\
+3\. An empty state when no flights match.\
+4\. Field-level validation messages.\
+5\. Helpful feedback for invalid airport/date combinations.\
+6\. Working keyboard-accessible controls.\
+7\. Responsive layouts at 375px, 768px, and 1280px.\
+8\. Consistent visual styling with the shared frontend kit.\
+\
+Handle backend failures appropriately.\
+\
+Do not silently convert API failures into empty successful results.\
+\
+Guests must be able to search flights without logging in, consistent with the project requirements.\
+\
+Restricted follow-up actions must use the existing \`loginHref()\` contract when authentication is required.\
+\
+Use server components by default and client components only for interactive controls.\
+\
+\## PHASE 5 — Navigation and integration\
+\
+Selecting a flight should navigate to its appropriate route:\
+\
+\`/flights/[id]\`\
+\
+Preserve relevant passenger and cabin selections in the URL using the team's agreed handoff contract.\
+\
+The \`/flights/[id]\` details page is a separate deliverable. Do not implement it as part of this task.\
+\
+Preserve compatibility with Member 6's itinerary-to-flight navigation, including passenger counts and cabin parameters.\
+\
+Do not import another member's feature components or pages.\
+\
+Do not implement checkout or booking here.\
+\
+\## PHASE 6 — Testing\
+\
+Implement meaningful tests that follow the repository's testing conventions.\
+\
+Test:\
+\
+1\. Successful one-way search.\
+2\. Successful round-trip search.\
+3\. Correct response rendering.\
+4\. Airport selection.\
+5\. Invalid airport combinations.\
+6\. Invalid dates.\
+7\. Passenger-count validation.\
+8\. Cabin filtering.\
+9\. Minimum and maximum price filters.\
+10\. Invalid price range.\
+11\. Price sorting.\
+12\. Duration sorting.\
+13\. Departure-time sorting.\
+14\. Pagination and preserved URL parameters.\
+15\. Empty search results.\
+16\. API failure handling.\
+17\. Correct local-time display.\
+18\. Flight-details navigation.\
+19\. Mobile responsiveness.\
+\
+Use API mocks for focused UI tests where appropriate, but also test the running frontend against the real backend.\
+\
+Do not claim that an API integration works based only on mocked responses.\
+\
+Run the actual project commands for:\
+\
+\- TypeScript checks.\
+\- ESLint or the configured linter.\
+\- Build.\
+\- Relevant tests.\
+\- \`git diff --check\`.\
+\
+Fix errors introduced by this implementation.\
+\
+Do not suppress TypeScript errors or weaken tests.\
+\
+\## PHASE 7 — Browser verification\
+\
+Start the actual frontend using the existing project scripts.\
+\
+According to the milestone split, the intended local frontend port is 3001 and the backend port is 3000.\
+\
+Verify the actual configuration rather than assuming the ports.\
+\
+Test the complete flight-search journey in the browser.\
+\
+Use genuine flight records from the development database.\
+\
+Verify:\
+\
+\- Search submission updates the URL.\
+\- The server loads matching flights.\
+\- Changing filters updates results.\
+\- Sorting works.\
+\- Pagination works.\
+\- Clicking a result navigates correctly.\
+\- No unexpected browser-console errors occur.\
+\- The page looks correct on desktop and mobile.\
+\
+If the database has no suitable future flights, identify that and use authorized test data created through the backend API.\
+\
+Do not fabricate backend responses.\
+\
+\## PHASE 8 — Final report and PR readiness\
+\
+When finished, report:\
+\
+\*\*1. Implementation\*\*\
+\- Files created and modified.\
+\- Components implemented.\
+\- Page routes.\
+\
+\*\*2. API integration\*\*\
+\- Actual endpoint used.\
+\- Query parameter mapping.\
+\- Response handling.\
+\
+\*\*3. UI functionality\*\*\
+\- One-way and round-trip.\
+\- Passenger selection.\
+\- Cabin filters.\
+\- Price filtering and sorting.\
+\- Pagination and navigation.\
+\
+\*\*4. Verification\*\*\
+\- Tests actually executed.\
+\- TypeScript/build/lint results.\
+\- Browser testing results.\
+\- Desktop and mobile verification.\
+\
+\*\*5. Remaining dependencies\*\*\
+\- Missing shared components.\
+\- API contract mismatches.\
+\- Any issue requiring Member 1 or another member.\
+\
+\*\*6. Pull request\*\*\
+\- Suggested branch name.\
+\- Suggested PR title.\
+\- Requirement IDs.\
+\- Screenshots needed.\
+\- Any outstanding blocker.\
+\
+Keep the implementation focused exclusively on the \`/flights\` search page.\
+\
+Do not start the flight details page, booking form, airline moderator dashboard, or other Member 3 pages.\
+\
+Follow the mandatory AI prompt-log convention.\
+\
+Do not claim completion until verification has actually succeeded.\
+\
+\*\*Begin by inspecting the existing frontend and the real flight-search API contract, then implement and test the page.\*\*
+
+How the output was used:
+Implemented the dynamic flight search route using public reference data,
+the backend search API, URL criteria, and backend-paginated results.
+Kept the form, filtering, loading, and error behavior in Member 3?s
+frontend folders and pulled the latest develop before branching.
+Eleven focused tests passed. Production builds passed for the frontend
+and backend, along with the frontend type check and feature lint.
+Verified one-way and round-trip searches, filtering, sorting, pagination,
+airport-local times, and error recovery in Edge against the real NestJS
+API with MongoDB fixtures. Checked layouts at 375, 768, and 1280 pixels.
+================================================
+
+Date: 2026-12-03
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-30, ACC-04
+Prompt:
+\# Milestone 2 — Member 3: Airline Moderator Dashboard\
+\## FLT-30 + ACC-04 — \`/moderator/airline\`\
+\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, UI/UX Engineer, and Frontend Integration Specialist.\
+\
+Implement the next frontend deliverable for Member 3 of the Travel Planning and Booking Platform:\
+\
+\*\*Airline Moderator Dashboard — \`/moderator/airline\`\*\*\
+\
+Requirements:\
+\- FLT-30: Display flight statuses (Scheduled, Cancelled, Departed).\
+\- ACC-04: Role-specific airline moderator dashboard.\
+\
+Follow the official Milestone 2 Team Split, the existing frontend architecture, and the completed backend contracts.\
+\
+\## CRITICAL — FRONTEND ONLY\
+\
+All backend functionality has already been implemented by the team.\
+\
+You may inspect backend files and Swagger in read-only mode.\
+\
+You must NOT:\
+\- Create or modify endpoints.\
+\- Modify backend controllers, services, DTOs, schemas, or database logic.\
+\- Modify any file inside \`backend/\`.\
+\- Change shared frontend infrastructure.\
+\- Modify another member's frontend folders.\
+\
+If a backend API is missing or incompatible, report the exact issue. Do not implement a replacement.\
+\
+\## 1. Inspect existing code\
+\
+Before coding:\
+\
+1\. Inspect the existing Next.js frontend and moderator layout.\
+2\. Inspect the shared session and authentication utilities.\
+3\. Inspect \`requireRole()\` and \`getSession()\`.\
+4\. Inspect the actual API contract for \`GET /api/airlines/:id/flights\`.\
+5\. Inspect the airline profile and flight response types.\
+6\. Inspect the shared Pagination, EmptyState, ErrorState, Badge, and LocalDateTime components.\
+7\. Inspect the existing flight details and booking pages for reusable Member 3 components.\
+8\. Confirm the actual backend pagination and filtering response shape.\
+\
+Reuse existing code and conventions.\
+\
+Do not repeat a full repository audit.\
+\
+\## 2. Implement the dashboard\
+\
+Create or complete:\
+\
+\`frontend/src/app/moderator/airline/page.tsx\`\
+\
+Use Dynamic Server-Side Rendering.\
+\
+Retrieve the authenticated moderator's session using the established server-side authentication utilities.\
+\
+Determine the assigned airline ID from trusted session data.\
+\
+Never accept the airline ID from arbitrary query parameters as the authorization source.\
+\
+Retrieve the assigned airline's flights using the existing backend API.\
+\
+Display:\
+\
+\- Airline name.\
+\- Flight number.\
+\- Departure airport.\
+\- Arrival airport.\
+\- Departure date and time.\
+\- Arrival date and time.\
+\- Flight status.\
+\- Available seats where provided.\
+\- Relevant flight management actions.\
+\
+Use the existing shared LocalDateTime component to display airport-local times.\
+\
+Do not invent flight or inventory data.\
+\
+\## 3. Flight status and filtering\
+\
+Implement FLT-30 status badges:\
+\
+\- Scheduled.\
+\- Cancelled.\
+\- Departed.\
+\
+Use the backend's actual enum values and status rules.\
+\
+Support status filtering using the existing API query contract.\
+\
+Provide an All Flights option if supported by the API.\
+\
+Preserve the selected filter in the URL.\
+\
+Use the backend's actual pagination.\
+\
+Page size: 10.\
+\
+Bind pagination to \`?page=\`.\
+\
+Do not perform a second independent pagination over an already paginated response.\
+\
+\## 4. Dashboard navigation\
+\
+Provide clear navigation to existing or planned Member 3 pages:\
+\
+\- \`/moderator/airline/profile\`\
+\- \`/moderator/airline/flights/new\`\
+\- \`/moderator/airline/flights/[id]\`\
+\- \`/moderator/airline/flights/[id]/bookings\`\
+\
+Also provide a link to:\
+\
+\`/moderator/airline/policies\`\
+\
+This policy editor belongs to Member 5.\
+\
+Navigation must use the agreed routes.\
+\
+Do not implement any of those pages in this task.\
+\
+Do not modify Member 5's policy editor.\
+\
+\## 5. Authentication and authorization\
+\
+Only authenticated airline moderators should access this dashboard.\
+\
+Use the existing moderator layout and \`requireRole()\` implementation.\
+\
+Handle:\
+\
+\- Unauthenticated users.\
+\- Users with incorrect roles.\
+\- Suspended accounts.\
+\- Missing provider assignments.\
+\- Missing or inactive airline data.\
+\- Backend 401, 403, and 404 responses.\
+\
+Do not store authentication tokens in JavaScript-accessible storage.\
+\
+Do not duplicate authentication logic.\
+\
+\## 6. UI/UX requirements\
+\
+Use the team's Tailwind design system and existing shared components.\
+\
+Create a clean, responsive airline management dashboard.\
+\
+Include:\
+\
+\- Airline overview header.\
+\- Flight listings.\
+\- Status badges.\
+\- Status filter.\
+\- Pagination.\
+\- Create Flight action.\
+\- Manage Flight actions.\
+\- Loading state.\
+\- Empty state when no flights exist.\
+\- Error state with retry.\
+\- Accessible controls.\
+\- Responsive layouts at 375px, 768px, and 1280px.\
+\
+Use server components by default.\
+\
+Only add client components where interaction requires them.\
+\
+Do not add new dependencies.\
+\
+\## 7. Testing and verification\
+\
+Write focused tests using existing frontend testing conventions.\
+\
+Test:\
+\
+1\. Assigned airline moderator can view their dashboard.\
+2\. Incorrect role is denied.\
+3\. Missing airline assignment is handled.\
+4\. Only flights belonging to the assigned airline appear.\
+5\. Scheduled status displays correctly.\
+6\. Cancelled status displays correctly.\
+7\. Departed status displays correctly.\
+8\. Status filters work.\
+9\. Pagination works.\
+10\. URL parameters are preserved.\
+11\. Empty state appears correctly.\
+12\. Backend errors are handled.\
+13\. Navigation links are correct.\
+14\. Airport-local times display correctly.\
+15\. Mobile responsiveness.\
+\
+Run the project's available:\
+\
+\- TypeScript checks.\
+\- Lint.\
+\- Frontend tests.\
+\- Production build.\
+\- \`git diff --check\`.\
+\
+Verify the page against the actual running backend using a real development moderator account.\
+\
+Do not claim integration success if only mocked data was used.\
+\
+\## 8. Final report\
+\
+Provide a concise report containing:\
+\
+1\. Files created or modified.\
+2\. API contracts used.\
+3\. Dashboard features implemented.\
+4\. Authentication and ownership behavior.\
+5\. Status filtering and pagination.\
+6\. Tests and build results.\
+7\. Browser verification results.\
+8\. Missing backend or shared-component dependencies.\
+9\. Suggested PR title and screenshots.\
+\
+Keep changes within:\
+\
+\- \`frontend/src/app/moderator/airline/\`\
+\- \`frontend/src/features/flights/\`\
+\- The required Member 3 AI prompt log.\
+\
+Do not modify backend code.\
+\
+Do not modify other members' files.\
+\
+Do not begin another feature.\
+\
+\*\*Implement and verify the airline moderator dashboard, then stop.\*\*
+
+
+How the output was used:
+Implemented the role-protected dashboard route with the assigned airline
+profile, account and profile error states, and management navigation.
+The assigned-airline flights endpoint is missing, so the dashboard
+shows an explicit unavailable state for the flight list.
+Verified the gap in the Team Split, live Swagger and an authenticated
+404 Cannot GET response. Passed 8 dashboard and 11 search tests, the
+production build, TypeScript and scoped lint. Edge verified the real
+moderator profile, assignment isolation, role denial, suspension and
+airline deactivation at the supported viewport widths. Tested retry
+and profile errors with injected failures. Removed the isolated fixtures.
+================================================
+Date: 2026-12-02
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-17, GEN-06
+Prompt:
+pull latest repo then create new branch and do the following froentend feature
+
+
+\# Milestone 2 — FLT-17 + GEN-06: Flight Details Page\
+\
+Act as a Senior Next.js, React, TypeScript, and API Integration Engineer.\
+\
+Implement the second frontend deliverable for Member 3 of the Travel Planning and Booking Platform:\
+\
+\*\*\`/flights/[id]\` — Flight Details Page\*\*\
+\
+Requirements:\
+\- FLT-17: Flight details.\
+\- GEN-06: Correct display of airport-local departure and arrival times.\
+\
+Follow the Milestone 2 team split, the established frontend architecture, and the existing backend API contracts.\
+\
+\## 1. Inspect and reuse existing code\
+\
+Before coding:\
+\
+\- Inspect the completed \`/flights\` search page and its components.\
+\- Inspect the real response contract for \`GET /api/flights/:id\`.\
+\- Inspect the existing shared UI kit, \`serverFetch()\`, \`Money\`, and date-formatting utilities.\
+\- Inspect the existing \`LocalDateTime\` stub and its frozen interface.\
+\- Confirm how the existing flight-search page navigates to flight details.\
+\
+Do not repeat a full repository audit.\
+\
+Do not create a second API client, design system, or timezone library.\
+\
+Keep changes inside Member 3's owned folders:\
+\
+\- \`frontend/src/app/flights/\`\
+\- \`frontend/src/features/flights/\`\
+\- \`frontend/src/components/ui/LocalDateTime.tsx\`\
+\
+Do not edit shared files owned by other members.\
+\
+\## 2. Implement the flight details page\
+\
+Create or complete:\
+\
+\`frontend/src/app/flights/[id]/page.tsx\`\
+\
+Use Dynamic Server-Side Rendering with Next.js App Router.\
+\
+Retrieve the flight using the real backend endpoint:\
+\
+\`GET /api/flights/:id\`\
+\
+Display the available API fields:\
+\
+\- Airline name and flight number.\
+\- Departure airport and arrival airport.\
+\- Departure and arrival dates and times.\
+\- Flight duration.\
+\- Flight status, where relevant.\
+\- Cabin categories: Economy, Premium Economy, Business, First.\
+\- Cabin fares using the shared Money component.\
+\- Available seats per cabin.\
+\- Included baggage count and weight limits.\
+\- Airline cancellation policy from the existing backend contract.\
+\- Clear booking action for an eligible cabin.\
+\
+Never invent missing flight data or calculate availability independently from the backend.\
+\
+Respect the existing backend rules for unavailable, cancelled, departed, or inactive-airline flights.\
+\
+\## 3. Implement GEN-06 correctly\
+\
+Complete the shared component:\
+\
+\`frontend/src/components/ui/LocalDateTime.tsx\`\
+\
+Preserve these exact exports and interfaces:\
+\
+\- \`LocalDateTime({ utc, zone, withZone? })\`\
+\- \`formatLocal(utcIso, ianaZone, pattern?)\`\
+\
+Use the installed date-fns and date-fns-tz libraries according to the established project conventions.\
+\
+Requirements:\
+\
+1\. Display departure in the departure airport's IANA timezone.\
+2\. Display arrival in the arrival airport's IANA timezone.\
+3\. Handle flights crossing midnight.\
+4\. Correctly display daylight-saving changes.\
+5\. Avoid reliance on the browser or server's default timezone.\
+6\. Preserve the frozen component interfaces because Member 5 will reuse them.\
+7\. Handle invalid dates and missing timezone data without silently displaying incorrect times.\
+\
+Do not modify other members' components.\
+\
+\## 4. Booking navigation\
+\
+Add a clear \*\*Select Cabin / Continue Booking\*\* action.\
+\
+Navigate to the existing Member 3 booking route:\
+\
+\`/flights/book\`\
+\
+Preserve the selected flight ID, cabin, and passenger counts using the established URL contract.\
+\
+For round trips, preserve both selected flight IDs and required cabin information.\
+\
+Inspect the actual existing search and booking contracts before choosing parameter names.\
+\
+For guests attempting a restricted booking action, use the existing \`loginHref()\` helper so they can return afterward.\
+\
+Do not implement the passenger form, seat hold, or checkout in this task.\
+\
+\## 5. UI and quality requirements\
+\
+Use the team's established Tailwind theme and shared components.\
+\
+Build a polished, responsive travel-booking interface.\
+\
+Include:\
+\
+\- Clear flight information sections.\
+\- Readable cabin comparison cards.\
+\- Obvious price and availability information.\
+\- Loading state.\
+\- Error state with retry.\
+\- Appropriate empty or unavailable state.\
+\- Proper 401/403/404 handling.\
+\- Responsive layouts at 375px, 768px, and 1280px.\
+\- Accessible controls and labels.\
+\- Dynamic metadata for the flight details page.\
+\
+Do not modify the global layout or styling configuration.\
+\
+\## 6. Testing and verification\
+\
+Test:\
+\
+1\. Successful flight details retrieval.\
+2\. Correct airline and airport information.\
+3\. Correct departure and arrival timezone display.\
+4\. Flights crossing different local dates.\
+5\. DST-aware formatting.\
+6\. Correct cabin fares and available seats.\
+7\. Correct baggage allowance display.\
+8\. Missing or invalid flight IDs.\
+9\. Unavailable flight behavior.\
+10\. Correct booking navigation.\
+11\. Passenger and cabin parameters preserved.\
+12\. No regression in \`/flights\` search.\
+\
+Run the available tests, TypeScript checks, lint, build, and \`git diff --check\`.\
+\
+Test the actual running page against the real backend, not only mocked data.\
+\
+\## 7. Final report\
+\
+Keep the final report concise:\
+\
+\- Files created or modified.\
+\- Real API endpoints used.\
+\- UI functionality completed.\
+\- Timezone formatting behavior.\
+\- Tests and build results.\
+\- Browser verification results.\
+\- Any missing backend or shared-component dependencies.\
+\- Suggested PR title and screenshots required.\
+\
+Follow the AI prompt-log convention.\
+\
+Do not modify unrelated files.\
+\
+Do not begin the next feature.\
+\
+\*\*Implement FLT-17 and GEN-06, verify them, and stop.\*\*
+
+
+How the output was used:
+Implemented the server-rendered flight details page against the existing API,
+completed the shared airport-local time formatter, and added the cabin
+selection handoff for the next booking deliverable.
+Verified 9 details tests and 11 search regressions, the frontend build,
+TypeScript, and lint on the changed source folders. In Edge, verified
+details and booking links against the real NestJS API and isolated Atlas
+fixtures, including overnight local times, a sold-out cabin, both legs
+of a round trip, and unavailable flights. The fixtures were removed.
+================================================
+
+Date: 2026-12-02
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-19, FLT-21, FLT-22, FLT-12
+Prompt:
+okay make new branch for the next features and pull latest and start with the prompt o will give you&#x20;
+
+# Milestone 2 — FLT-19, FLT-21, FLT-22: Flight Booking Frontend
+
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, UI/UX Engineer, and Full-Stack Integration Specialist.
+
+We are developing Milestone 2 of the **Travel Planning and Booking Platform**.
+
+I am **Member 3 — Flights**.
+
+Your task is to implement the complete flight booking frontend at:
+
+`/flights/book`
+
+Requirements:
+
+- **FLT-19:** Passenger information and extra baggage.
+- **FLT-21:** Booking summary before payment.
+- **FLT-22:** Create the 10-minute seat hold and redirect to checkout.
+- **FLT-12:** Preserve existing round-trip, passenger, and cabin rules.
+
+Follow the official Milestone 2 Team Split, the existing backend API contracts, and the team's frontend architecture.
+
+## CRITICAL — STRICT FRONTEND-ONLY RULE
+
+**All backend endpoints and functionality have already been implemented by the team.**
+
+You must NOT:
+
+- Create new backend endpoints.
+- Modify existing backend endpoints.
+- Edit backend controllers, services, DTOs, or schemas.
+- Modify MongoDB models or database logic.
+- Refactor backend authentication or authorization.
+- Change backend configuration.
+- Modify any file inside `backend/`.
+
+You MAY inspect backend files and Swagger documentation in read-only mode to understand the actual API contracts.
+
+If you discover an API incompatibility, identify the exact problem and report it as an integration blocker.
+
+**Never silently modify the backend to make the frontend work.**
+
+All implementation changes must remain within Member 3's authorized frontend files.
+
+---
+
+## PHASE 1 — Inspect existing frontend and API contracts
+
+Before modifying files:
+
+1. Inspect the completed `/flights` search page.
+2. Inspect `/flights/[id]` and its existing booking navigation.
+3. Inspect the actual URL parameters used to transfer flight selections.
+4. Inspect the real request and response contracts for:
+  - `POST /api/flight-bookings`
+  - `POST /api/flight-bookings/hold`
+5. Inspect the existing FLT-19, FLT-21, and FLT-22 backend behavior.
+6. Inspect Member 5's checkout route contract.
+7. Inspect the shared frontend components and utilities.
+8. Inspect `apiFetch()`, `useSession()`, `loginHref()`, and `setFieldErrors()`.
+9. Inspect the available booking and payment types.
+10. Confirm how the backend returns booking IDs, prices, and hold expiration.
+
+Reuse existing components, types, API clients, and validation conventions.
+
+Do not duplicate code already implemented elsewhere.
+
+Do not repeat a complete repository audit.
+
+**Important:** Determine the exact request sequence from the real backend implementation. Do not assume that both POST endpoints must be called or that both create bookings.
+
+---
+
+## PHASE 2 — Passenger information form (FLT-19)
+
+Implement the interactive booking workflow at:
+
+`frontend/src/app/flights/book/page.tsx`
+
+Use React client components for interactive functionality.
+
+Follow the existing design system and Next.js App Router conventions.
+
+### Required passenger information
+
+Collect the fields required by the actual backend DTO, including where applicable:
+
+- Full name.
+- Date of birth.
+- Passport or identification information.
+- Passenger type.
+- Extra-baggage selection.
+
+Create the correct number of passenger sections based on the selected adult, child, and infant counts.
+
+Use:
+
+- react-hook-form
+- Zod
+- Existing shared form components.
+- Existing backend error-mapping utilities.
+
+### Passenger validation
+
+Mirror the backend's established validation rules for user experience.
+
+Ensure:
+
+1. All required passenger fields are present.
+2. Dates of birth are valid.
+3. Passenger types are consistent with the selected flights.
+4. Passenger counts match the original search selection.
+5. Child and infant rules match the backend.
+6. Round-trip passenger rules are respected.
+7. No unauthorized fields are submitted.
+
+Preserve the existing FLT-19 decisions:
+
+- Round trips must use the same cabin class on both legs.
+- Passenger eligibility must follow the backend's age rules.
+- The server remains authoritative for all validation.
+
+Display field-specific errors returned by the backend.
+
+Do not invent validation limits.
+
+---
+
+## PHASE 3 — Extra baggage selection
+
+Use the existing FLT-04 cabin allowances and Member 5's FLT-08 baggage-policy data.
+
+Display:
+
+- Included baggage allowance.
+- Number of included bags.
+- Maximum weight per included bag.
+- Available extra-baggage options.
+- Extra-baggage fees, where provided.
+
+Allow travelers to select extra baggage within the actual airline policy.
+
+### Important rules
+
+- Never invent baggage fees.
+- Never allow selections above the backend's permitted maximum.
+- Correctly associate baggage with passengers and flight
+
+
+
+
+
+
+
+How the output was used:
+Implemented the flight booking frontend using the existing flight-details
+handoff, validated passenger and baggage form, server-calculated price
+preview, and ten-minute seat-hold endpoint. The checkout link uses the
+booking ID returned by the hold. Source changes stay in the frontend.
+Passed 10 booking tests and 20 search and details regression tests.
+Verified one-way and round-trip previews and holds in Edge against the
+real API and isolated Atlas data. Retrying after a lost response reused
+the booking and reserved inventory only once. Removed the test data.
+The checkout URL receives the booking ID. Its page is pending.
+================================================
+
+Date: 2026-12-07
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-01, GEN-08
+Prompt:
+\# Milestone 2 — Member 3: Airline Profile Management\
+\## FLT-01 + GEN-08 — \`/moderator/airline/profile\`\
+\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, UI/UX Engineer, and Frontend Integration Specialist.\
+\
+Implement Member 3's next frontend deliverable:\
+\
+\*\*Airline Profile Management — \`/moderator/airline/profile\`\*\*\
+\
+Requirements:\
+\- FLT-01: Airline profile editing.\
+\- GEN-08: ImageUploader integration.\
+\
+Follow the official Team Split — Milestone 2, Appendix A shared component contracts, and the existing frontend architecture.\
+\
+\## CRITICAL — FRONTEND ONLY\
+\
+All backend endpoints have already been implemented by the team.\
+\
+You may inspect backend files and Swagger documentation in read-only mode to understand API contracts.\
+\
+You MUST NOT:\
+\- Create or modify backend endpoints.\
+\- Modify backend controllers, services, DTOs, schemas, or database logic.\
+\- Modify backend configuration.\
+\- Modify any file inside \`backend/\`.\
+\
+If an existing API is missing or incompatible, report the exact issue. Do not implement a backend workaround.\
+\
+All implementation changes must remain within Member 3's authorized frontend files.\
+\
+\## 1. Inspect existing code\
+\
+Before coding:\
+\
+1\. Inspect the existing \`/moderator/airline\` dashboard.\
+2\. Inspect the moderator layout and authentication utilities.\
+3\. Inspect the actual airline profile GET and PATCH API contracts.\
+4\. Inspect the existing AirlineResponseDto and update DTO.\
+5\. Inspect how the authenticated moderator's assigned airline ID is obtained.\
+6\. Inspect the shared ImageUploader component and its exact props.\
+7\. Inspect existing form conventions using react-hook-form and Zod.\
+8\. Inspect \`apiFetch()\`, \`serverFetch()\`, \`getSession()\`, and \`setFieldErrors()\`.\
+9\. Inspect existing success/error toast utilities.\
+\
+Reuse existing code and conventions.\
+\
+Do not perform another full repository audit.\
+\
+\## 2. Implement the profile page\
+\
+Create or complete:\
+\
+\`frontend/src/app/moderator/airline/profile/page.tsx\`\
+\
+Use Dynamic Server-Side Rendering with a client form.\
+\
+The page must retrieve the authenticated moderator's assigned airline profile from the existing backend.\
+\
+Display:\
+\
+\- Airline name.\
+\- Airline code.\
+\- Current logo.\
+\- Edit controls.\
+\- Save changes button.\
+\
+Populate the form with the existing profile information.\
+\
+Do not create a blank form when the airline already has saved data.\
+\
+\## 3. Authentication and ownership\
+\
+Only an authenticated airline moderator assigned to the airline can edit its profile.\
+\
+Use the existing authentication and authorization infrastructure.\
+\
+Important:\
+\
+\- Obtain the airline ID from trusted server-side session information or the existing authorized assignment flow.\
+\- Never trust an arbitrary airline ID supplied by the browser.\
+\- Do not duplicate backend authorization logic.\
+\- Handle 401, 403, and 404 responses correctly.\
+\- Do not expose authentication tokens in JavaScript storage.\
+\
+The backend remains the authority for ownership.\
+\
+\## 4. Airline profile form\
+\
+Implement the editable fields specified by FLT-01:\
+\
+\*\*Name\*\*\
+\- Required.\
+\- Trim surrounding whitespace.\
+\- Follow the backend's actual validation rules.\
+\
+\*\*Code\*\*\
+\- Required.\
+\- Follow the backend's actual validation rules.\
+\- Do not invent additional format or uniqueness restrictions.\
+\
+\*\*Logo\*\*\
+\- Display the current logo.\
+\- Allow replacing the logo.\
+\- Allow removal only if the backend contract supports it.\
+\- Show a preview where the shared component supports it.\
+\
+Use react-hook-form and Zod following project conventions.\
+\
+Map backend field errors using \`setFieldErrors()\`.\
+\
+Do not silently discard changes.\
+\
+\## 5. ImageUploader — GEN-08\
+\
+Use the existing shared component:\
+\
+\`ImageUploader\`\
+\
+Do not recreate it.\
+\
+Do not modify Member 7's component or change its frozen props interface.\
+\
+Apply the official restrictions:\
+\
+\- JPG and PNG only.\
+\- Maximum file size: 5 MB.\
+\- Maximum count: 1 logo.\
+\- Preview and replacement behavior supported by the existing component.\
+\- Display upload and validation errors clearly.\
+\
+Use the actual backend multipart/form-data contract.\
+\
+Do not manually invent upload fields or content types.\
+\
+If the existing uploader cannot support the required operation, identify the exact interface limitation and report it rather than modifying another member's component.\
+\
+\## 6. Save and update behavior\
+\
+Use the existing airline profile update API.\
+\
+Requirements:\
+\
+1\. Submit only editable fields.\
+2\. Preserve unchanged profile information.\
+3\. Send the logo using the actual API contract.\
+4\. Prevent duplicate submissions.\
+5\. Show a loading state while saving.\
+6\. Display backend validation errors.\
+7\. Show a success toast after a confirmed successful response.\
+8\. Refresh the displayed profile after a successful update.\
+9\. Preserve the current logo if an update fails.\
+10\. Do not report success before the backend confirms it.\
+\
+Do not implement new API functionality.\
+\
+\## 7. UI/UX requirements\
+\
+Use the team's Tailwind theme and shared UI components.\
+\
+Create a clean, professional airline profile management page.\
+\
+Include:\
+\
+\- Page title and description.\
+\- Airline profile section.\
+\- Logo upload area.\
+\- Editable name and code fields.\
+\- Save button.\
+\- Loading state.\
+\- Error state with retry.\
+\- Success/error notifications.\
+\- Responsive layout at 375px, 768px, and 1280px.\
+\- Accessible form labels and keyboard navigation.\
+\
+Do not modify global styling or shared layouts.\
+\
+\## 8. Testing and verification\
+\
+Test:\
+\
+1\. Assigned airline moderator can load their profile.\
+2\. Existing profile values populate correctly.\
+3\. Name updates successfully.\
+4\. Code updates successfully.\
+5\. Valid JPG upload.\
+6\. Valid PNG upload.\
+7\. File larger than 5 MB is rejected.\
+8\. Unsupported file formats are rejected.\
+9\. More than one logo cannot be uploaded.\
+10\. Backend validation errors appear correctly.\
+11\. Unauthorized access is handled.\
+12\. Failed updates do not show false success.\
+13\. Existing logo remains displayed after failed updates.\
+14\. Successful updates refresh the profile.\
+15\. Responsive behavior.\
+\
+Run the existing frontend:\
+\
+\- TypeScript checks.\
+\- Lint.\
+\- Relevant tests.\
+\- Production build.\
+\- \`git diff --check\`.\
+\
+Verify the actual page against the running backend using a real development airline moderator account.\
+\
+Do not claim successful integration based only on mocked responses.\
+\
+\## 9. Ownership and restrictions\
+\
+Only modify:\
+\
+\- \`frontend/src/app/moderator/airline/profile/\`\
+\- \`frontend/src/features/flights/\`\
+\- Required Member 3 AI prompt-log entry.\
+\
+Do not modify:\
+\
+\- Any backend file.\
+\- Member 7's ImageUploader.\
+\- Member 1's shared infrastructure.\
+\- Member 5's airline policy editor.\
+\- Another member's folders.\
+\- Global styling or package configuration.\
+\
+Follow the team's Git and PR conventions.\
+\
+\## 10. Final report\
+\
+Provide:\
+\
+1\. Files created and modified.\
+2\. Profile fields implemented.\
+3\. ImageUploader integration.\
+4\. Actual API calls used.\
+5\. Authentication and ownership behavior.\
+6\. Tests executed and results.\
+7\. TypeScript, lint, and build results.\
+8\. Real browser verification.\
+9\. Any integration blockers.\
+10\. Suggested PR title and desktop/mobile screenshots.\
+\
+Keep the report concise and factual.\
+\
+Do not claim tests passed unless actually executed.\
+\
+Do not modify the backend.\
+\
+Do not begin another feature.\
+\
+\*\*Implement and verify \`/moderator/airline/profile\`, then stop.\*\*
+
+
+How the output was used:
+Implemented the moderator airline profile form with the existing assigned
+airline GET and PATCH endpoints. Reused ImageUploader to stage one replacement
+logo, validated the file selection, and refreshed the profile after a confirmed save.
+Passed 5 profile tests and 38 flight regressions after updating the booking test
+loader for the merged shared form helper. The production build and TypeScript passed.
+Verified name and code changes, JPG and PNG replacement, ownership, and failed-save
+behavior in Edge against real NestJS endpoints and an isolated Atlas database.
+Checked 375, 768, and 1280 pixel layouts and removed the isolated fixtures and uploads.
+================================================
+
+Date: 2026-12-07
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-03, FLT-04
+Prompt:
+\# Milestone 2 — Member 3: Create Flight & Cabin Configuration\
+\## FLT-03 + FLT-04 — \`/moderator/airline/flights/new\`\
+\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, and Frontend Integration Specialist.\
+\
+Implement Member 3's next frontend deliverable:\
+\
+\*\*Create Flight — \`/moderator/airline/flights/new\`\*\*\
+\
+Requirements:\
+\- FLT-03: Flight creation.\
+\- FLT-04: Cabin configuration.\
+\
+Follow the official Team Split — Milestone 2, the existing frontend architecture, and all established backend API contracts.\
+\
+\## CRITICAL — STRICT FRONTEND ONLY\
+\
+All backend endpoints have already been implemented by the team.\
+\
+You may inspect backend source files and Swagger in read-only mode to understand the actual API contracts.\
+\
+You MUST NOT:\
+\- Create or modify backend endpoints.\
+\- Modify controllers, services, DTOs, schemas, or database logic.\
+\- Modify backend configuration.\
+\- Modify any file inside \`backend/\`.\
+\
+If an existing API is missing or incompatible, report the exact issue. Do not implement a backend workaround.\
+\
+All changes must remain within Member 3's authorized frontend folders.\
+\
+\## 1. Inspect existing implementation\
+\
+Before coding:\
+\
+1\. Inspect the airline moderator dashboard and profile page.\
+2\. Inspect the existing flight creation endpoint \`POST /api/flights\`.\
+3\. Inspect the cabin creation endpoint \`POST /api/flights/:id/cabins\`.\
+4\. Inspect the cabin update endpoint \`PATCH /api/flights/:id/cabins/:cabinId\`.\
+5\. Inspect the actual DTOs and response types.\
+6\. Inspect the AirportSelect component and LocalDateTime utilities.\
+7\. Inspect authentication, session, form validation, and notification utilities.\
+8\. Inspect the existing flight management route \`/moderator/airline/flights/[id]\`.\
+\
+Reuse existing components and conventions. Do not repeat a full repository audit.\
+\
+\## 2. Flight creation form — FLT-03\
+\
+Create or complete:\
+\
+\`frontend/src/app/moderator/airline/flights/new/page.tsx\`\
+\
+Use Dynamic SSR with a client-side interactive form.\
+\
+The form must collect:\
+\
+\- Flight number.\
+\- Departure airport.\
+\- Arrival airport.\
+\- Departure local date and time.\
+\- Arrival local date and time.\
+\
+Use the shared \`AirportSelect\` component for airport selection.\
+\
+Use the established local date-time conventions.\
+\
+\### Validation\
+\
+Provide immediate frontend validation for:\
+\
+\- Required fields.\
+\- Different departure and arrival airports.\
+\- Valid date-time inputs.\
+\- Departure not in the past.\
+\- Arrival after departure.\
+\- Correct formatting.\
+\
+The backend remains authoritative for timezone conversion, DST validation, duplicate flight numbers, and all business rules.\
+\
+Display backend validation errors clearly using the existing \`setFieldErrors()\` utility.\
+\
+Do not reproduce complex timezone logic independently in the browser.\
+\
+\## 3. Cabin configuration — FLT-04\
+\
+After successful flight creation, provide the cabin configuration workflow using the existing cabin APIs.\
+\
+Support the four available cabin classes:\
+\
+\- Economy.\
+\- Premium Economy.\
+\- Business.\
+\- First.\
+\
+For each cabin collect:\
+\
+\- Cabin class.\
+\- Seat capacity.\
+\- Fare.\
+\- Included baggage count.\
+\- Maximum weight per bag in kilograms.\
+\
+\### Validation\
+\
+\- Only one cabin of each class per flight.\
+\- Seat count must be a positive whole number.\
+\- Fare must be positive.\
+\- Included baggage count must follow backend validation.\
+\- Maximum bag weight must follow backend validation.\
+\- Display backend errors accurately.\
+\
+Allow the moderator to configure multiple cabin categories without creating duplicate classes.\
+\
+Use the existing cabin creation and update APIs only.\
+\
+Do not create a separate cabin management backend workflow.\
+\
+\## 4. Creation workflow\
+\
+Implement a clear sequence:\
+\
+\*\*Step 1:\*\* Enter flight information.\
+\
+\*\*Step 2:\*\* Submit flight creation.\
+\
+\*\*Step 3:\*\* Use the returned flight ID.\
+\
+\*\*Step 4:\*\* Configure cabin categories.\
+\
+\*\*Step 5:\*\* Save each cabin through the existing API.\
+\
+\*\*Step 6:\*\* Show successful completion and navigate to:\
+\
+\`/moderator/airline/flights/[id]\`\
+\
+The flight ID must come from the actual backend response.\
+\
+Do not assume flight creation and cabin configuration are one atomic API operation.\
+\
+If cabin creation fails after the flight was successfully created, preserve the flight ID and allow the moderator to retry cabin configuration without creating another flight.\
+\
+\## 5. Authentication and ownership\
+\
+Only authenticated airline moderators should access this page.\
+\
+Use the existing authentication and session infrastructure.\
+\
+The airline association must come from trusted server-side authentication, never from a user-editable airline ID field.\
+\
+Handle:\
+\
+\- 401 unauthenticated.\
+\- 403 unauthorized role or assignment.\
+\- 400 invalid input.\
+\- 404 missing airport.\
+\- 409 duplicate flight or cabin conflicts.\
+\
+Do not implement authorization independently.\
+\
+\## 6. UI/UX requirements\
+\
+Use the existing Tailwind design system and shared components.\
+\
+Build a professional, responsive flight creation experience.\
+\
+Include:\
+\
+\- Clear page heading.\
+\- Flight information form.\
+\- Airport selection.\
+\- Local date-time inputs.\
+\- Cabin configuration cards.\
+\- Add cabin action.\
+\- Save and cancel actions.\
+\- Loading indicators.\
+\- Success and error notifications.\
+\- Field-level validation.\
+\- Responsive layouts at 375px, 768px, and 1280px.\
+\
+Do not introduce new libraries or modify global styling.\
+\
+\## 7. Testing and verification\
+\
+Test:\
+\
+1\. Successful flight creation.\
+2\. Invalid flight number.\
+3\. Missing airports.\
+4\. Identical departure and arrival airports.\
+5\. Invalid departure and arrival times.\
+6\. Backend timezone validation errors.\
+7\. Duplicate flight number.\
+8\. Successful cabin creation.\
+9\. All four cabin categories.\
+10\. Duplicate cabin class rejection.\
+11\. Invalid seat count.\
+12\. Invalid fare.\
+13\. Invalid baggage values.\
+14\. Cabin creation retry after partial failure.\
+15\. Correct navigation using the returned flight ID.\
+16\. Unauthorized access.\
+17\. Mobile responsiveness.\
+\
+Run existing frontend tests, TypeScript checks, lint, production build, and \`git diff --check\`.\
+\
+Verify the actual frontend against the running backend using legitimate development test data.\
+\
+Do not claim real API integration succeeded if only mocked responses were used.\
+\
+\## 8. Ownership restrictions\
+\
+Only modify:\
+\
+\- \`frontend/src/app/moderator/airline/flights/new/\`\
+\- \`frontend/src/features/flights/\`\
+\- Required Member 3 AI prompt-log entry.\
+\
+Do not modify backend files, shared components owned by other members, global styling, or another member's folders.\
+\
+Follow the team's Git and PR conventions.\
+\
+\## 9. Final report\
+\
+Provide:\
+\
+1\. Files created and modified.\
+2\. Flight creation functionality.\
+3\. Cabin configuration functionality.\
+4\. Actual API endpoints and request sequence used.\
+5\. Authentication and error handling.\
+6\. Automated test results.\
+7\. TypeScript, lint, and build results.\
+8\. Actual browser/API verification.\
+9\. Remaining integration blockers.\
+10\. Suggested PR title.\
+\
+Do not claim tests passed unless actually executed.\
+\
+Do not modify backend code.\
+\
+Do not begin the next feature.\
+\
+\*\*Implement and verify the flight creation and cabin configuration workflow, then stop.\*\*
+
+
+How the output was used:
+Implemented the airline moderator flight creation page and cabin setup.
+The flight POST supplies the ID for individual cabin POST and PATCH requests.
+The frontend uses the reference airport directory, the shared AirportSelect,
+and airport-local date-time display. Failed cabin saves keep the flight and
+entered fields available for retry. Passed 48 focused and regression tests.
+Verified flight creation, validation, all four cabins, retry, and a persisted
+fare edit in Edge against the real NestJS API and an isolated Atlas database.
+Checked the layout at 375px, 768px, and 1280px and removed the test data.
+The Finish setup link reaches the correct ID. The management page is pending.
+================================================
+
+Date: 2026-12-07
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-04, FLT-05, FLT-06, FLT-30
+Prompt:
+\# Milestone 2 — Member 3: Flight Management\
+\## FLT-04, FLT-05, FLT-06, FLT-30\
+\### \`/moderator/airline/flights/[id]\`\
+\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, UI/UX Engineer, and Frontend Integration Specialist.\
+\
+Implement Member 3's next frontend deliverable:\
+\
+\*\*Flight Management — \`/moderator/airline/flights/[id]\`\*\*\
+\
+Requirements:\
+\- FLT-04: Cabin configuration management.\
+\- FLT-05: Edit scheduled flights.\
+\- FLT-06: Cancel flights.\
+\- FLT-30: Flight status display and action restrictions.\
+\
+Follow the official Milestone 2 Team Split, existing frontend architecture, and established backend API contracts.\
+\
+\## CRITICAL — STRICT FRONTEND ONLY\
+\
+All backend endpoints have already been implemented by the team.\
+\
+You may inspect backend source files and Swagger documentation in read-only mode.\
+\
+You MUST NOT:\
+\- Create or modify backend endpoints.\
+\- Modify controllers, services, DTOs, schemas, or database logic.\
+\- Modify backend configuration.\
+\- Modify any file inside \`backend/\`.\
+\
+If an existing API is missing or incompatible, report the exact issue. Do not implement a backend workaround.\
+\
+All changes must remain within Member 3's authorized frontend folders.\
+\
+\## 1. Inspect existing implementation\
+\
+Before coding:\
+\
+1\. Inspect the completed flight creation page.\
+2\. Inspect the existing \`/moderator/airline\` dashboard.\
+3\. Inspect the actual flight details GET contract.\
+4\. Inspect the existing flight update PATCH contract.\
+5\. Inspect the flight cancellation endpoint.\
+6\. Inspect the cabin creation and update contracts.\
+7\. Inspect the actual response DTOs and validation rules.\
+8\. Inspect the shared LocalDateTime, Money, AirportSelect, and form components.\
+9\. Inspect existing authentication and authorization utilities.\
+\
+Reuse existing components, types, and API clients.\
+\
+Do not repeat a full repository audit.\
+\
+\## 2. Flight details and status\
+\
+Implement:\
+\
+\`frontend/src/app/moderator/airline/flights/[id]/page.tsx\`\
+\
+Use Dynamic SSR with client-side editing interactions.\
+\
+Display:\
+\
+\- Flight number.\
+\- Airline.\
+\- Departure airport.\
+\- Arrival airport.\
+\- Departure local date and time.\
+\- Arrival local date and time.\
+\- Flight duration, if provided.\
+\- Flight status.\
+\- Cabin categories.\
+\- Seat capacities.\
+\- Available seats.\
+\- Cabin prices.\
+\- Included baggage.\
+\- Maximum baggage weight per bag.\
+\
+Use the shared LocalDateTime component for airport-local times.\
+\
+Use the shared Money component for prices.\
+\
+Use actual backend data only.\
+\
+\### Status handling — FLT-30\
+\
+Display the correct status badges:\
+\
+\- Scheduled.\
+\- Cancelled.\
+\- Departed.\
+\
+Use the backend's actual status values.\
+\
+The status must determine which actions are available.\
+\
+Only Scheduled flights can be edited or cancelled where the workbook requires this restriction.\
+\
+For Cancelled and Departed flights, display the information in read-only mode.\
+\
+Do not independently invent flight status transitions or timestamps.\
+\
+\## 3. Edit flight information — FLT-05\
+\
+Allow the moderator to edit the fields permitted by the existing backend contract.\
+\
+Support:\
+\
+\- Departure date and time.\
+\- Arrival date and time.\
+\- Other editable fields explicitly allowed by the backend.\
+\
+\### Airport restrictions\
+\
+Airports must become locked once the flight has bookings.\
+\
+Use the actual backend response or existing contract to determine whether airport editing is allowed.\
+\
+Do not assume that an empty frontend booking list is sufficient proof that no bookings exist.\
+\
+If the backend rejects an airport change, display its actual validation error.\
+\
+\### Validation\
+\
+Provide clear feedback for:\
+\
+\- Invalid departure or arrival times.\
+\- Arrival not after departure.\
+\- Past departures.\
+\- Invalid date-time inputs.\
+\- Airport changes that are no longer allowed.\
+\- Other backend validation errors.\
+\
+Do not reproduce complex timezone or booking rules independently.\
+\
+Use the existing API response as the authority.\
+\
+\## 4. Cabin management — FLT-04\
+\
+Display and manage the four available cabin categories:\
+\
+\- Economy.\
+\- Premium Economy.\
+\- Business.\
+\- First.\
+\
+For each cabin display:\
+\
+\- Cabin class.\
+\- Seat capacity.\
+\- Fare.\
+\- Included baggage count.\
+\- Maximum weight per bag.\
+\
+Allow permitted edits using the existing cabin update API.\
+\
+\### Validation\
+\
+\- Do not allow duplicate cabin classes.\
+\- Seat count must follow backend validation.\
+\- Fare must follow backend validation.\
+\- Baggage values must follow backend validation.\
+\- Do not allow a capacity reduction below the existing held/booked seat requirement.\
+\
+Show the exact backend error when a requested reduction is rejected.\
+\
+Do not implement inventory calculations independently.\
+\
+Do not create new cabins through an unsupported workflow.\
+\
+\## 5. Flight cancellation — FLT-06\
+\
+Provide a clearly distinguishable Cancel Flight action for eligible Scheduled flights.\
+\
+Before submission:\
+\
+\- Show a confirmation dialog.\
+\- Explain that cancellation affects the flight.\
+\- Require explicit confirmation.\
+\
+Use the existing cancellation API.\
+\
+After a successful response:\
+\
+\- Update the displayed flight status to Cancelled.\
+\- Disable editing and cancellation.\
+\- Display a clear success notification.\
+\- Refresh the displayed flight information.\
+\
+Handle conflicts and validation errors returned by the backend.\
+\
+Never show a successful cancellation before receiving a successful backend response.\
+\
+Do not implement inventory-release logic or payment/refund processing in the frontend.\
+\
+\## 6. Authentication and ownership\
+\
+Only the assigned airline moderator should access and manage the flight.\
+\
+Use existing session and authorization infrastructure.\
+\
+Never trust an airline ID supplied by the browser as the authorization source.\
+\
+Handle:\
+\
+\- 401 unauthenticated.\
+\- 403 unauthorized role or airline assignment.\
+\- 404 missing flight.\
+\- 400 invalid input.\
+\- 409 booking, inventory, or status conflicts.\
+\
+Do not duplicate backend authorization logic.\
+\
+\## 7. UI/UX requirements\
+\
+Use the team's existing Tailwind theme and shared UI components.\
+\
+Build a professional flight management dashboard with:\
+\
+\- Flight overview.\
+\- Status badge.\
+\- Flight information section.\
+\- Editable schedule form.\
+\- Cabin management cards or table.\
+\- Save changes buttons.\
+\- Cancel Flight action.\
+\- Confirmation dialog.\
+\- Loading indicators.\
+\- Success and error notifications.\
+\- Read-only state for ineligible flights.\
+\- Responsive layouts at 375px, 768px, and 1280px.\
+\
+Make the difference between editable and read-only fields obvious.\
+\
+Do not introduce new libraries or modify global styling.\
+\
+\## 8. Testing and verification\
+\
+Test:\
+\
+1\. Successful flight details retrieval.\
+2\. Correct flight status display.\
+3\. Successful departure-time update.\
+4\. Successful arrival-time update.\
+5\. Invalid schedule validation.\
+6\. Airport editing restrictions after bookings.\
+7\. Successful cabin updates.\
+8\. Duplicate cabin prevention.\
+9\. Invalid seat capacity.\
+10\. Capacity reduction below held/booked seats.\
+11\. Successful flight cancellation.\
+12\. Cancellation confirmation dialog.\
+13\. Editing disabled for Cancelled flights.\
+14\. Editing disabled for Departed flights.\
+15\. Cancellation disabled for ineligible flights.\
+16\. Unauthorized moderator access.\
+17\. Missing flight handling.\
+18\. Responsive behavior.\
+\
+Run the available frontend:\
+\
+\- TypeScript checks.\
+\- Lint.\
+\- Relevant tests.\
+\- Production build.\
+\- \`git diff --check\`.\
+\
+Verify against the actual running backend using real development test data.\
+\
+Do not claim real integration success based only on mocks.\
+\
+\## 9. Ownership restrictions\
+\
+Only modify:\
+\
+\- \`frontend/src/app/moderator/airline/flights/[id]/\`\
+\- \`frontend/src/features/flights/\`\
+\- Required Member 3 AI prompt-log entry.\
+\
+Do not modify backend files, shared components owned by other members, global styling, or another member's folders.\
+\
+Do not change existing API contracts.\
+\
+Follow the team's Git and PR conventions.\
+\
+\## 10. Screenshot Guide & Browser Verification\
+\
+After completing the implementation, provide a beginner-friendly screenshot guide for my university submission.\
+\
+Include:\
+\
+1\. Exact local URLs, including port and complete route.\
+2\. Required login account and role.\
+3\. Required test data and how to prepare it using existing functionality.\
+4\. Exact step-by-step navigation and button clicks.\
+5\. The information that must be visible in each screenshot.\
+6\. Successful edit screenshots.\
+7\. Cabin editing screenshots.\
+8\. Flight cancellation confirmation and resulting status screenshots.\
+9\. Read-only screenshots for Cancelled or Departed flights.\
+10\. Any validation-error screenshots worth submitting.\
+\
+Provide a numbered checklist titled \*\*Screenshots to Submit\*\*.\
+\
+Do not invent credentials, URLs, or test records.\
+\
+Clearly distinguish screenshots that can actually be captured from scenarios that require additional test data.\
+\
+\## 11. Final report\
+\
+Provide:\
+\
+1\. Files created and modified.\
+2\. Flight editing functionality.\
+3\. Cabin management functionality.\
+4\. Cancellation functionality.\
+5\. Status handling.\
+6\. Existing APIs used.\
+7\. Tests actually executed.\
+8\. Build and lint results.\
+9\. Browser verification results.\
+10\. Screenshot guide.\
+11\. Remaining integration blockers.\
+12\. Suggested PR title.\
+\
+Do not claim tests passed unless actually executed.\
+\
+Do not modify backend code.\
+\
+Do not begin another feature.\
+\
+\*\*Implement and verify the flight management page, then stop.\*\*
+
+
+How the output was used:
+Implemented the moderator flight management page using the existing flight,
+cabin and cancellation endpoints. The schedule form uses airport-local
+inputs and sends a partial patch. Cabin changes use the saved flight and cabin
+IDs. Cancellation uses explicit confirmation and displays the returned status.
+The existing flight read omits capacity and airport edit eligibility and
+hides cancelled, departed and inactive-airline flights on fresh reads.
+Passed 54 focused and regression tests, TypeScript, scoped lint and the
+production build. Verified schedule changes, cabin updates, the booking
+airport lock, held-seat rejection and cancellation in Edge against the real
+NestJS service and isolated Atlas data. Verified cross-airline access and
+the departure cutoff. Checked responsive layouts at 375, 768 and 1280 px.
+================================================
+
+Date: 2026-12-07
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-29
+Prompt:
+\# Milestone 2 — Member 3: Flight Bookings & Passenger Management\
+\## FLT-29 — \`/moderator/airline/flights/[id]/bookings\`\
+\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, and Frontend Integration Specialist.\
+\
+Implement Member 3's next frontend deliverable:\
+\
+\*\*Flight Bookings and Passenger List — \`/moderator/airline/flights/[id]/bookings\`\*\*\
+\
+Requirement:\
+\- FLT-29: Display flight bookings, passengers, cabin, booking status, remaining seats, and CSV export.\
+\
+Follow the official Milestone 2 Team Split, existing frontend architecture, and established backend API contracts.\
+\
+\## CRITICAL — STRICT FRONTEND ONLY\
+\
+All backend endpoints have already been implemented by the team.\
+\
+You may inspect backend source files and Swagger documentation in read-only mode to understand the actual API contracts.\
+\
+You MUST NOT:\
+\- Create or modify backend endpoints.\
+\- Modify backend controllers, services, DTOs, schemas, or database logic.\
+\- Modify backend configuration.\
+\- Modify any file inside \`backend/\`.\
+\
+If an existing API is missing or incompatible, report the exact issue. Do not implement a backend workaround.\
+\
+All changes must remain within Member 3's authorized frontend folders.\
+\
+\## 1. Inspect existing implementation\
+\
+Before coding:\
+\
+1\. Inspect the airline moderator dashboard.\
+2\. Inspect the flight management page.\
+3\. Inspect the actual flight bookings GET endpoint.\
+4\. Inspect the existing passenger CSV export endpoint.\
+5\. Inspect the actual booking and passenger response DTOs.\
+6\. Inspect Member 5's booking model and response contracts in read-only mode.\
+7\. Inspect existing pagination, table, badge, and download utilities.\
+8\. Inspect authentication and authorization conventions.\
+\
+Reuse existing components and API clients.\
+\
+Do not repeat a full repository audit.\
+\
+Do not invent response fields or query parameters.\
+\
+\## 2. Implement the bookings page\
+\
+Create or complete:\
+\
+\`frontend/src/app/moderator/airline/flights/[id]/bookings/page.tsx\`\
+\
+Use Dynamic Server-Side Rendering.\
+\
+Retrieve the flight's bookings using the existing backend API.\
+\
+Display a clear flight overview:\
+\
+\- Flight number.\
+\- Departure airport.\
+\- Arrival airport.\
+\- Departure date and time.\
+\- Flight status.\
+\- Total cabin capacity where available.\
+\- Remaining seats.\
+\
+Use the shared LocalDateTime component for airport-local times.\
+\
+Use actual backend data only.\
+\
+\## 3. Bookings and passenger table\
+\
+Display the booking and passenger information required by FLT-29:\
+\
+\- Booking reference or ID.\
+\- Passenger name.\
+\- Passenger type, where provided.\
+\- Cabin class.\
+\- Booking status.\
+\- Assigned seat, where available.\
+\
+Ensure the table correctly handles bookings with multiple passengers.\
+\
+If a booking has multiple passengers, display each passenger without duplicating or incorrectly counting the booking.\
+\
+Use the actual backend response structure to determine the relationship between bookings and passengers.\
+\
+Do not expose passport numbers, identification documents, authentication information, or other unnecessary sensitive information.\
+\
+\### Booking statuses\
+\
+Use the actual backend booking status values.\
+\
+Display readable status badges while preserving the underlying values.\
+\
+Do not invent additional booking states.\
+\
+\## 4. Remaining seats\
+\
+Display remaining seats using the actual flight/cabin inventory data returned by the backend.\
+\
+Where multiple cabin classes exist, display the remaining seats per cabin if the API provides that information.\
+\
+Do not calculate inventory from the number of rows displayed in the bookings table.\
+\
+Do not count expired holds as confirmed bookings.\
+\
+The backend is the authority for inventory.\
+\
+If the API does not provide a required remaining-seat value, report the missing field rather than inventing a calculation.\
+\
+\## 5. CSV export\
+\
+Implement the existing passenger CSV export functionality.\
+\
+Use the existing endpoint:\
+\
+\`GET /api/flights/:id/passengers/export\`\
+\
+Verify its actual response and download behavior before implementation.\
+\
+The export button must:\
+\
+1\. Request the CSV from the backend.\
+2\. Handle the returned file correctly.\
+3\. Download it through the browser.\
+4\. Use the filename provided by the server where available.\
+5\. Display loading and error states.\
+6\. Prevent repeated downloads while a request is processing.\
+\
+If the backend returns a Blob, handle it correctly using the project's existing API utilities or an appropriate frontend-only download mechanism.\
+\
+Do not reconstruct the passenger CSV independently if the backend already generates it.\
+\
+Do not expose sensitive information in the page or logs.\
+\
+\## 6. Filtering and pagination\
+\
+Inspect the existing backend response to determine whether pagination and filters are supported.\
+\
+If supported:\
+\
+\- Use the shared Pagination component.\
+\- Preserve page parameters in the URL.\
+\- Preserve applicable filters.\
+\- Display accurate total counts.\
+\- Avoid client-side pagination of already paginated data.\
+\
+Do not invent filtering parameters that the backend does not accept.\
+\
+If pagination is not part of the actual contract, display the complete returned result appropriately.\
+\
+\## 7. Authentication and authorization\
+\
+Only the assigned airline moderator should access the flight's bookings and passenger export.\
+\
+Use existing authentication and session utilities.\
+\
+Do not trust an arbitrary airline ID supplied by the browser.\
+\
+Handle:\
+\
+\- 401 unauthenticated.\
+\- 403 unauthorized role or airline assignment.\
+\- 404 missing flight.\
+\- Backend errors and unavailable data.\
+\
+Do not duplicate backend authorization logic.\
+\
+Do not expose tokens in browser storage.\
+\
+\## 8. UI/UX requirements\
+\
+Use the existing Tailwind design system and shared components.\
+\
+Create a professional airline passenger-management interface.\
+\
+Include:\
+\
+\- Flight overview.\
+\- Booking count.\
+\- Passenger table.\
+\- Cabin information.\
+\- Booking status badges.\
+\- Remaining seats.\
+\- CSV export button.\
+\- Loading state.\
+\- Empty state.\
+\- Error state with retry.\
+\- Pagination if supported.\
+\- Responsive layouts at 375px, 768px, and 1280px.\
+\
+On mobile, make the passenger information readable without breaking the page layout.\
+\
+Do not introduce new libraries or modify global styling.\
+\
+\## 9. Testing and verification\
+\
+Test:\
+\
+1\. Successful booking list retrieval.\
+2\. Correct passenger information.\
+3\. Multiple passengers in one booking.\
+4\. Correct cabin display.\
+5\. Correct booking statuses.\
+6\. Remaining seats display.\
+7\. Empty bookings state.\
+8\. Missing flight handling.\
+9\. Unauthorized moderator access.\
+10\. Cross-airline access denial.\
+11\. CSV export success.\
+12\. CSV download filename and content type.\
+13\. CSV export error handling.\
+14\. Pagination if supported.\
+15\. Sensitive information is not displayed unnecessarily.\
+16\. Responsive behavior.\
+\
+Run the available frontend:\
+\
+\- TypeScript checks.\
+\- Lint.\
+\- Relevant tests.\
+\- Production build.\
+\- \`git diff --check\`.\
+\
+Verify the page against the actual running backend using legitimate development test data.\
+\
+Test the CSV download in a real browser.\
+\
+Do not claim real integration success based only on mocked responses.\
+\
+\## 10. Screenshot Guide & Browser Verification\
+\
+After implementation, provide a beginner-friendly screenshot guide for my university submission.\
+\
+Include:\
+\
+1\. Exact local URL, including port and complete route.\
+2\. Required account and role.\
+3\. Required test data and how to prepare it through existing functionality.\
+4\. Exact navigation steps from the moderator dashboard.\
+5\. Which bookings and passenger information must be visible.\
+6\. How to demonstrate different cabin classes and booking statuses.\
+7\. How to demonstrate remaining seats.\
+8\. Exact steps to download the CSV.\
+9\. How to verify that the downloaded CSV contains the expected data.\
+10\. Which screenshots should be captured.\
+\
+Provide a numbered checklist titled \*\*Screenshots to Submit\*\*.\
+\
+Do not invent credentials or test records.\
+\
+Clearly identify any scenarios that cannot be demonstrated because test data or API functionality is missing.\
+\
+\## 11. Final report\
+\
+Provide:\
+\
+1\. Files created and modified.\
+2\. Booking table functionality.\
+3\. Passenger information displayed.\
+4\. Remaining-seat integration.\
+5\. CSV export implementation.\
+6\. Actual APIs used.\
+7\. Tests actually executed.\
+8\. Build and lint results.\
+9\. Real browser verification results.\
+10\. Screenshot guide.\
+11\. Remaining integration blockers.\
+12\. Suggested PR title.\
+\
+Keep the report concise and factual.\
+\
+Do not claim tests passed unless actually executed.\
+\
+Do not modify backend code.\
+\
+Do not begin another feature.\
+\
+\*\*Implement and verify the flight bookings and passenger export page, then stop.\*\*
+
+
+How the output was used:
+Implemented the airline moderator flight bookings page, linked it from
+flight management, and displayed the API booking groups, passenger names,
+seats, booking statuses, and cabin availability. The page uses server
+pagination and downloads the original CSV using the server attachment name.
+The booking API does not provide passenger type or total cabin capacity.
+The public flight overview has limited visibility for historical flights.
+Passed 61 focused and regression tests, TypeScript, the production build,
+and scoped lint. In Edge with the real NestJS backend and isolated Atlas
+records, verified grouped passengers, booking status and availability,
+pagination, cross-airline denial, empty and historical states, and the
+CSV filename, content type and exact bytes. Verified the retryable error
+and protection against repeated clicks. Checked 375, 768 and 1280 px.
+================================================
+
+Date: 2026-12-08
+Student: Member 3
+Tool: ChatGPT (Codex)
+Related Requirement: Milestone 2, FLT-01 admin airline creation
+Prompt:
+do pr at the end of the last prompt pls put all screenshots in the same evidence folder\
+\
+next prompt\
+\
+\\# Milestone 2 — Member 3: Admin Airline Creation\\\
+\\## FLT-01 — \\\`/admin/airlines/new\\\`\\\
+\\\
+Act as a Senior Next.js Engineer, React Architect, TypeScript Expert, UI/UX Engineer, and Frontend Integration Specialist.\\\
+\\\
+Implement Member 3's final mandatory frontend page:\\\
+\\\
+\\\*\\\*Admin Airline Creation — \\\`/admin/airlines/new\\\`\\\*\\\*\\\
+\\\
+Requirement:\\\
+\\- FLT-01: Allow administrators to create airline profiles.\\\
+\\\
+Follow the official Milestone 2 Team Split, existing frontend architecture, and established backend API contracts.\\\
+\\\
+\\## CRITICAL — STRICT FRONTEND ONLY\\\
+\\\
+All backend endpoints have already been implemented by the team.\\\
+\\\
+You may inspect backend source files and Swagger documentation in read-only mode to understand the actual API contract.\\\
+\\\
+You MUST NOT:\\\
+\\- Create or modify backend endpoints.\\\
+\\- Modify controllers, services, DTOs, schemas, or database logic.\\\
+\\- Modify backend configuration.\\\
+\\- Modify any file inside \\\`backend/\\\`.\\\
+\\\
+If an existing API is missing or incompatible, report the exact issue. Do not implement a backend workaround.\\\
+\\\
+All implementation changes must remain within Member 3's authorized frontend folders.\\\
+\\\
+\\## 1. Inspect existing implementation\\\
+\\\
+Before coding:\\\
+\\\
+1\\. Inspect the existing admin layout and navigation.\\\
+2\\. Inspect the completed moderator airline profile page.\\\
+3\\. Inspect the actual \\\`POST /api/airlines\\\` request and response contract.\\\
+4\\. Inspect the existing CreateAirlineDto and AirlineResponseDto in read-only mode.\\\
+5\\. Inspect Member 7's shared ImageUploader component and its frozen interface.\\\
+6\\. Inspect existing react-hook-form and Zod conventions.\\\
+7\\. Inspect \\\`apiFetch()\\\`, \\\`serverFetch()\\\`, authentication utilities, and notification components.\\\
+8\\. Inspect how successful admin form submissions navigate to their next destination.\\\
+\\\
+Reuse existing components and conventions.\\\
+\\\
+Do not repeat a full repository audit.\\\
+\\\
+\\## 2. Implement the admin page\\\
+\\\
+Create or complete:\\\
+\\\
+\\\`frontend/src/app/admin/airlines/new/page.tsx\\\`\\\
+\\\
+Use Dynamic SSR with a client-side interactive form.\\\
+\\\
+The page should contain:\\\
+\\\
+\\### Airline name\\\
+\\- Required.\\\
+\\- Trim surrounding whitespace.\\\
+\\- Follow actual backend validation.\\\
+\\\
+\\### Airline code\\\
+\\- Required.\\\
+\\- Follow actual backend validation.\\\
+\\- Do not invent additional format or uniqueness restrictions.\\\
+\\\
+\\### Airline logo\\\
+\\- Optional.\\\
+\\- Use the shared ImageUploader.\\\
+\\- Allow one JPG or PNG image.\\\
+\\- Maximum file size: 5 MB.\\\
+\\\
+Do not add fields that are not part of the actual creation contract.\\\
+\\\
+\\## 3. ImageUploader integration\\\
+\\\
+Use Member 7's existing shared \\\`ImageUploader\\\`.\\\
+\\\
+Requirements:\\\
+\\\
+\\- Maximum one image.\\\
+\\- JPG and PNG only.\\\
+\\- Maximum 5 MB.\\\
+\\- Preview where supported.\\\
+\\- Clear validation errors.\\\
+\\- Optional upload.\\\
+\\\
+Do not recreate or modify ImageUploader.\\\
+\\\
+Use the actual multipart/form-data contract.\\\
+\\\
+Do not manually invent upload field names or content types.\\\
+\\\
+If the shared component cannot support the existing backend contract, report the exact incompatibility instead of modifying another member's code.\\\
+\\\
+\\## 4. Admin authentication and authorization\\\
+\\\
+Only authenticated administrators may access this page.\\\
+\\\
+Use the existing authentication and authorization infrastructure.\\\
+\\\
+Requirements:\\\
+\\\
+\\- Use the existing role-checking utilities.\\\
+\\- Handle unauthenticated users.\\\
+\\- Handle users with incorrect roles.\\\
+\\- Handle suspended accounts.\\\
+\\- Do not duplicate backend authorization logic.\\\
+\\- Do not store authentication tokens in localStorage or sessionStorage.\\\
+\\\
+Never trust a client-side role check as the only authorization mechanism.\\\
+\\\
+\\## 5. Creation workflow\\\
+\\\
+When the administrator clicks Create Airline:\\\
+\\\
+1\\. Validate required fields.\\\
+2\\. Validate the optional logo.\\\
+3\\. Prevent duplicate submissions.\\\
+4\\. Submit using the existing \\\`POST /api/airlines\\\` endpoint.\\\
+5\\. Handle the actual response.\\\
+6\\. Show success feedback only after confirmed creation.\\\
+7\\. Display the newly created airline information.\\\
+8\\. Navigate to the appropriate existing admin or airline-management page if that route exists.\\\
+\\\
+If the project has no agreed post-creation destination, show a success state with the created airline ID and do not invent a destination route.\\\
+\\\
+Handle backend errors accurately.\\\
+\\\
+If creation fails, preserve the entered information so the administrator can correct it and retry.\\\
+\\\
+\\## 6. UI/UX requirements\\\
+\\\
+Use the team's existing Tailwind theme and shared components.\\\
+\\\
+Create a clean, professional admin form.\\\
+\\\
+Include:\\\
+\\\
+\\- Page title and description.\\\
+\\- Airline name input.\\\
+\\- Airline code input.\\\
+\\- Optional logo uploader.\\\
+\\- Create Airline button.\\\
+\\- Cancel/back action using existing navigation conventions.\\\
+\\- Loading state.\\\
+\\- Success notification.\\\
+\\- Field-level validation errors.\\\
+\\- General API error state.\\\
+\\- Responsive layouts at 375px, 768px, and 1280px.\\\
+\\\
+Do not introduce new dependencies.\\\
+\\\
+Do not modify global styling or shared layouts.\\\
+\\\
+\\## 7. Testing and verification\\\
+\\\
+Test:\\\
+\\\
+1\\. Admin can access the page.\\\
+2\\. Non-admin users are denied.\\\
+3\\. Missing airline name is rejected.\\\
+4\\. Missing airline code is rejected.\\\
+5\\. Valid airline creation without a logo.\\\
+6\\. Valid airline creation with JPG.\\\
+7\\. Valid airline creation with PNG.\\\
+8\\. Files larger than 5 MB are rejected.\\\
+9\\. Unsupported formats are rejected.\\\
+10\\. Duplicate submission prevention.\\\
+11\\. Backend validation errors display correctly.\\\
+12\\. API failures preserve form information.\\\
+13\\. Successful creation displays the returned airline information.\\\
+14\\. Unauthorized access handling.\\\
+15\\. Responsive behavior.\\\
+\\\
+Run:\\\
+\\\
+\\- TypeScript checks.\\\
+\\- Configured lint.\\\
+\\- Relevant frontend tests.\\\
+\\- Production build.\\\
+\\- \\\`git diff --check\\\`.\\\
+\\\
+Verify the actual frontend against the running backend using a real development administrator account.\\\
+\\\
+Use legitimate test data.\\\
+\\\
+Do not claim successful API integration based only on mocks.\\\
+\\\
+\\## 8. Ownership restrictions\\\
+\\\
+Only modify:\\\
+\\\
+\\- \\\`frontend/src/app/admin/airlines/new/\\\`\\\
+\\- \\\`frontend/src/features/flights/\\\` if genuinely required.\\\
+\\- Required Member 3 AI prompt-log entry.\\\
+\\\
+Do not modify backend files, Member 7's ImageUploader, shared infrastructure, global styles, or another member's folders.\\\
+\\\
+Follow the team's Git and PR conventions.\\\
+\\\
+\\## 9. Screenshot Guide & Browser Verification\\\
+\\\
+After implementation, provide a beginner-friendly screenshot guide for my university submission.\\\
+\\\
+Include:\\\
+\\\
+1\\. Exact local URL, including port and complete route.\\\
+2\\. Required administrator account and role.\\\
+3\\. Exact login and navigation steps.\\\
+4\\. How to open the airline creation form.\\\
+5\\. What fictional test information to enter.\\\
+6\\. How to test creation without a logo.\\\
+7\\. How to test creation with a logo.\\\
+8\\. What the successful response should display.\\\
+9\\. Which validation and authorization screenshots are useful.\\\
+10\\. The exact screenshots I should capture and their recommended order.\\\
+\\\
+Provide a numbered checklist titled \\\*\\\*Screenshots to Submit\\\*\\\*.\\\
+\\\
+Do not invent credentials or URLs.\\\
+\\\
+Clearly distinguish verified functionality from blocked or untested scenarios.\\\
+\\\
+\\## 10. Final report\\\
+\\\
+Provide:\\\
+\\\
+1\\. Files created and modified.\\\
+2\\. Form functionality.\\\
+3\\. ImageUploader integration.\\\
+4\\. Actual API request and response.\\\
+5\\. Authentication and authorization behavior.\\\
+6\\. Tests actually executed.\\\
+7\\. TypeScript, lint, and build results.\\\
+8\\. Actual browser verification.\\\
+9\\. Screenshot guide.\\\
+10\\. Remaining integration blockers.\\\
+11\\. Suggested PR title.\\\
+\\\
+Do not claim tests passed unless actually executed.\\\
+\\\
+Do not modify backend code.\\\
+\\\
+Do not begin another feature.\\\
+\\\
+\\\*\\\*Implement and verify \\\`/admin/airlines/new\\\`, then stop.\\\*\\\*
+
+
+How the output was used:
+Implemented the administrator-only airline creation page using the existing
+POST endpoint, required name and code, and the shared ImageUploader for a
+single optional JPG or PNG. The form sends JSON without a file or multipart
+with the original file. It displays the confirmed airline ID and keeps the
+form values on a failed request. Passed 67 focused and regression tests,
+TypeScript, the production build, and scoped lint. In Edge against real
+NestJS and isolated Atlas, verified 201 responses without a logo and with
+JPG and PNG, both served files, role and suspended-account denial, required
+fields, upload validation, duplicate-click protection, and failed-save
+recovery. Checked 375, 768, and 1280 px. Captures share the evidence folder.
+================================================
+
+------------------------------------------------------------
+---- Member 4 - Laila Baher
+------------------------------------------------------------
+
+================================================
+Date: 2026-12-09
+Student: Laila Baher
+Tool: Claude
+Related Requirement: GEN-16
+Prompt:
+Implement the shared frontend feedback components for the Next.js app:
+Loading, Skeleton, ErrorState with an optional retry button, and a toast
+system (ToastProvider and useToast with success and error). Keep the frozen
+props from the Day-0 kit, make them accessible (aria-live, role alert/status),
+responsive at 375/768/1280 px, and use only the theme tokens used by the kit.
+How the output was used:
+Used the full feedback.tsx and toast.tsx. Toasts auto-dismiss after 4.5
+seconds, show at most four at once, and can be dismissed manually. Checked
+the files with tsc and eslint. Visual checks (desktop and mobile
+screenshots) will be done in the HTL-11 PR, where the components are first
+rendered on a page.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-11, HTL-12
+Prompt:
+Build the /hotels search page for the Next.js frontend: server-rendered
+results from GET /api/hotels/search, a search form (country or city, dates,
+guests, rooms) with react-hook-form and zod validation, price and rating
+filters, sorting, pagination, loading, error and empty states, and result
+cards linking to /hotels/[id] with the dates in the URL.
+How the output was used:
+Used the page, loading and error files, the search form, the result card and
+the helper types. Tested in the browser: results, validation messages, empty
+state, backend date error and the 375 px layout.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-02, HTL-15
+Prompt:
+Build the /hotels/[id] page for the Next.js frontend: hotel profile with
+photos, amenities, check-in/out times, cancellation policy, average rating
+and latest reviews with a link to all reviews, and the available rooms for
+the dates in the URL with room selection (one or more) leading to the
+booking page. Use the real responses of the hotel, policies, reviews and
+available-rooms endpoints.
+How the output was used:
+Used the page, the loading file, the room picker and the details types.
+Tested in the browser: page without dates, available rooms and selection,
+guest capacity warning, backend date error and unknown hotel.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-16, HTL-18
+Prompt:
+Build the /hotels/[id]/book page: adults and children ages (0-17) per room,
+at least one adult, room occupancy check, summary with total equal to
+nights times price, and "Proceed to payment" that creates the 10-minute hold
+with POST /api/hotel-bookings and redirects to /checkout/hotel/[bookingId],
+showing conflict errors. Use the real DTO of the hotel booking request.
+How the output was used:
+Used the page shell and the booking flow component. Tested: guests per room,
+validation messages, capacity limit, summary total, hold and redirect, and
+the 409 conflict banner.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-03
+Prompt:
+Add the missing backend endpoint GET /api/hotels/:id/rooms for the hotel
+moderator room list: paginated, includes inactive rooms, restricted to the
+hotel's own moderator with the ownership decorator, with its query DTO.
+How the output was used:
+Used the new query DTO, the list method in RoomsService and the controller
+route. Tested in Swagger: list, pagination, invalid id, no login (401) and a
+traveller (403).
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-03
+Prompt:
+Build the /moderator/hotel/rooms page for the Next.js frontend: server
+rendered paginated list of the hotel's rooms (including inactive) with status,
+price and a manage link, and a form to add a room with room number, type,
+beds, occupancy and price, with client validation and field-level backend
+errors (duplicate room number).
+How the output was used:
+Used the page, loading file, add-room form and room types. Tested: list,
+validation messages, adding a room, duplicate number error and role
+protection.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-04, HTL-05, HTL-06
+Prompt:
+Build the /moderator/hotel/rooms/[roomId] page: edit beds, occupancy and
+price with the backend rule error shown, add and remove non-overlapping
+bookable date ranges, block and unblock dates with a reason, deactivate and
+reactivate the room, and delete it, all destructive actions with a
+confirmation and the overlap and reservation errors from the backend shown.
+How the output was used:
+Used the page, loading file, edit form, availability component and status
+actions. Tested: edit and validation, overlapping range error, blocking and
+unblocking, removing a range, deactivating and reactivating, and deleting an
+unused room.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-08
+Prompt:
+Build the /moderator/hotel/availability page: a grid of rooms by dates for a
+chosen date range showing Available, Booked (with the reservation reference
+and status) and Blocked nights, with a date-range form, a legend, a limit of
+31 nights, pagination and loading, error and empty states.
+How the output was used:
+Used the page, loading file, grid component, date helpers and response types.
+Tested: default range, a custom range, blocked nights, range validation and
+role protection.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-22
+Prompt: Build the /moderator/hotel/reservations page: list the moderator's hotel reservations (guest, rooms, dates, status) with filters for status and dates, using GET /api/hotels/:id/reservations, with loading, error and empty states.
+How the output was used: Used the generated reservations page, its types and loading skeleton. Checked the status values against the backend BookingStatus enum and tested the status and date filters in the browser.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: ACC-04
+Prompt: Build the hotel moderator landing page /moderator/hotel: hotel name and status, summary counts (rooms, confirmed, completed, cancelled reservations) and shortcuts to the other moderator pages, with a loading skeleton.
+How the output was used: Used the generated dashboard page and loading skeleton. Checked the counts against the rooms and reservations pages and tested the role redirect and mobile layout.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-01, GEN-08
+Prompt: Add POST /api/hotels/:id/photos and DELETE /api/hotels/:id/photos/:photoId for hotel photos (JPG/PNG, max 5 MB, max 5 per hotel), using the existing UploadsService, restricted to the hotel's moderator or an admin.
+How the output was used: Used the generated HotelPhotosService and controller, registered them in HotelsModule, and tested upload, invalid file type, the 5-photo limit, ownership (403) and delete in Swagger.
+================================================
+Date: 2026-12-10
+Student: Laila Baher
+Tool: Claude
+Related Requirement: HTL-01, GEN-08
+Prompt: Build the hotel profile form (name, address, city, country, description, stars, amenities, photos max 5) used by /moderator/hotel/profile (edit) and /admin/hotels/new (create), connected to PATCH /api/hotels/:id, POST /api/hotels and the new photo endpoints.
+How the output was used: Used the generated shared HotelProfileForm, the country/city dropdowns loaded from the reference-data endpoints, and the two pages. Tested validation, saving, photo upload and delete, the file type check and the role redirects in the browser.
+protection.
+
+------------------------------------------------------------
+---- Member 5 - Engy Mohamed Taher
+------------------------------------------------------------
+
+================================================
+Date: 2026-12-05
+Student: Engy Mohamed Taher
+Tool: Gemini
+Related Requirement: GEN-02, PAY-04, PAY-01, PAY-02, PAY-03, GEN-11, FLT-08, FLT-09, HTL-09, HTL-10, FLT-23, HTL-17, FLT-25, HTL-20, FLT-26, HTL-21
+Prompt:
+Provided the Milestone 2 team split PDF and live develop repository link, and asked for Member 5's complete Milestone 2 implementation: backend refund-preview endpoints, shared setFieldErrors and Money utilities, checkout with Stripe Payment Element and 10-min countdown, confirmation page, My Bookings list, flight/hotel booking details with refund preview and cancellation, and airline/hotel moderator policy editors.
+
+How the output was used:
+Reviewed every generated file against Appendix A frozen interfaces, Next.js 16 App Router rendering requirements (Dynamic SSR + Client Components), and CODEOWNERS folder boundaries. Added the backend refund-preview and policy GET endpoints, implemented the shared kit files and all 7 frontend pages, verified linting and production builds (npm run lint && npm run build), and tested the full Stripe payment, webhook confirmation, e-ticket download, and cancellation/refund flows end-to-end.
+================================================
+================================================
+Date: 2026-12-06
+Student: Engy Mohamed Taher
+Tool: Gemini
+Related Requirement: BON-01, FLT-27
+Prompt:
+Asked for the complete backend and frontend implementation of Member 5's two Milestone 2 bonus features: BON-01 (Admin bookings and revenue analytics API and /admin/analytics page) and FLT-27 (Change Flight / Date with fare difference via Stripe or lower-fare refund on /bookings/flights/[id]/change).
+
+How the output was used:
+Implemented backend analytics endpoints inside backend/src/analytics/, added the flight change preview and execution service/controller in new files under backend/src/bookings/, built /admin/analytics and /bookings/flights/[id]/change in Next.js, verified linting and builds, and tested both flows end-to-end.
+================================================
+
+------------------------------------------------------------
+---- Member 6 - Nourine Rasmy
+------------------------------------------------------------
+
+================================================
+Date: 2026-12-08
+Student: Nourine Rasmy (Member 6)
+Tool: Claude
+Related Requirement: ITN-01, ITN-03, ITN-05, ITN-07, ITN-08, ITN-09, ITN-10, ITN-12, ITN-14, ITN-16, ITN-18, ITN-20, ITN-21, ITN-25, ITN-26, GEN-15
+Prompt: I am Member 6 (Itineraries & Budgets) on Milestone 2. Using the project description and the team split (Appendix A frozen kit interfaces), help me plan and implement the Next.js pages and components for my slice: itinerary list, create/edit form, editor (days, reorder, activities, images, budgets, transport, visibility), detail with budget summary and currency conversion, public search/detail/clone, hotel/flight search from an itinerary, home page and /dev/ui. Also provide implementation guidance, a step-by-step runbook, and PR descriptions.
+
+How the output was used: Used the generated code and implementation suggestions as a reference and starting point for my work in src/features/itineraries and src/app/{itineraries,explore,dev/ui,page.tsx}. I integrated the features into the existing project structure, reviewed and adapted the implementation to match the team's interfaces, and verified backend field names and request bodies against Swagger, updating features/itineraries/contract.ts where needed. I ran TypeScript checks, linting, and builds, tested the pages in the browser at 375, 768, and 1280 px, and reviewed the implementation to understand how its parts work and be able to explain my contributions. I also used the runbook as a reference when managing branches, commits, and PR descriptions.
+===============
+================================================
+Date: 2026-12-09
+Student: Nourine Rasmy (Member 6)
+Tool: Claude
+Related Requirement: ITN-05, ITN-07, ITN-08, ITN-10, ITN-12, ITN-14, ITN-16, ITN-20
+
+Prompt: Review the itinerary editor's API integration against the actual Swagger responses, particularly day titles, activity fields (title, startTime, endTime, location), budget entry categories, and transport costs that are not associated with individual days.
+
+How the output was used: Used the feedback to identify and correct mismatches between the frontend API contracts and backend response structures in contract.ts. Implemented and tested the relevant itinerary operations, including adding, editing, deleting, and reordering days, activities, budgets, and transport costs. Reviewed the resulting implementation to verify that it matched the API and understood the changes made.
+
+================================================
+================================================
+Date: 2026-12-09
+Student: Nourine Rasmy 
+Tool: Claude
+Related Requirement: ITN-09, ITN-14, ITN-18
+
+Prompt: Help troubleshoot the integration of the itinerary detail page with the backend budget-summary endpoint, including city groups, category totals, days, exchange rates, completion status, and warnings.
+
+How the output was used: Used the Swagger response as a reference to map the budget-summary fields in contract.ts and connect them to the itinerary detail page. Implemented the city group and budget summary displays, then tested the displayed totals and currency switching in the browser to verify that the data was handled correctly.
+
+================================================
+================================================
+Date: 2026-12-09  
+Student: Nourine Rasmy 
+Tool: Claude  
+Related Requirement: ITN-21
+
+**Prompt:** Help with the integration of public itinerary search, the ISR-based public detail page, and the clone functionality, using the backend's actual public itinerary and clone API responses.
+
+**How the output was used:** Used the API responses to guide the implementation and resolve integration issues. Tested public itinerary search, cloning, and guest redirection in the browser. Also reviewed the page structure and component separation to understand the use of ISR for the detail page and client components for interactive viewer actions.
+
+================================================
+================================================
+Date: 2026-12-09
+Student: Nourine Rasmy 
+Tool: Claude
+Related Requirement: ITN-25, ITN-26
+
+Prompt: Help with the integration of the hotel and flight search pages linked to an itinerary, including prefilled dates from the itinerary and navigation to the agreed hotel and flight detail URLs.
+
+How the output was used: Used the API documentation to check the expected query parameter names and corrected the corresponding definitions in contract.ts. Worked on connecting the search forms to the itinerary data and the agreed detail-page URLs. Tested the forms and navigation in the browser to check that the correct parameters and dates were passed.
+
+================================================
+================================================
+Date: 2026-12-09
+Student: Nourine Rasmy 
+Tool: Claude
+Related Requirement: GEN-15
+
+Prompt: Help review the structure of the static home page, its SEO metadata, and the development-only UI kit page containing the shared components and usability checklist.
+
+How the output was used: Used the suggestions as a reference while implementing the home page and UI kit page. Checked the shared components against the usability checklist and went through the main user journeys to verify the overall usability and consistency. Reviewed the implementation to understand how the pages and shared components work.
+
+================================================
+================================================
+Date: 2026-12-10
+Student: Nourine Rasmy
+Tool: Claude
+Related Requirement: ITN-12
+
+Prompt: Teammate reported that POST /api/activities/:id/images rejects my upload with "Unexpected file field - files".  How do i fix the issue?
+
+How the output was used: Changed the multipart field name to "file" (the backend uses FileInterceptor('file')) and made uploads send one file per request. Tested uploading one and two images in the editor.
+================================================
+
+------------------------------------------------------------
+---- Member 7 - Malak Elkomy
+------------------------------------------------------------
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-01, GEN-04, GEN-05
+Prompt: Help me build the frontend notifications for my Member 7 part: the notification bell with the unread count, the /notifications page with mark as read, and the shared Pagination and EmptyState components.
+How the output was used: Used the generated bell, notification list and page, Pagination and EmptyState, matched them to the project's UI kit and API client, and tested them in the browser (unread count, mark as read, mark all as read, empty state, login redirect, mobile width).
+================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-02, BLG-08, BLG-09
+Prompt: Help me build the frontend blog list for my Member 7 part: a paginated list of published posts, a search box ranked by interactions, a tag filter page, and empty and error states.
+How the output was used: Used the generated blog helpers, post card, list, search form and the /blog and /blog/tags pages, matched them to the project's UI kit and API client, and tested them in the browser (list, search, no results, tag page, guest view, backend down, mobile width).
+================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-02, BLG-04, BLG-05, BLG-06, BLG-07
+Prompt: Help me build the frontend post page for my Member 7 part: the full post, a like/unlike button, comments (add, edit, delete my own with a confirmation), and edit/delete buttons for the author.
+How the output was used: Used the generated post page, like button, comments section and owner actions, matched them to the project's UI kit, API client, confirm dialog and toasts, and tested them in the browser (comments, edit, delete, like and unlike, guest redirect, other user, missing post, mobile width).
+================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Gemini
+Related Requirement: GEN-12, FLT-02
+Prompt: Help me implement the shared reference pickers (CountrySelect, CitySelect, AirportSelect, CurrencySelect) using the /api/countries, /api/cities, /api/airports, and /api/currencies endpoints without changing their frozen props.
+How the output was used: Added a cached reference loader and updated CountrySelect (single + multi-checkbox mode), CitySelect (country filtering), AirportSelect (IATA, name, city, country), and CurrencySelect, then verified them on /dev/ui and /hotels at desktop and mobile widths.
+================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Gemini
+Related Requirement: BLG-12, HTL-23, HTL-24
+Prompt: Help me build the public author page (/authors/[id]) with join date, published posts, and public itineraries, plus the hotel review pages (/reviews/hotel/[hotelId], /reviews/new, /reviews/[id]/edit).
+How the output was used: Extended getAuthorPage in posts.service.ts with joinDate and public itineraries, added GET /api/reviews/:id in reviews/, built the ISR author page, Dynamic SSR hotel reviews page with rating distribution, and client create/edit/delete review pages, then tested desktop and 375px mobile views.
+================================================
+
+
+===============================================
+Date: 2026-12-10
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-09, GEN-10, BLG-03
+Prompt: Help me build the report page, the admin report queue, the admin content moderation page, and the my-posts page for my Member 7 frontend part.
+How the output was used: Used the generated pages and components, matched them to the project's UI kit and API client, and tested them in the browser against the real backend (report once, already reported, dismiss, hide, delete, confirmation dialogs, my posts, login redirect).
+===============================================
+
+===============================================
+Date: 2026-12-10
+Student: Malak
+Tool: Gemini
+Related Requirement: GEN-08
+Prompt: Help me build the shared ImageUploader slot component with JPG/PNG validation, 5 MB file-size check, max count limit, upload progress indicator, image previews, remove buttons, and backend error display.
+How the output was used: Replaced the Day-0 stub in ImageUploader.tsx while keeping its frozen props intact, added client validation and error extraction from ApiError, and verified upload, preview, remove, validation errors, and mobile layout.
+===============================================
+
+===============================================
+Date: 2026-12-10
+Student: Malak
+Tool: Gemini
+Related Requirement: BLG-01, BLG-03, BLG-04, BLG-08, BLG-10
+Prompt: Help me build the frontend blog post editor (/blog/new, /blog/[id]/edit) with tag input (max 5, 30 chars), ImageUploader integration (max 5), Save draft/Publish, delete confirmation, and /blog/mine page.
+How the output was used: Implemented PostEditor with react-hook-form + zod + setFieldErrors, interactive tag pills, multipart 'file' upload to /api/posts/:id/images, Dynamic SSR wrappers for /blog/new, /blog/[id]/edit, and /blog/mine, and verified all create, draft, publish, image, delete, guest redirect, and mobile flows.
+===============================================
