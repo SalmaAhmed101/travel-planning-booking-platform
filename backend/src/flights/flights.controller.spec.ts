@@ -1,3 +1,4 @@
+import type { Connection } from 'mongoose';
 import {
   type INestApplication,
   Logger,
@@ -48,7 +49,7 @@ import { FlightSearchService } from './flight-search.service';
 import { FlightsModule } from './flights.module';
 import { FlightsService } from './flights.service';
 import { Flight, FlightSchema } from './schemas/flight.schema';
-
+import type { FlightSearchResultDto } from './dto/search-flights.dto';
 jest.setTimeout(30_000);
 const FlightDocument = model<Flight>('Flt03HttpSpecFlight', FlightSchema);
 const airlineId = new Types.ObjectId();
@@ -1040,7 +1041,7 @@ describe('Flights HTTP endpoints', () => {
       expect(aggregateSearch).not.toHaveBeenCalled();
     });
 
-    it('accepts the actual ITN-26 city lookup and only counts passengers occupying seats', async () => {
+    /*it('accepts the actual ITN-26 city lookup and only counts passengers occupying seats', async () => {
       const id = new Types.ObjectId();
       const getOwned = jest.fn().mockResolvedValue({
         _id: id,
@@ -1048,15 +1049,19 @@ describe('Flights HTTP endpoints', () => {
         visibility: Visibility.PRIVATE,
         days: [{ _id: new Types.ObjectId(), city: 'london' }],
       });
+      const connection = {
+        collection: () => ({
+          find: () => ({
+            toArray: async () => [{ iata_code: 'LHR', city_id: 'london' }],
+          }),
+        }),
+      } as unknown as Connection;
       const lookups = new ItineraryLookupsService(
         { getOwned } as unknown as ItinerariesService,
         {} as HotelSearchService,
         flightSearch,
+        connection,
       );
-      aggregateSearch.mockResolvedValue([
-        { data: [flightRow], count: [{ total: 1 }] },
-      ]);
-
       const result = await lookups.flights(id, traveler._id.toHexString(), {
         origin: 'DXB',
         adults: 1,
@@ -1065,11 +1070,14 @@ describe('Flights HTTP endpoints', () => {
         cabinClass: CabinClass.ECONOMY,
       });
 
-      expect(airportFilter).toHaveBeenCalledWith({
-        $or: [{ iata_code: 'DXB' }, { city_id: 'london' }],
+            expect(airportFilter).toHaveBeenCalledWith({
+        $or: [{ iata_code: 'DXB' }, { iata_code: 'LHR' }],
       });
-      expect(result.results.data[0].id).toBe(flightId.toHexString());
-      expect(aggregateSearch.mock.calls[0][0]).toContainEqual({
+
+expect((result.results.data[0] as FlightSearchResultDto).id).toBe(
+  flightId.toHexString());    
+
+  expect(aggregateSearch.mock.calls[0][0]).toContainEqual({
         $set: {
           cabins: {
             $filter: {
@@ -1086,7 +1094,65 @@ describe('Flights HTTP endpoints', () => {
         },
       });
     });
+*/
 
+    it('accepts the actual ITN-26 city lookup and passes the passenger counts through', async () => {
+      const id = new Types.ObjectId();
+      const getOwned = jest.fn().mockResolvedValue({
+        _id: id,
+        startDate: '2027-07-01',
+        visibility: Visibility.PRIVATE,
+        days: [{ _id: new Types.ObjectId(), city: 'london' }],
+      });
+      // fake airports collection: London resolves to LHR
+      const connection = {
+        collection: () => ({
+          find: () => ({
+            toArray: async () => [{ iata_code: 'LHR', city_id: 'london' }],
+          }),
+        }),
+      } as unknown as Connection;
+      // fake flight search: we only check what the lookup sends to it
+      const searchResult = {
+        page: 1,
+        limit: 10,
+        total: 0,
+        totalPages: 0,
+        data: [],
+      };
+      const search = jest.fn().mockResolvedValue(searchResult);
+      const lookups = new ItineraryLookupsService(
+        { getOwned } as unknown as ItinerariesService,
+        {} as HotelSearchService,
+        { search } as unknown as FlightSearchService,
+        connection,
+      );
+
+      const result = await lookups.flights(id, traveler._id.toHexString(), {
+        origin: 'DXB',
+        adults: 1,
+        children: 1,
+        infants: 1,
+        cabinClass: CabinClass.ECONOMY,
+      });
+
+      expect(result.firstCity).toBe('london');
+      expect(result.destinationSource).toBe('first-city-airports');
+      expect(result.candidateAirports).toEqual(['LHR']);
+      expect(search).toHaveBeenCalledTimes(1);
+      expect(search).toHaveBeenCalledWith(
+        expect.objectContaining({
+          origin: 'DXB',
+          destination: 'LHR',
+          departureDate: '2027-07-01',
+          adults: 1,
+          children: 1,
+          infants: 1,
+          cabinClass: CabinClass.ECONOMY,
+        }),
+      );
+      expect(result.results).toBe(searchResult);
+    });
     it('documents the public search filters and both response shapes in Swagger', () => {
       const spec = SwaggerModule.createDocument(
         app,

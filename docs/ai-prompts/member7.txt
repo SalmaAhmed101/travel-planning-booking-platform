@@ -59,3 +59,81 @@ Related Requirement: BLG-10, GEN-08
 Prompt: Help me implement post images for my Member 7 part: upload a JPG/PNG (max 5 MB) to my own post and delete an image from my post, following the pattern Member 6 used for activity images.
 How the output was used: Used the generated image controller, service and storage helper, added the filename field to the post schema, registered them in the posts module, and tested all cases in Swagger (valid upload, fake image, wrong type, too large, no file, delete, delete twice, 5-image limit, other user, logged out).
 ================================================
+
+================================================================================
+==============================   MILESTONE 2   =================================
+================================================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-01, GEN-04, GEN-05
+Prompt: Help me build the frontend notifications for my Member 7 part: the notification bell with the unread count, the /notifications page with mark as read, and the shared Pagination and EmptyState components.
+How the output was used: Used the generated bell, notification list and page, Pagination and EmptyState, matched them to the project's UI kit and API client, and tested them in the browser (unread count, mark as read, mark all as read, empty state, login redirect, mobile width).
+================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-02, BLG-08, BLG-09
+Prompt: Help me build the frontend blog list for my Member 7 part: a paginated list of published posts, a search box ranked by interactions, a tag filter page, and empty and error states.
+How the output was used: Used the generated blog helpers, post card, list, search form and the /blog and /blog/tags pages, matched them to the project's UI kit and API client, and tested them in the browser (list, search, no results, tag page, guest view, backend down, mobile width).
+================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Claude
+Related Requirement: BLG-02, BLG-04, BLG-05, BLG-06, BLG-07
+Prompt: Help me build the frontend post page for my Member 7 part: the full post, a like/unlike button, comments (add, edit, delete my own with a confirmation), and edit/delete buttons for the author.
+How the output was used: Used the generated post page, like button, comments section and owner actions, matched them to the project's UI kit, API client, confirm dialog and toasts, and tested them in the browser (comments, edit, delete, like and unlike, guest redirect, other user, missing post, mobile width).
+================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Gemini
+Related Requirement: GEN-12, FLT-02
+Prompt: Help me implement the shared reference pickers (CountrySelect, CitySelect, AirportSelect, CurrencySelect) using the /api/countries, /api/cities, /api/airports, and /api/currencies endpoints without changing their frozen props.
+How the output was used: Added a cached reference loader and updated CountrySelect (single + multi-checkbox mode), CitySelect (country filtering), AirportSelect (IATA, name, city, country), and CurrencySelect, then verified them on /dev/ui and /hotels at desktop and mobile widths.
+================================================
+
+================================================
+Date: 2026-12-10
+Student: Malak
+Tool: Gemini
+Related Requirement: BLG-12, HTL-23, HTL-24
+Prompt: Help me build the public author page (/authors/[id]) with join date, published posts, and public itineraries, plus the hotel review pages (/reviews/hotel/[hotelId], /reviews/new, /reviews/[id]/edit).
+How the output was used: Extended getAuthorPage in posts.service.ts with joinDate and public itineraries, added GET /api/reviews/:id in reviews/, built the ISR author page, Dynamic SSR hotel reviews page with rating distribution, and client create/edit/delete review pages, then tested desktop and 375px mobile views.
+================================================
+
+
+===============================================
+Date: 2026-12-10
+Student: Malak
+Tool: Claude
+Related Requirement: GEN-09, GEN-10, BLG-03
+Prompt: Help me build the report page, the admin report queue, the admin content moderation page, and the my-posts page for my Member 7 frontend part.
+How the output was used: Used the generated pages and components, matched them to the project's UI kit and API client, and tested them in the browser against the real backend (report once, already reported, dismiss, hide, delete, confirmation dialogs, my posts, login redirect).
+===============================================
+
+===============================================
+Date: 2026-12-10
+Student: Malak
+Tool: Gemini
+Related Requirement: GEN-08
+Prompt: Help me build the shared ImageUploader slot component with JPG/PNG validation, 5 MB file-size check, max count limit, upload progress indicator, image previews, remove buttons, and backend error display.
+How the output was used: Replaced the Day-0 stub in ImageUploader.tsx while keeping its frozen props intact, added client validation and error extraction from ApiError, and verified upload, preview, remove, validation errors, and mobile layout.
+===============================================
+
+===============================================
+Date: 2026-12-10
+Student: Malak
+Tool: Gemini
+Related Requirement: BLG-01, BLG-03, BLG-04, BLG-08, BLG-10
+Prompt: Help me build the frontend blog post editor (/blog/new, /blog/[id]/edit) with tag input (max 5, 30 chars), ImageUploader integration (max 5), Save draft/Publish, delete confirmation, and /blog/mine page.
+How the output was used: Implemented PostEditor with react-hook-form + zod + setFieldErrors, interactive tag pills, multipart 'file' upload to /api/posts/:id/images, Dynamic SSR wrappers for /blog/new, /blog/[id]/edit, and /blog/mine, and verified all create, draft, publish, image, delete, guest redirect, and mobile flows.
+===============================================
+

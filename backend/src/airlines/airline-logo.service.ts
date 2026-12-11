@@ -68,7 +68,9 @@ export class AirlineLogoService {
   }
 
   publicUrl(filename: string | null): string | null {
-    if (!filename || !GENERATED_FILENAME.test(filename)) return null;
+    if (!filename) return null;
+    if (/^https?:\/\//i.test(filename)) return filename;
+    if (!GENERATED_FILENAME.test(filename)) return null;
 
     const base = (
       process.env.PUBLIC_BASE_URL ||

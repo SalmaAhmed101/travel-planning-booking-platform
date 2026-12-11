@@ -91,14 +91,14 @@ export class ItineraryLookupsService {
     }
 
     // Each day of the group is a night in that city: check in on the first day,
-    // check out the morning after the last day.
-    const checkIn = group.startDate;
-    const checkOut = addDays(group.endDate, 1);
+    // check out the morning after the last day (unless overridden in query).
+    const checkIn = query.checkIn ?? group.startDate;
+    const checkOut = query.checkOut ?? addDays(group.endDate, 1);
     const guests = query.guests ?? 1;
     const rooms = query.rooms ?? 1;
 
     const searchDto: SearchHotelsDto = {
-      city: group.city,
+      city: group.city.trim().toLowerCase(),
       checkIn,
       checkOut,
       guests,
@@ -113,6 +113,11 @@ export class ItineraryLookupsService {
 
     // Member 4's service: also validates the dates, so a past stay gives a 400
     const results = await this.hotelSearch.search(searchDto);
+    const nights = Math.round(
+      (new Date(`${checkOut}T00:00:00Z`).getTime() -
+        new Date(`${checkIn}T00:00:00Z`).getTime()) /
+        86_400_000,
+    );
 
     return {
       itineraryId: String(it._id),
@@ -125,12 +130,13 @@ export class ItineraryLookupsService {
       stay: {
         checkIn,
         checkOut,
-        nights: group.toDay - group.fromDay + 1,
+        nights,
         guests,
         rooms,
       },
       results,
     };
+    
   }
 
   // ───────────── ITN-26: flights to the first city ─────────────

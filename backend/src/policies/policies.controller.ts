@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Put } from '@nestjs/common';
+import { Body, Controller, Get, Param, Put } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiCookieAuth,
@@ -9,7 +9,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Types } from 'mongoose';
-import { CurrentUser, ModeratorOf, Roles } from '../common/decorators';
+import { CurrentUser, ModeratorOf, Public, Roles } from '../common/decorators';
 import { Role } from '../common/enums';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthUser } from '../auth/interfaces/auth-user.interface';
@@ -24,6 +24,29 @@ import {
 @Controller()
 export class PoliciesController {
   constructor(private readonly policiesService: PoliciesService) {}
+
+  @Get('airlines/:id/policies')
+  @Public()
+  @ApiOperation({
+    summary: 'Get airline baggage and cancellation policies - FLT-08, FLT-09',
+  })
+  @ApiParam({ name: 'id', type: String, description: 'Airline ObjectId' })
+  @ApiOkResponse({ description: 'Airline policies (or default structure)' })
+  getAirlinePolicies(@Param('id', ParseObjectIdPipe) id: Types.ObjectId) {
+    return this.policiesService.getFor('airline', String(id));
+  }
+
+  @Get('hotels/:id/policies')
+  @Public()
+  @ApiOperation({
+    summary:
+      'Get hotel check-in/out times and cancellation policies - HTL-09, HTL-10',
+  })
+  @ApiParam({ name: 'id', type: String, description: 'Hotel ObjectId' })
+  @ApiOkResponse({ description: 'Hotel policies (or default structure)' })
+  getHotelPolicies(@Param('id', ParseObjectIdPipe) id: Types.ObjectId) {
+    return this.policiesService.getFor('hotel', String(id));
+  }
 
   @Put('airlines/:id/baggage-policy')
   @Roles(Role.AIRLINE_MODERATOR, Role.ADMIN)

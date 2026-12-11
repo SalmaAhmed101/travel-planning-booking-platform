@@ -41,6 +41,11 @@ export function effectiveFlightStatus(
 export function activeFlightAirline(
   collection: string,
 ): [PipelineStage.Lookup, PipelineStage.Unwind] {
+  const publicBase = (
+    process.env.PUBLIC_BASE_URL ||
+    `http://localhost:${process.env.PORT || 3000}`
+  ).replace(/\/+$/, '');
+
   return [
     {
       $lookup: {
@@ -49,7 +54,38 @@ export function activeFlightAirline(
         foreignField: '_id',
         pipeline: [
           { $match: { isActive: true } },
-          { $project: { _id: 0, name: 1, code: 1 } },
+          {
+            $project: {
+              _id: 0,
+              name: 1,
+              code: 1,
+              logoUrl: {
+                $cond: [
+                  {
+                    $regexMatch: {
+                      input: { $ifNull: ['$logoFilename', ''] },
+                      regex: '^https?://',
+                      options: 'i',
+                    },
+                  },
+                  '$logoFilename',
+                  {
+                    $cond: [
+                      { $ne: [{ $ifNull: ['$logoFilename', ''] }, ''] },
+                      {
+                        $concat: [
+                          publicBase,
+                          '/uploads/airlines/',
+                          '$logoFilename',
+                        ],
+                      },
+                      null,
+                    ],
+                  },
+                ],
+              },
+            },
+          },
         ],
         as: 'airline',
       },

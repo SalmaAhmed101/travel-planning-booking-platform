@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  /* Clean, calm canvas & surfaces */
+  --background: #f7f9fa;
+  --foreground: #1b2a3c;
+  --surface: #ffffff;
+  --surface-muted: #eef3f6;
+  --border: #dce4e8;
+  --border-strong: #99b4bf;
+
+  /* Your Travel Palette */
+  --primary: #2d4b73;
+  --primary-hover: #253c59;
+  --primary-foreground: #ffffff;
+
+  --secondary: #e6eef2;
+  --secondary-foreground: #253c59;
+
+  --mist: #99b4bf;
+  --petrol: #034159;
+
+  --accent: #bf8d30;
+  --accent-bright: #d9b70d;
+  --terracotta: #d97b29;
+  --peach: #f2b279;
+  --rose-sand: #d99379;
+
+  /* Semantic states tuned to the palette */
+  --danger: #b83a2d;
+  --danger-hover: #962c21;
+  --success: #1f6e5c;
+  --warning: #bf8d30;
+  --muted: #5c7085;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-mist: var(--mist);
+  --color-petrol: var(--petrol);
+  --color-accent: var(--accent);
+  --color-accent-bright: var(--accent-bright);
+  --color-terracotta: var(--terracotta);
+  --color-peach: var(--peach);
+  --color-rose-sand: var(--rose-sand);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-muted: var(--muted);
+  --font-sans: var(--font-geist-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  border-color: var(--border);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
